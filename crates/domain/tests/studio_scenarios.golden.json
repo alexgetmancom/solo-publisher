@@ -3315,18 +3315,6 @@
           "result": "2026-03-01T15:00:00.000Z"
         },
         {
-          "call": "videos.immediateTime",
-          "result": "2026-03-01T10:01:00.000Z"
-        },
-        {
-          "call": "videos.isImmediate",
-          "result": true
-        },
-        {
-          "call": "videos.isImmediate",
-          "result": false
-        },
-        {
           "call": "videos.schedule",
           "result": {
             "width": 1080,

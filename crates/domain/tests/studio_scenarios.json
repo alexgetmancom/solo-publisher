@@ -1461,18 +1461,6 @@
           "args": [42, "18:00"]
         },
         {
-          "call": "videos.immediateTime",
-          "args": []
-        },
-        {
-          "call": "videos.isImmediate",
-          "args": ["2026-03-01T10:00:30.000Z"]
-        },
-        {
-          "call": "videos.isImmediate",
-          "args": ["2026-03-01T10:05:00.000Z"]
-        },
-        {
           "call": "videos.schedule",
           "args": [
             42,

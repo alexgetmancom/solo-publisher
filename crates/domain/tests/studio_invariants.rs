@@ -366,6 +366,7 @@ fn every_video_capability_that_takes_a_draft_refuses_a_stranger() {
             "metadata_editable_targets",
             drop_ok(videos.metadata_editable_targets(s, draft)),
         ),
+        ("suggested_slots", drop_ok(videos.suggested_slots(s, draft))),
         ("schedule", drop_ok(ready(videos.schedule(s, draft, &[], false)))),
         ("validate", drop_ok(ready(videos.validate(s, draft)))),
         ("technical_check", drop_ok(ready(videos.technical_check(s, draft)))),

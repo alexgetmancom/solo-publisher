@@ -467,8 +467,6 @@ fn call(studio: Studio<'_>, world: &World, name: &str, args: &[Value]) -> domain
             Value::Null
         }
         "videos.manualSchedule" => iso(videos.manual_schedule(int(0), int(1), &text(2))?),
-        "videos.immediateTime" => iso(videos.immediate_time()),
-        "videos.isImmediate" => out(videos.is_immediate(timestamp(&text(0)))),
         "videos.slotTime" => iso(videos.slot_time(int(0), &text(1))?),
         "fsm.accept" => match accept_flow(&VIDEO_FLOW, &text(0), args[1].clone(), arg(args, 2))? {
             Some(transition) => json!({ "data": transition.data, "next": transition.next }),

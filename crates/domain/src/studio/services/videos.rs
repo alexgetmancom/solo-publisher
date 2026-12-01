@@ -19,8 +19,7 @@ use crate::application::publication_pipeline::{
 use crate::application::publication_ref::{PublicationRefKind, publication_ref};
 use crate::publishing::boundaries::{MediaProbe, VideoProvider};
 use crate::publishing::schedule::{
-    VideoScheduleDay, immediate_schedule_time, is_immediate_schedule, parse_manual_schedule, publication_slot_time,
-    typical_video_slots,
+    VideoScheduleDay, immediate_schedule_time, parse_manual_schedule, publication_slot_time, typical_video_slots,
 };
 use crate::publishing::state::is_video_target_metadata_editable;
 use crate::publishing::video_service::{is_video_source_replaceable, validate_video_source};
@@ -673,16 +672,6 @@ impl<'a, A: MediaProbe + VideoProvider + YoutubeUploads> VideoService<'a, A> {
     pub fn manual_schedule(&self, actor_id: i64, publication_id: i64, value: &str) -> Result<Timestamp> {
         self.owned(actor_id, publication_id)?;
         Ok(parse_manual_schedule(value, &self.zone(actor_id)?, self.studio.now())?)
-    }
-
-    /// The time "send now" means. Delivery runs off the schedule, so this is
-    /// a timestamp like any other and the transport never invents its own.
-    pub fn immediate_time(&self) -> Timestamp {
-        immediate_schedule_time(self.studio.now())
-    }
-
-    pub fn is_immediate(&self, value: Timestamp) -> bool {
-        is_immediate_schedule(value, self.studio.now())
     }
 
     pub fn suggested_slots(&self, actor_id: i64, draft_id: i64) -> Result<Vec<(VideoScheduleDay, Timestamp)>> {
