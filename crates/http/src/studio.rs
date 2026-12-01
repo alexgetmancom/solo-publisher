@@ -144,7 +144,11 @@ async fn import_temporary(
                 content_type,
                 local_path: temporary,
                 byte_size: Some(byte_size),
-                source: MediaSource::HttpUpload,
+                source: if header(&parts.headers, "x-upload-source").as_deref() == Some("family") {
+                    MediaSource::FamilyUpload
+                } else {
+                    MediaSource::HttpUpload
+                },
             },
         )
         .map_err(|error| MediaUploadError::Failed(error.to_string()))

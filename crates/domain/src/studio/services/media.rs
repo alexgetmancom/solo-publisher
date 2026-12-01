@@ -26,6 +26,7 @@ use crate::{Error, Result};
 #[serde(rename_all = "snake_case")]
 pub enum MediaSource {
     HttpUpload,
+    FamilyUpload,
     TelegramUpload,
     OpsUpload,
 }
@@ -34,6 +35,7 @@ impl MediaSource {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::HttpUpload => "http_upload",
+            Self::FamilyUpload => "family_upload",
             Self::TelegramUpload => "telegram_upload",
             Self::OpsUpload => "ops_upload",
         }
@@ -148,6 +150,14 @@ impl<'a> MediaService<'a> {
         if !stored.exists() {
             fs::copy(input.local_path, stored).map_err(io)?;
             restrict(stored)?;
+        } else if existing
+            .as_ref()
+            .is_some_and(|asset| asset.asset.source == MediaSource::FamilyUpload.as_str())
+        {
+            // Reusing an unattached asset grants another seven days to attach it.
+            fs::File::open(stored)
+                .and_then(|file| file.set_modified(std::time::SystemTime::now()))
+                .map_err(io)?;
         }
         // The insert is guarded by the unique (actor_id, sha256) index rather
         // than by the lookup above: two concurrent imports of one file both

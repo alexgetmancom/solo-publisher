@@ -32,10 +32,10 @@ fn entity_units(value: &Value) -> Option<u64> {
 /// One attached media item as captured, in the shape it is stored in.
 pub type MediaItem = Map<String, Value>;
 
-/// The Studio asset a media item names. Stored items hold the id as a number
-/// or as its decimal text, because the TypeScript backend wrote both.
+/// The Studio asset a media item names. Accept the uploaded-asset spelling and
+/// the legacy stored spelling, with either a number or its decimal text.
 pub fn media_asset_id(item: &MediaItem) -> Option<i64> {
-    match item.get("asset_id")? {
+    match item.get("asset_id").or_else(|| item.get("assetId"))? {
         Value::Number(number) => number.as_i64(),
         Value::String(text) => text.trim().parse().ok(),
         _ => None,

@@ -96,6 +96,40 @@ fn rows<'a>(outcome: &'a Value, table: &str) -> Vec<&'a str> {
         .unwrap_or_default()
 }
 
+#[test]
+fn abandoned_family_uploads_expire_after_seven_days() {
+    let paths = json!([
+        "video-media/orphan.jpg",
+        "video-media/attached.jpg",
+        "video-media/reusable.jpg"
+    ]);
+    let spec = rust_only(json!([{
+        "name": "family upload retention",
+        "files": {
+            "video-media/orphan.jpg": {"fill":"A", "size":1},
+            "video-media/attached.jpg": {"fill":"B", "size":1},
+            "video-media/reusable.jpg": {"fill":"C", "size":1}
+        },
+        "steps": [
+            {"call":"asset","args":[1,"video-media/orphan.jpg","image","sha1"]},
+            {"call":"asset","args":[2,"video-media/attached.jpg","image","sha2"]},
+            {"call":"asset","args":[3,"video-media/reusable.jpg","image","sha3"]},
+            {"sql":"UPDATE studio_media_assets SET source = 'family_upload' WHERE id IN (1, 2)"},
+            {"sql":"INSERT INTO drafts (id, actor_id, status, targets_json, created_at, updated_at) VALUES (9, 42, 'draft', '{}', '2026-03-01T10:00:00.000Z', '2026-03-01T10:00:00.000Z'); INSERT INTO post_locales (draft_id, locale, media_json, updated_at) VALUES (9, 'ru', '[{\"assetId\":2}]', '2026-03-01T10:00:00.000Z')"},
+            {"clock":"2026-03-08T09:59:59.999Z"},
+            {"call":"prune"},
+            {"call":"exists", "args":paths.clone()},
+            {"clock":"2026-03-08T10:00:00.000Z"},
+            {"call":"prune"},
+            {"call":"exists", "args":paths}
+        ]
+    }]));
+    let outcome = &support::rust_side(&spec, call, &format!("family-upload-retention-{}", std::process::id()))[0];
+    assert_eq!(outcome["results"][4]["result"], json!([true, true, true]));
+    assert_eq!(outcome["results"][6]["result"], json!([false, true, true]));
+    assert_eq!(rows(outcome, "studio_media_assets").len(), 2);
+}
+
 /// Deliberate deviation: after a YouTube upload lost its answer, the goldens
 /// still run the due publish job, which failed with "upload has not completed
 /// yet" and wrote the target back to `scheduled` — the state an operator

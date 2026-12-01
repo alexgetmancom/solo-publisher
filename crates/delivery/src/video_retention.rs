@@ -2,8 +2,8 @@
 //! are final and past their retention window. Runs at the tail of every video
 //! cycle; it touches no jobs, locks or targets.
 
-use db::rusqlite::{Connection, OptionalExtension as _, params};
-use domain::repositories::StudioSettingsStore;
+use db::rusqlite::{Connection, OptionalExtension as _, Transaction, TransactionBehavior, params};
+use domain::{repositories::StudioSettingsStore, studio::services::media::MediaSource};
 use foundation::config::Config;
 use foundation::json::json_record_array;
 use foundation::time::iso_at;
@@ -12,6 +12,7 @@ use crate::story_derivatives::story_variant_paths;
 use crate::{Delivery, Result};
 
 const FINAL_STATUSES: [&str; 3] = ["published", "partial", "cancelled"];
+const FAMILY_UPLOAD_RETENTION_MS: i64 = 7 * 24 * 60 * 60_000;
 
 /// A draft the sweep decided on, with the values its claim is fenced by.
 struct Candidate {
@@ -70,7 +71,60 @@ pub fn prune_expired_videos(delivery: &Delivery<'_>) -> Result<()> {
             prune_studio_asset_source(delivery.config(), sqlite, asset_id, &now)?;
         }
     }
+    prune_abandoned_family_uploads(delivery.config(), sqlite, delivery.now_ms())
+}
+
+fn prune_abandoned_family_uploads(config: &Config, sqlite: &Connection, now_ms: i64) -> Result<()> {
+    let cutoff_ms = now_ms - FAMILY_UPLOAD_RETENTION_MS;
+    let cutoff = iso_at(cutoff_ms);
+    let source = MediaSource::FamilyUpload.as_str();
+    let candidates: Vec<(i64, String)> = sqlite
+        .prepare(
+            r#"select id, local_path from studio_media_assets
+                where source = ?1 and created_at <= ?2
+                and not exists (select 1 from video_drafts where studio_media_asset_id = studio_media_assets.id)"#,
+        )?
+        .query_map(params![source, cutoff], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<db::rusqlite::Result<_>>()?;
+
+    for (id, path) in candidates {
+        if !is_managed_video_source(config, &path) {
+            continue;
+        }
+        let transaction = Transaction::new_unchecked(sqlite, TransactionBehavior::Immediate)?;
+        if post_draft_references_upload(&transaction, id, Some(&path))? || source_recently_reused(&path, cutoff_ms)? {
+            continue;
+        }
+        let removed = transaction.execute(
+            r#"delete from studio_media_assets where id = ?1 and source = ?2 and created_at <= ?3
+                and not exists (select 1 from video_drafts where studio_media_asset_id = ?1)"#,
+            params![id, source, cutoff],
+        )?;
+        if removed != 0 {
+            remove_forced(&path)?;
+        }
+        transaction.commit()?;
+    }
     Ok(())
+}
+
+fn source_recently_reused(path: &str, cutoff_ms: i64) -> Result<bool> {
+    match std::fs::symlink_metadata(path) {
+        Ok(info) if info.is_file() => {
+            let modified_ms = info
+                .modified()
+                .and_then(|time| {
+                    time.duration_since(std::time::UNIX_EPOCH)
+                        .map_err(std::io::Error::other)
+                })
+                .map_err(|error| domain::Error::message(error.to_string()))?
+                .as_millis();
+            Ok(modified_ms > cutoff_ms.max(0) as u128)
+        }
+        Ok(_) => Ok(true),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(domain::Error::message(error.to_string())),
+    }
 }
 
 /// `pruneStudioAssetSource`: the original upload is disposable once every
@@ -126,14 +180,23 @@ fn remove_forced(path: impl AsRef<std::path::Path>) -> Result<()> {
 /// foreign key, so the only way to know an asset is unreferenced is to read
 /// every draft's media.
 pub fn post_draft_references_asset(sqlite: &Connection, asset_id: i64) -> Result<bool> {
+    post_draft_references_upload(sqlite, asset_id, None)
+}
+
+fn post_draft_references_upload(sqlite: &Connection, asset_id: i64, path: Option<&str>) -> Result<bool> {
     let media: Vec<Option<String>> = sqlite
         .prepare(r#"select "media_json" from "post_locales""#)?
         .query_map([], |row| row.get(0))?
         .collect::<db::rusqlite::Result<_>>()?;
     Ok(media.iter().any(|media| {
-        json_record_array(media.as_deref())
-            .iter()
-            .any(|item| content::message::media_asset_id(item) == Some(asset_id))
+        json_record_array(media.as_deref()).iter().any(|item| {
+            content::message::media_asset_id(item) == Some(asset_id)
+                || path.is_some_and(|path| {
+                    ["localPath", "local_path"]
+                        .into_iter()
+                        .any(|key| item.get(key).and_then(serde_json::Value::as_str) == Some(path))
+                })
+        })
     }))
 }
 
