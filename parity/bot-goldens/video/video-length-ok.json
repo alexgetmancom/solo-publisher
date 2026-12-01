@@ -53,16 +53,6 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "intake_target:youtube_shorts",
-                    "text": "✅ YouTube Shorts"
-                  },
-                  {
-                    "callback_data": "intake_target:instagram_reels",
-                    "text": "✅ Instagram Reels"
-                  }
-                ],
-                [
-                  {
                     "callback_data": "intake_locale:ru",
                     "text": "🇷🇺 RU-видео"
                   },
@@ -203,16 +193,6 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "intake_target:youtube_shorts",
-                    "text": "✅ YouTube Shorts"
-                  },
-                  {
-                    "callback_data": "intake_target:instagram_reels",
-                    "text": "✅ Instagram Reels"
-                  }
-                ],
-                [
-                  {
                     "callback_data": "intake_locale:ru",
                     "text": "🇷🇺 RU-видео"
                   },
@@ -252,8 +232,8 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv3|p:video:script_skip",
-                    "text": "⏭ Пропустить"
+                    "callback_data": "sv3|p:video:targets",
+                    "text": "Площадки"
                   },
                   {
                     "callback_data": "sv3|p:video:cancel_dialog",
@@ -262,7 +242,7 @@
                 ]
               ]
             },
-            "text": "📝 Сценарий этого ролика?\n\nВставьте текст или прикрепите файл .txt или .md, в котором он написан. Если сценария нет — пропустите, его можно добавить позже через «✏️ Редактировать»."
+            "text": "⌨ Название для YouTube Shorts?"
           }
         }
       ],

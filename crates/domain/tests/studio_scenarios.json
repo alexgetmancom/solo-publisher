@@ -1596,16 +1596,6 @@
         },
         {
           "call": "fsm.accept",
-          "args": [
-            "script",
-            "Script text",
-            {
-              "selectedTargets": ["instagram_reels"]
-            }
-          ]
-        },
-        {
-          "call": "fsm.accept",
           "args": ["label", "Name", {}]
         },
         {
@@ -1657,14 +1647,6 @@
         {
           "call": "fsm.accept",
           "args": ["instagram_caption", "-", {}]
-        },
-        {
-          "call": "fsm.accept",
-          "args": ["schedule_choice", "common", {}]
-        },
-        {
-          "call": "fsm.accept",
-          "args": ["schedule_choice", "target", {}]
         },
         {
           "call": "fsm.accept",

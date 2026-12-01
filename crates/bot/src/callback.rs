@@ -60,7 +60,6 @@ screens! {
     IntakeKind = "intake_kind" ["choice"] false "intake",
     IntakeLocale = "intake_locale" ["locale"] false "intake",
     IntakeDownload = "intake_download" ["revision", "choice"] false "intake",
-    IntakeTarget = "intake_target" ["target"] false "intake",
     IntakeCancel = "intake_cancel" [] false "intake",
     DeployMenu = "deploy_menu" ["revision"] false "deploy",
     DeployRbAsk = "deploy_rb_ask" ["target", "revision"] false "deploy",

@@ -13,38 +13,25 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "intake_cancel",
+                    "callback_data": "intake_download:2:ru",
+                    "text": "↻ Повторить загрузку"
+                  },
+                  {
+                    "callback_data": "intake_download:2:cancel",
                     "text": "← Отмена"
                   }
                 ]
               ]
             },
-            "text": "🎬 Пришлите видеофайл."
+            "text": "⏳ Скачиваю видео из Telegram…"
           }
-        }
-      ],
-      "update": {
-        "message": {
-          "chat": {
-            "first_name": "Admin",
-            "id": 1001,
-            "type": "private"
-          },
-          "date": 1787216400,
-          "from": {
-            "first_name": "Admin",
-            "id": 1001,
-            "is_bot": false,
-            "language_code": "ru"
-          },
-          "message_id": 1,
-          "text": "🎬 Видео"
         },
-        "update_id": 1
-      }
-    },
-    {
-      "calls": [
+        {
+          "method": "getFile",
+          "payload": {
+            "file_id": "clip"
+          }
+        },
         {
           "method": "sendMessage",
           "payload": {
@@ -53,23 +40,17 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "intake_locale:ru",
-                    "text": "🇷🇺 RU-видео"
+                    "callback_data": "sv2|p:video:targets",
+                    "text": "Площадки"
                   },
                   {
-                    "callback_data": "intake_locale:en",
-                    "text": "🇬🇧 EN-видео"
-                  }
-                ],
-                [
-                  {
-                    "callback_data": "intake_cancel",
+                    "callback_data": "sv2|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
               ]
             },
-            "text": "Для какой аудитории это видео?"
+            "text": "⌨ Название для YouTube Shorts?"
           }
         }
       ],

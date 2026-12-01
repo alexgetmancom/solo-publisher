@@ -53,16 +53,6 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "intake_target:youtube_shorts",
-                    "text": "✅ YouTube Shorts"
-                  },
-                  {
-                    "callback_data": "intake_target:instagram_reels",
-                    "text": "✅ Instagram Reels"
-                  }
-                ],
-                [
-                  {
                     "callback_data": "intake_locale:ru",
                     "text": "🇷🇺 RU-видео"
                   },
@@ -154,7 +144,9 @@
             "chat_id": 1001,
             "message_id": 4,
             "reply_markup": {
-              "inline_keyboard": [[]]
+              "inline_keyboard": [
+                []
+              ]
             },
             "text": "✅ Видео скачано."
           }
@@ -174,8 +166,8 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv2|p:video:script_skip",
-                    "text": "⏭ Пропустить"
+                    "callback_data": "sv2|p:video:targets",
+                    "text": "Площадки"
                   },
                   {
                     "callback_data": "sv2|p:video:cancel_dialog",
@@ -184,7 +176,7 @@
                 ]
               ]
             },
-            "text": "📝 Сценарий этого ролика?\n\nВставьте текст или прикрепите файл .txt или .md, в котором он написан. Если сценария нет — пропустите, его можно добавить позже через «✏️ Редактировать»."
+            "text": "⌨ Название для YouTube Shorts?"
           }
         }
       ],
@@ -217,16 +209,6 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "intake_target:youtube_shorts",
-                    "text": "✅ YouTube Shorts"
-                  },
-                  {
-                    "callback_data": "intake_target:instagram_reels",
-                    "text": "✅ Instagram Reels"
-                  }
-                ],
-                [
-                  {
                     "callback_data": "intake_locale:ru",
                     "text": "🇷🇺 RU-видео"
                   },
@@ -252,20 +234,6 @@
     {
       "calls": [
         {
-          "method": "answerCallbackQuery",
-          "payload": {
-            "callback_query_id": "video-music-aspect-warnings#2"
-          }
-        },
-        {
-          "method": "editMessageText",
-          "payload": {
-            "chat_id": 1001,
-            "message_id": 6,
-            "text": "Сценарий пропущен."
-          }
-        },
-        {
           "method": "sendMessage",
           "payload": {
             "chat_id": 1001,
@@ -273,76 +241,11 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv3|p:video:cancel_dialog",
-                    "text": "← Отмена"
-                  }
-                ]
-              ]
-            },
-            "text": "⌨ Название для YouTube Shorts?"
-          }
-        }
-      ],
-      "update": {
-        "callback_query": {
-          "chat_instance": "chat-instance-1001",
-          "data": "sv2|p:video:script_skip",
-          "from": {
-            "first_name": "Admin",
-            "id": 1001,
-            "is_bot": false,
-            "language_code": "ru"
-          },
-          "id": "video-music-aspect-warnings#2",
-          "message": {
-            "chat": {
-              "first_name": "Admin",
-              "id": 1001,
-              "type": "private"
-            },
-            "date": 1787216400,
-            "from": {
-              "first_name": "Studio",
-              "id": 123456,
-              "is_bot": true,
-              "username": "studio_test_bot"
-            },
-            "message_id": 6,
-            "reply_markup": {
-              "inline_keyboard": [
-                [
-                  {
-                    "callback_data": "sv2|p:video:script_skip",
-                    "text": "⏭ Пропустить"
-                  },
-                  {
-                    "callback_data": "sv2|p:video:cancel_dialog",
-                    "text": "← Отмена"
-                  }
-                ]
-              ]
-            },
-            "text": "📝 Сценарий этого ролика?\n\nВставьте текст или прикрепите файл .txt или .md, в котором он написан. Если сценария нет — пропустите, его можно добавить позже через «✏️ Редактировать»."
-          }
-        },
-        "update_id": 4
-      }
-    },
-    {
-      "calls": [
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "reply_markup": {
-              "inline_keyboard": [
-                [
-                  {
-                    "callback_data": "sv4|p:video:meta_back",
+                    "callback_data": "sv3|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv4|p:video:cancel_dialog",
+                    "callback_data": "sv3|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -382,15 +285,15 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv5|p:video:game_skip",
+                    "callback_data": "sv4|p:video:game_skip",
                     "text": "⏭ Пропустить"
                   },
                   {
-                    "callback_data": "sv5|p:video:meta_back",
+                    "callback_data": "sv4|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv5|p:video:cancel_dialog",
+                    "callback_data": "sv4|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -444,11 +347,11 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv6|p:video:meta_back",
+                    "callback_data": "sv5|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv6|p:video:cancel_dialog",
+                    "callback_data": "sv5|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -461,7 +364,7 @@
       "update": {
         "callback_query": {
           "chat_instance": "chat-instance-1001",
-          "data": "sv5|p:video:game_skip",
+          "data": "sv4|p:video:game_skip",
           "from": {
             "first_name": "Admin",
             "id": 1001,
@@ -487,15 +390,15 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv5|p:video:game_skip",
+                    "callback_data": "sv4|p:video:game_skip",
                     "text": "⏭ Пропустить"
                   },
                   {
-                    "callback_data": "sv5|p:video:meta_back",
+                    "callback_data": "sv4|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv5|p:video:cancel_dialog",
+                    "callback_data": "sv4|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -517,11 +420,11 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv7|p:video:meta_back",
+                    "callback_data": "sv6|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv7|p:video:cancel_dialog",
+                    "callback_data": "sv6|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -562,25 +465,25 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv8|p:video:common:1",
-                    "text": "Одно время для всех"
+                    "callback_data": "p:video:publish_now:1",
+                    "text": "✅ Опубликовать сейчас"
                   }
                 ],
                 [
                   {
-                    "callback_data": "sv8|p:video:individual:1",
-                    "text": "Разное время"
+                    "callback_data": "p:video:schedule:1",
+                    "text": "📅 Запланировать"
                   }
                 ],
                 [
                   {
-                    "callback_data": "sv8|p:video:cancel_dialog",
+                    "callback_data": "sv7|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
               ]
             },
-            "text": "Данные сохранены. Выберите расписание (MSK):"
+            "text": "Данные сохранены. Когда опубликовать видео?"
           }
         }
       ],
@@ -622,279 +525,6 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv9|p:video:sched_now:1",
-                    "text": "⚡ Отправить сейчас"
-                  }
-                ],
-                [
-                  {
-                    "callback_data": "sv9|p:video:sched_pick:1:youtube_shorts:0800",
-                    "text": "08:00"
-                  },
-                  {
-                    "callback_data": "sv9|p:video:sched_pick:1:youtube_shorts:1100",
-                    "text": "11:00"
-                  }
-                ],
-                [
-                  {
-                    "callback_data": "sv9|p:video:sched_pick:1:youtube_shorts:1300",
-                    "text": "13:00"
-                  },
-                  {
-                    "callback_data": "sv9|p:video:sched_pick:1:youtube_shorts:1800",
-                    "text": "18:00"
-                  }
-                ],
-                [
-                  {
-                    "callback_data": "sv9|p:video:sched_pick:1:youtube_shorts:2000",
-                    "text": "20:00"
-                  },
-                  {
-                    "callback_data": "sv9|p:video:sched_pick:1:youtube_shorts:2200",
-                    "text": "22:00"
-                  }
-                ],
-                [
-                  {
-                    "callback_data": "sv9|p:video:sched_manual:1",
-                    "text": "✏️ Ввести время"
-                  }
-                ],
-                [
-                  {
-                    "callback_data": "sv9|p:video:cancel_dialog",
-                    "text": "← Отмена"
-                  }
-                ]
-              ]
-            },
-            "text": "⌨ Введите дату и время, например `20.08 HH:MM` (MSK)."
-          }
-        }
-      ],
-      "update": {
-        "callback_query": {
-          "chat_instance": "chat-instance-1001",
-          "data": "sv8|p:video:common:1",
-          "from": {
-            "first_name": "Admin",
-            "id": 1001,
-            "is_bot": false,
-            "language_code": "ru"
-          },
-          "id": "video-music-aspect-warnings#4",
-          "message": {
-            "chat": {
-              "first_name": "Admin",
-              "id": 1001,
-              "type": "private"
-            },
-            "date": 1787216400,
-            "from": {
-              "first_name": "Studio",
-              "id": 123456,
-              "is_bot": true,
-              "username": "studio_test_bot"
-            },
-            "message_id": 16,
-            "reply_markup": {
-              "inline_keyboard": [
-                [
-                  {
-                    "callback_data": "sv8|p:video:common:1",
-                    "text": "Одно время для всех"
-                  }
-                ],
-                [
-                  {
-                    "callback_data": "sv8|p:video:individual:1",
-                    "text": "Разное время"
-                  }
-                ],
-                [
-                  {
-                    "callback_data": "sv8|p:video:cancel_dialog",
-                    "text": "← Отмена"
-                  }
-                ]
-              ]
-            },
-            "text": "Данные сохранены. Выберите расписание (MSK):"
-          }
-        },
-        "update_id": 10
-      }
-    },
-    {
-      "calls": [
-        {
-          "method": "answerCallbackQuery",
-          "payload": {
-            "callback_query_id": "video-music-aspect-warnings#5"
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "parse_mode": "Markdown",
-            "text": "👁 *Preview · YouTube Shorts*\nyoutube\\_shorts"
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "text": "Название: Тихий ролик"
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "parse_mode": "Markdown",
-            "text": "👁 *Preview · Instagram Reels*\ninstagram\\_reels"
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "parse_mode": "Markdown",
-            "reply_markup": {
-              "inline_keyboard": [
-                [
-                  {
-                    "callback_data": "delivery_preview_video:1",
-                    "text": "🎬 Показать видео"
-                  }
-                ],
-                [
-                  {
-                    "callback_data": "sv10|p:video:sched_confirm:1",
-                    "text": "✅ Подтвердить"
-                  },
-                  {
-                    "callback_data": "sv10|p:video:schedule:1",
-                    "text": "← Назад"
-                  }
-                ]
-              ]
-            },
-            "text": "🎬 *Подтвердите планирование*\nYouTube Shorts: сейчас (в ближайшую минуту)\nInstagram Reels: сейчас (в ближайшую минуту)"
-          }
-        }
-      ],
-      "update": {
-        "callback_query": {
-          "chat_instance": "chat-instance-1001",
-          "data": "sv9|p:video:sched_now:1",
-          "from": {
-            "first_name": "Admin",
-            "id": 1001,
-            "is_bot": false,
-            "language_code": "ru"
-          },
-          "id": "video-music-aspect-warnings#5",
-          "message": {
-            "chat": {
-              "first_name": "Admin",
-              "id": 1001,
-              "type": "private"
-            },
-            "date": 1787216400,
-            "from": {
-              "first_name": "Studio",
-              "id": 123456,
-              "is_bot": true,
-              "username": "studio_test_bot"
-            },
-            "message_id": 16,
-            "reply_markup": {
-              "inline_keyboard": [
-                [
-                  {
-                    "callback_data": "sv9|p:video:sched_now:1",
-                    "text": "⚡ Отправить сейчас"
-                  }
-                ],
-                [
-                  {
-                    "callback_data": "sv9|p:video:sched_pick:1:youtube_shorts:0800",
-                    "text": "08:00"
-                  },
-                  {
-                    "callback_data": "sv9|p:video:sched_pick:1:youtube_shorts:1100",
-                    "text": "11:00"
-                  }
-                ],
-                [
-                  {
-                    "callback_data": "sv9|p:video:sched_pick:1:youtube_shorts:1300",
-                    "text": "13:00"
-                  },
-                  {
-                    "callback_data": "sv9|p:video:sched_pick:1:youtube_shorts:1800",
-                    "text": "18:00"
-                  }
-                ],
-                [
-                  {
-                    "callback_data": "sv9|p:video:sched_pick:1:youtube_shorts:2000",
-                    "text": "20:00"
-                  },
-                  {
-                    "callback_data": "sv9|p:video:sched_pick:1:youtube_shorts:2200",
-                    "text": "22:00"
-                  }
-                ],
-                [
-                  {
-                    "callback_data": "sv9|p:video:sched_manual:1",
-                    "text": "✏️ Ввести время"
-                  }
-                ],
-                [
-                  {
-                    "callback_data": "sv9|p:video:cancel_dialog",
-                    "text": "← Отмена"
-                  }
-                ]
-              ]
-            },
-            "text": "⌨ Введите дату и время, например `20.08 HH:MM` (MSK)."
-          }
-        },
-        "update_id": 11
-      }
-    },
-    {
-      "calls": [
-        {
-          "method": "answerCallbackQuery",
-          "payload": {
-            "callback_query_id": "video-music-aspect-warnings#6"
-          }
-        },
-        {
-          "method": "editMessageText",
-          "payload": {
-            "chat_id": 1001,
-            "message_id": 20,
-            "text": "✅ Подтверждено. Актуальная карточка публикации — ниже."
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "parse_mode": "Markdown",
-            "reply_markup": {
-              "inline_keyboard": [
-                [
-                  {
                     "callback_data": "p:video:time:1:youtube_shorts",
                     "text": "🕒 Время YouTube Shorts"
                   }
@@ -925,21 +555,21 @@
                 ]
               ]
             },
-            "text": "🔎 Проверка видео: 480×270, 00:04, H264/БЕЗ ЗВУКА, без звука, 10 FPS, 1 МБ — подходит.\n⚠️ Формат не 9:16: платформы могут обрезать ролик или добавить поля.\n\n✅ Запланировано. Напомню за 5 минут.\n\n🎬 *Тихий ролик*\nЯзык: *RU*\nСтатус: *запланировано*\n\n▶️ *YouTube Shorts*\nНазвание: Тихий ролик\nСостояние: запланировано · 20.08.2026, 12:01 MSK\n\n📸 *Instagram Reels*\nОписание: —\nСостояние: запланировано · 20.08.2026, 12:01 MSK"
+            "text": "🔎 Проверка видео: 480×270, 00:04, H264/БЕЗ ЗВУКА, без звука, 10 FPS, 1 МБ — подходит.\n⚠️ Формат не 9:16: платформы могут обрезать ролик или добавить поля.\n\n✅ Видео в очереди на публикацию.\n\n🎬 *Тихий ролик*\nЯзык: *RU*\nСтатус: *запланировано*\n\n▶️ *YouTube Shorts*\nНазвание: Тихий ролик\nСостояние: запланировано · 20.08.2026, 12:01 MSK\n\n📸 *Instagram Reels*\nОписание: —\nСостояние: запланировано · 20.08.2026, 12:01 MSK"
           }
         }
       ],
       "update": {
         "callback_query": {
           "chat_instance": "chat-instance-1001",
-          "data": "sv10|p:video:sched_confirm:1",
+          "data": "p:video:publish_now:1",
           "from": {
             "first_name": "Admin",
             "id": 1001,
             "is_bot": false,
             "language_code": "ru"
           },
-          "id": "video-music-aspect-warnings#6",
+          "id": "video-music-aspect-warnings#4",
           "message": {
             "chat": {
               "first_name": "Admin",
@@ -953,31 +583,33 @@
               "is_bot": true,
               "username": "studio_test_bot"
             },
-            "message_id": 20,
+            "message_id": 16,
             "reply_markup": {
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "delivery_preview_video:1",
-                    "text": "🎬 Показать видео"
+                    "callback_data": "p:video:publish_now:1",
+                    "text": "✅ Опубликовать сейчас"
                   }
                 ],
                 [
                   {
-                    "callback_data": "sv10|p:video:sched_confirm:1",
-                    "text": "✅ Подтвердить"
-                  },
+                    "callback_data": "p:video:schedule:1",
+                    "text": "📅 Запланировать"
+                  }
+                ],
+                [
                   {
-                    "callback_data": "sv10|p:video:schedule:1",
-                    "text": "← Назад"
+                    "callback_data": "sv7|p:video:cancel_dialog",
+                    "text": "← Отмена"
                   }
                 ]
               ]
             },
-            "text": "🎬 *Подтвердите планирование*\nYouTube Shorts: сейчас (в ближайшую минуту)\nInstagram Reels: сейчас (в ближайшую минуту)"
+            "text": "Данные сохранены. Когда опубликовать видео?"
           }
         },
-        "update_id": 12
+        "update_id": 10
       }
     }
   ]

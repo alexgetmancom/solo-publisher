@@ -4,7 +4,6 @@
 
 use std::sync::LazyLock;
 
-use content::Locale;
 use domain::application::conversation_flow::{FlowStepInput, PublicationKind, flow_step_input};
 use domain::publishing::video_types::{VIDEO_LENGTH_WARNING_SECONDS, VideoTarget, VideoTechnicalCheck};
 use domain::studio::video_fsm::{VIDEO_FLOW, VideoWizardStep, advance_video_metadata};
@@ -124,7 +123,7 @@ async fn accept_video_message(ctx: &Ctx, actor_id: i64, session: &VideoState, te
 async fn accept_video_asset(ctx: &Ctx, actor_id: i64, session: &VideoState) -> Effects {
     // Nothing about this depends on the upload, so fail before spending a
     // Telegram download and before a draft row exists to be orphaned.
-    if connected_video_targets(ctx)?.is_empty() {
+    if connected_video_targets(ctx, session.locale())?.is_empty() {
         return Err(StudioError::new("err.no-video-platforms-connected").into());
     }
     let asset_id = store_telegram_video(ctx, actor_id, None).await?;
@@ -242,12 +241,7 @@ pub(super) fn start_video_draft(ctx: &Ctx, actor_id: i64, session: &VideoState, 
         return Err(StudioError::new("err.no-video-platforms-connected").into());
     }
     let videos = ctx.services().videos;
-    let locale = if session.data.get("videoLocale").and_then(Value::as_str) == Some("en") {
-        Locale::En
-    } else {
-        Locale::Ru
-    };
-    let draft_id = videos.create(actor_id, asset_id, Some(locale))?;
+    let draft_id = videos.create(actor_id, asset_id, Some(session.locale()))?;
     videos.replace_targets(actor_id, draft_id, &selected)?;
     let session = VideoState {
         draft_id: Some(draft_id),
@@ -302,21 +296,7 @@ async fn accept_video_script(ctx: &Ctx, actor_id: i64, session: &VideoState, tex
         return Err(StudioError::new("video.await-text").into());
     }
     ctx.services().videos.set_script(actor_id, draft_id, &script)?;
-    // Asked from the card, this is one field and the card is the answer.
-    // Asked by the wizard, it is the step after the upload.
-    if session.single_edit() {
-        return video_card_effects(ctx, actor_id, draft_id);
-    }
-    let next = advance(
-        ctx,
-        actor_id,
-        session,
-        json!(script),
-        session.flow_data(),
-        "err.video-restart",
-        None,
-    )?;
-    video_step_effects(ctx, actor_id, &next)
+    video_card_effects(ctx, actor_id, draft_id)
 }
 
 /// The text of an attached document, when the answer arrived as a file.

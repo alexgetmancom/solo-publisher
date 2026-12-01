@@ -64,15 +64,16 @@ pub(super) async fn finish_video_schedule(
 ) -> Effects {
     let draft_id = require_draft(session)?;
     let technical = ctx.services().videos.schedule(actor_id, draft_id, schedule, schedule.iter().any(|(target, _)| *target == VideoTarget::TikTok)).await?;
-    show_scheduled_video(ctx, actor_id, draft_id, &technical)
+    show_queued_video(ctx, actor_id, draft_id, &technical, false)
 }
 
 /// Telegram only renders the result; the immediate scheduling policy lives
 /// in Video Studio.
-pub(super) async fn finish_video_now(ctx: &Ctx, actor_id: i64, session: &VideoState) -> Effects {
-    let draft_id = require_draft(session)?;
-    let technical = ctx.services().videos.publish(actor_id, draft_id, session.selected.contains(&VideoTarget::TikTok)).await?;
-    show_scheduled_video(ctx, actor_id, draft_id, &technical)
+pub(super) async fn finish_video_now(ctx: &Ctx, actor_id: i64, draft_id: i64) -> Effects {
+    let videos = ctx.services().videos;
+    let tiktok = videos.get(actor_id, draft_id)?.targets.iter().any(|target| target.target == VideoTarget::TikTok.as_str());
+    let technical = videos.publish(actor_id, draft_id, tiktok).await?;
+    show_queued_video(ctx, actor_id, draft_id, &technical, true)
 }
 
 /// The transport-neutral technical check as a Telegram summary line.
@@ -119,28 +120,39 @@ fn video_check_summary(technical: &VideoTechnicalCheck) -> String {
     )
 }
 
-fn show_scheduled_video(ctx: &Ctx, actor_id: i64, draft_id: i64, technical: &VideoTechnicalCheck) -> Effects {
+fn show_queued_video(
+    ctx: &Ctx,
+    actor_id: i64,
+    draft_id: i64,
+    technical: &VideoTechnicalCheck,
+    immediate: bool,
+) -> Effects {
     let preview = video_preview_card(ctx, actor_id, draft_id)?;
-    let reminder_minutes = ctx.services().settings.notifications(actor_id)?.reminder_minutes;
     let warning = if technical.aspect_ok {
         String::new()
     } else {
         format!("\n{}", t(Key::VideoAspectWarning, &[]))
     };
-    let text = format!(
-        "{}{warning}\n\n✅ {}. {}\n\n{}",
-        video_check_summary(technical),
-        t(Key::CommonScheduled, &[]),
-        t(Key::VideoReminder, &[("minutes", &reminder_minutes)]),
-        preview.text
-    );
+    let status = if immediate {
+        t(Key::VideoQueuedNow, &[])
+    } else {
+        let reminder_minutes = ctx.services().settings.notifications(actor_id)?.reminder_minutes;
+        format!(
+            "{}. {}",
+            t(Key::CommonScheduled, &[]),
+            t(Key::VideoReminder, &[("minutes", &reminder_minutes)]),
+        )
+    };
+    let text = format!("{}{warning}\n\n✅ {status}\n\n{}", video_check_summary(technical), preview.text);
     clear_video_state(ctx, actor_id)?;
-    Ok(vec![
-        Effect::screen(format!("✅ {}", t(Key::VideoConfirmedCard, &[])), Payload::new()),
-        Effect::Screen {
-            text,
-            options: Payload::new().markdown().reply_markup(preview.keyboard),
-            card: Some(CardRef::Video { draft_id }),
-        },
-    ])
+    let mut effects = Vec::new();
+    if !immediate {
+        effects.push(Effect::screen(format!("✅ {}", t(Key::VideoConfirmedCard, &[])), Payload::new()));
+    }
+    effects.push(Effect::Screen {
+        text,
+        options: Payload::new().markdown().reply_markup(preview.keyboard),
+        card: Some(CardRef::Video { draft_id }),
+    });
+    Ok(effects)
 }

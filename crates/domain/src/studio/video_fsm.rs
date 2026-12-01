@@ -134,12 +134,12 @@ fn accept_metadata(step: VideoWizardStep, input: Value, data: JsonObject) -> Acc
     )?))
 }
 
-static VIDEO_STEPS: [VideoStep; 13] = [
+static VIDEO_STEPS: [VideoStep; 14] = [
     FlowStep {
         name: "asset",
         input: Some(FlowStepInput::Media),
         accept: Some(|input, data| Ok(FlowAcceptance::data(with(data, "assetId", input)))),
-        next: |_| Some("script"),
+        next: |data| Some(first_video_metadata_step(&selected_targets(data)).as_str()),
         back: None,
     },
     // Renaming a finished draft, and nothing else: the wizard takes every
@@ -152,27 +152,26 @@ static VIDEO_STEPS: [VideoStep; 13] = [
         next: |_| None,
         back: None,
     },
-    // Asked once, right after the upload, and skippable in one tap: the
-    // script is written in a file beside the video, so it is at hand exactly
-    // here. It stays in the edit menu too, for writing one in afterwards.
+    // The edit menu can attach the script at any time.
     FlowStep {
         name: "script",
         input: Some(FlowStepInput::TextFile),
-        accept: Some(|input, data| Ok(FlowAcceptance::data(with(data, "script", input)))),
-        next: |data| Some(first_video_metadata_step(&selected_targets(data)).as_str()),
+        accept: None,
+        next: |_| None,
         back: None,
     },
     FlowStep {
-        name: "schedule_choice",
+        name: "targets",
         input: None,
-        accept: Some(|input, data| Ok(FlowAcceptance::data(with(data, "scheduleMode", input)))),
-        next: |data| {
-            Some(if data.get("scheduleMode").and_then(Value::as_str) == Some("common") {
-                "schedule_common"
-            } else {
-                "schedule_target"
-            })
-        },
+        accept: None,
+        next: |_| None,
+        back: None,
+    },
+    FlowStep {
+        name: "review",
+        input: None,
+        accept: None,
+        next: |_| None,
         back: None,
     },
     // One typed or picked time answers for every selected platform at once,
@@ -256,7 +255,7 @@ static VIDEO_STEPS: [VideoStep; 13] = [
             } else if selects(data, "tiktok") {
                 "tiktok_caption"
             } else {
-                "schedule_choice"
+                "review"
             })
         },
         back: Some(|_| Some("youtube_game_url")),
@@ -265,14 +264,14 @@ static VIDEO_STEPS: [VideoStep; 13] = [
         name: "instagram_caption",
         input: Some(FlowStepInput::Text),
         accept: Some(metadata_step_accept::<4>),
-        next: |_| Some("schedule_choice"),
+        next: |_| Some("review"),
         back: Some(|data| selects(data, "youtube_shorts").then_some("youtube_tags")),
     },
     FlowStep {
         name: "tiktok_caption",
         input: Some(FlowStepInput::Text),
         accept: Some(metadata_step_accept::<5>),
-        next: |_| Some("schedule_choice"),
+        next: |_| Some("review"),
         back: Some(|data| selects(data, "youtube_shorts").then_some("youtube_tags")),
     },
 ];

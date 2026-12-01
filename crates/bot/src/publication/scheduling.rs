@@ -86,24 +86,24 @@ pub struct ScheduleButton {
     pub callback: String,
 }
 
-/// `scheduleTimeKeyboard`: an optional "send now" row, the slots, manual
-/// entry and a versioned cancel.
+/// `scheduleTimeKeyboard`: the slots, manual entry, an optional secondary
+/// action and a versioned cancel.
 pub fn schedule_time_keyboard(
     axis: &ScheduleAxis,
     revision: Option<i64>,
-    now: Option<ScheduleButton>,
+    secondary: Option<ScheduleButton>,
     manual: ScheduleButton,
     cancel: ScheduleButton,
 ) -> crate::Result<InlineKeyboard> {
-    let mut keyboard = InlineKeyboard::new();
-    if let Some(now) = now {
+    let mut keyboard = append_schedule_axis_buttons(InlineKeyboard::new(), axis, revision)?
+        .row()
+        .text(manual.label, versioned_callback(&manual.callback, revision));
+    if let Some(secondary) = secondary {
         keyboard = keyboard
-            .text(now.label, versioned_callback(&now.callback, revision))
-            .row();
+            .row()
+            .text(secondary.label, versioned_callback(&secondary.callback, revision));
     }
-    keyboard = append_schedule_axis_buttons(keyboard, axis, revision)?.row();
     Ok(keyboard
-        .text(manual.label, versioned_callback(&manual.callback, revision))
         .row()
         .text(cancel.label, versioned_callback(&cancel.callback, revision)))
 }

@@ -1,6 +1,8 @@
 {
   "id": "video-download-failed",
-  "seed": ["The first getFile answers 400 'Bad Request: file is too big' (not retried by the intake)."],
+  "seed": [
+    "The first getFile answers 400 'Bad Request: file is too big' (not retried by the intake)."
+  ],
   "specRef": "§10 #9 (download failed); §6.1.6 retry; §5.3 intake_download",
   "steps": [
     {
@@ -51,16 +53,6 @@
             "chat_id": 1001,
             "reply_markup": {
               "inline_keyboard": [
-                [
-                  {
-                    "callback_data": "intake_target:youtube_shorts",
-                    "text": "✅ YouTube Shorts"
-                  },
-                  {
-                    "callback_data": "intake_target:instagram_reels",
-                    "text": "✅ Instagram Reels"
-                  }
-                ],
                 [
                   {
                     "callback_data": "intake_locale:ru",
@@ -200,16 +192,6 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "intake_target:youtube_shorts",
-                    "text": "✅ YouTube Shorts"
-                  },
-                  {
-                    "callback_data": "intake_target:instagram_reels",
-                    "text": "✅ Instagram Reels"
-                  }
-                ],
-                [
-                  {
                     "callback_data": "intake_locale:ru",
                     "text": "🇷🇺 RU-видео"
                   },
@@ -277,8 +259,8 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv2|p:video:script_skip",
-                    "text": "⏭ Пропустить"
+                    "callback_data": "sv2|p:video:targets",
+                    "text": "Площадки"
                   },
                   {
                     "callback_data": "sv2|p:video:cancel_dialog",
@@ -287,7 +269,7 @@
                 ]
               ]
             },
-            "text": "📝 Сценарий этого ролика?\n\nВставьте текст или прикрепите файл .txt или .md, в котором он написан. Если сценария нет — пропустите, его можно добавить позже через «✏️ Редактировать»."
+            "text": "⌨ Название для YouTube Shorts?"
           }
         }
       ],

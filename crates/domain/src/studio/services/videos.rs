@@ -19,7 +19,8 @@ use crate::application::publication_pipeline::{
 use crate::application::publication_ref::{PublicationRefKind, publication_ref};
 use crate::publishing::boundaries::{MediaProbe, VideoProvider};
 use crate::publishing::schedule::{
-    immediate_schedule_time, is_immediate_schedule, parse_manual_schedule, publication_slot_time,
+    VideoScheduleDay, immediate_schedule_time, is_immediate_schedule, parse_manual_schedule, publication_slot_time,
+    typical_video_slots,
 };
 use crate::publishing::state::is_video_target_metadata_editable;
 use crate::publishing::video_service::{is_video_source_replaceable, validate_video_source};
@@ -682,6 +683,15 @@ impl<'a, A: MediaProbe + VideoProvider + YoutubeUploads> VideoService<'a, A> {
 
     pub fn is_immediate(&self, value: Timestamp) -> bool {
         is_immediate_schedule(value, self.studio.now())
+    }
+
+    pub fn suggested_slots(&self, actor_id: i64, draft_id: i64) -> Result<Vec<(VideoScheduleDay, Timestamp)>> {
+        let draft = self.owned(actor_id, draft_id)?;
+        let history = self
+            .studio
+            .publishing
+            .recent_video_publication_times(draft.actor_id, &draft.locale)?;
+        Ok(typical_video_slots(&history, &self.zone(actor_id)?, self.studio.now()))
     }
 
     /// A slot-button clock (`HH:MM` in the Studio zone) at its next occurrence.

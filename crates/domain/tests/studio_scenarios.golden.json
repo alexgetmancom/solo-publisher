@@ -4000,17 +4000,7 @@
               "selectedTargets": ["youtube_shorts"],
               "assetId": 5
             },
-            "next": "script"
-          }
-        },
-        {
-          "call": "fsm.accept",
-          "result": {
-            "data": {
-              "selectedTargets": ["instagram_reels"],
-              "script": "Script text"
-            },
-            "next": "instagram_caption"
+            "next": "youtube_title"
           }
         },
         {
@@ -4063,7 +4053,7 @@
               "selectedTargets": ["youtube_shorts"],
               "youtube_tags": ["game", "devlog"]
             },
-            "next": "schedule_choice"
+            "next": "review"
           }
         },
         {
@@ -4092,25 +4082,7 @@
             "data": {
               "instagram_caption": ""
             },
-            "next": "schedule_choice"
-          }
-        },
-        {
-          "call": "fsm.accept",
-          "result": {
-            "data": {
-              "scheduleMode": "common"
-            },
-            "next": "schedule_common"
-          }
-        },
-        {
-          "call": "fsm.accept",
-          "result": {
-            "data": {
-              "scheduleMode": "target"
-            },
-            "next": "schedule_target"
+            "next": "review"
           }
         },
         {

@@ -450,6 +450,25 @@ impl Publishing<'_> {
         })
     }
 
+    pub fn recent_video_publication_times(&self, actor_id: i64, locale: &str) -> Result<Vec<Timestamp>> {
+        let since = iso_at(self.now_ms() - 60 * 24 * 60 * 60 * 1_000);
+        let mut statement = self.sqlite.prepare(
+            r#"select min(coalesce(target.scheduled_at, target.published_at)) as first_at
+               from video_drafts draft join video_targets target on target.video_draft_id = draft.id
+               where draft.actor_id = ? and draft.locale = ? and target.status = 'published'
+                 and target.published_at >= ?
+               group by draft.id
+               order by first_at desc
+               limit 60"#,
+        )?;
+        let rows = statement.query_map(params![actor_id, locale, since], |row| row.get::<_, String>(0))?;
+        let times = rows.collect::<db::rusqlite::Result<Vec<_>>>()?;
+        Ok(times
+            .iter()
+            .filter_map(|at| foundation::time::parse_iso_instant(at).ok())
+            .collect())
+    }
+
     /// Deliver an existing Reel to TikTok while its original video is still retained.
     pub fn resend_video_to_tiktok(
         &self,

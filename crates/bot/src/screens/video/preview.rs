@@ -23,7 +23,7 @@ use crate::publication::{CardRequest, PublicationCard};
 use super::state::{TimeSettings, time_settings};
 
 /// Every screen a video card can show.
-const VIDEO_VIEWS: [&str; 4] = ["overview", "confirm_now", "confirm_cancel", "confirm_remove"];
+const VIDEO_VIEWS: [&str; 3] = ["overview", "confirm_cancel", "confirm_remove"];
 
 /// The card renderer of the video kind.
 pub(super) fn render_card(ctx: &Ctx, request: &CardRequest) -> crate::Result<PublicationCard> {
@@ -148,21 +148,17 @@ fn video_preview(
             keyboard = keyboard.row();
         }
     }
-    let text = lines.join("\n");
     if view != "overview" {
-        let text = if view == "confirm_now" && targets.iter().any(|row| row.target == "tiktok") {
-            format!("{text}\n\n{}", t(Key::VideoTiktokPublicConsent, &[]))
-        } else {
-            text
-        };
-        return confirmation_preview(id, text, view, revision, target);
+        return confirmation_preview(id, lines.join("\n"), view, revision, target);
     }
-    // Publishing now and scheduling are the same pair of choices a text post
-    // offers on its own card.
     let status = draft.status.as_str();
     if !targets.is_empty() && matches!(status, "draft" | "editing") {
+        if targets.iter().any(|target| target.target == VideoTarget::TikTok.as_str()) {
+            lines.push(String::new());
+            lines.push(t(Key::VideoTiktokPublishNow, &[]));
+        }
         keyboard = keyboard
-            .text(t(Key::PostPublishNowBtn, &[]), video_callback("publish", &[&id])?)
+            .text(t(Key::VideoPublishNowBtn, &[]), video_callback("publish_now", &[&id])?)
             .row()
             .text(t(Key::PostScheduleBtn, &[]), video_callback("schedule", &[&id])?)
             .row();
@@ -183,7 +179,7 @@ fn video_preview(
             .row();
     }
     Ok((
-        text,
+        lines.join("\n"),
         keyboard.text(t(Key::QueueBackBtn, &[]), screen(ScreenId::QueueHome)),
     ))
 }
@@ -263,13 +259,6 @@ fn confirmation_preview(
         )
     };
     match view {
-        "confirm_now" => Ok((
-            format!("{overview}\n\n{}", t(Key::VideoPublishNowQ, &[])),
-            keyboard(
-                &t(Key::VideoPublishNowYes, &[]),
-                &video_callback("publish_confirm", &[&id])?,
-            ),
-        )),
         "confirm_cancel" => Ok((
             format!(
                 "{overview}\n\n⚠️ *{}*\n{}",

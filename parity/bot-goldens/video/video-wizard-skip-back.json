@@ -53,16 +53,6 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "intake_target:youtube_shorts",
-                    "text": "✅ YouTube Shorts"
-                  },
-                  {
-                    "callback_data": "intake_target:instagram_reels",
-                    "text": "✅ Instagram Reels"
-                  }
-                ],
-                [
-                  {
                     "callback_data": "intake_locale:ru",
                     "text": "🇷🇺 RU-видео"
                   },
@@ -157,8 +147,8 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv2|p:video:script_skip",
-                    "text": "⏭ Пропустить"
+                    "callback_data": "sv2|p:video:targets",
+                    "text": "Площадки"
                   },
                   {
                     "callback_data": "sv2|p:video:cancel_dialog",
@@ -167,7 +157,7 @@
                 ]
               ]
             },
-            "text": "📝 Сценарий этого ролика?\n\nВставьте текст или прикрепите файл .txt или .md, в котором он написан. Если сценария нет — пропустите, его можно добавить позже через «✏️ Редактировать»."
+            "text": "⌨ Название для YouTube Shorts?"
           }
         }
       ],
@@ -198,16 +188,6 @@
             "message_id": 4,
             "reply_markup": {
               "inline_keyboard": [
-                [
-                  {
-                    "callback_data": "intake_target:youtube_shorts",
-                    "text": "✅ YouTube Shorts"
-                  },
-                  {
-                    "callback_data": "intake_target:instagram_reels",
-                    "text": "✅ Instagram Reels"
-                  }
-                ],
                 [
                   {
                     "callback_data": "intake_locale:ru",
@@ -242,141 +222,11 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv2|p:video:cancel_dialog",
-                    "text": "← Отмена"
-                  }
-                ]
-              ]
-            },
-            "text": "🔴 Не удалось обработать значение: ⌨ Сейчас жду текстовый ответ. Нажмите «☰ Показать меню», чтобы начать другой сценарий."
-          }
-        }
-      ],
-      "update": {
-        "message": {
-          "chat": {
-            "first_name": "Admin",
-            "id": 1001,
-            "type": "private"
-          },
-          "date": 1787216400,
-          "from": {
-            "first_name": "Admin",
-            "id": 1001,
-            "is_bot": false,
-            "language_code": "ru"
-          },
-          "message_id": 5,
-          "photo": [
-            {
-              "file_id": "not-a-script-small",
-              "file_size": 1200,
-              "file_unique_id": "not-a-script-s",
-              "height": 90,
-              "width": 90
-            },
-            {
-              "file_id": "not-a-script",
-              "file_size": 287,
-              "file_unique_id": "not-a-script-l",
-              "height": 1280,
-              "width": 1280
-            }
-          ]
-        },
-        "update_id": 4
-      }
-    },
-    {
-      "calls": [
-        {
-          "method": "answerCallbackQuery",
-          "payload": {
-            "callback_query_id": "video-wizard-skip-back#2"
-          }
-        },
-        {
-          "method": "editMessageText",
-          "payload": {
-            "chat_id": 1001,
-            "message_id": 4,
-            "text": "Сценарий пропущен."
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "reply_markup": {
-              "inline_keyboard": [
-                [
-                  {
-                    "callback_data": "sv3|p:video:cancel_dialog",
-                    "text": "← Отмена"
-                  }
-                ]
-              ]
-            },
-            "text": "⌨ Название для YouTube Shorts?"
-          }
-        }
-      ],
-      "update": {
-        "callback_query": {
-          "chat_instance": "chat-instance-1001",
-          "data": "sv2|p:video:script_skip",
-          "from": {
-            "first_name": "Admin",
-            "id": 1001,
-            "is_bot": false,
-            "language_code": "ru"
-          },
-          "id": "video-wizard-skip-back#2",
-          "message": {
-            "chat": {
-              "first_name": "Admin",
-              "id": 1001,
-              "type": "private"
-            },
-            "date": 1787216400,
-            "from": {
-              "first_name": "Studio",
-              "id": 123456,
-              "is_bot": true,
-              "username": "studio_test_bot"
-            },
-            "message_id": 4,
-            "reply_markup": {
-              "inline_keyboard": [
-                [
-                  {
-                    "callback_data": "sv2|p:video:script_skip",
-                    "text": "⏭ Пропустить"
+                    "callback_data": "sv2|p:video:targets",
+                    "text": "Площадки"
                   },
                   {
                     "callback_data": "sv2|p:video:cancel_dialog",
-                    "text": "← Отмена"
-                  }
-                ]
-              ]
-            },
-            "text": "📝 Сценарий этого ролика?\n\nВставьте текст или прикрепите файл .txt или .md, в котором он написан. Если сценария нет — пропустите, его можно добавить позже через «✏️ Редактировать»."
-          }
-        },
-        "update_id": 5
-      }
-    },
-    {
-      "calls": [
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "reply_markup": {
-              "inline_keyboard": [
-                [
-                  {
-                    "callback_data": "sv3|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -416,11 +266,11 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv4|p:video:meta_back",
+                    "callback_data": "sv3|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv4|p:video:cancel_dialog",
+                    "callback_data": "sv3|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -467,7 +317,7 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv5|p:video:cancel_dialog",
+                    "callback_data": "sv4|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -480,7 +330,7 @@
       "update": {
         "callback_query": {
           "chat_instance": "chat-instance-1001",
-          "data": "sv4|p:video:meta_back",
+          "data": "sv3|p:video:meta_back",
           "from": {
             "first_name": "Admin",
             "id": 1001,
@@ -506,11 +356,11 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv4|p:video:meta_back",
+                    "callback_data": "sv3|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv4|p:video:cancel_dialog",
+                    "callback_data": "sv3|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -532,11 +382,11 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv6|p:video:meta_back",
+                    "callback_data": "sv5|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv6|p:video:cancel_dialog",
+                    "callback_data": "sv5|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -576,15 +426,15 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv7|p:video:game_skip",
+                    "callback_data": "sv6|p:video:game_skip",
                     "text": "⏭ Пропустить"
                   },
                   {
-                    "callback_data": "sv7|p:video:meta_back",
+                    "callback_data": "sv6|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv7|p:video:cancel_dialog",
+                    "callback_data": "sv6|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -638,11 +488,11 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv8|p:video:meta_back",
+                    "callback_data": "sv7|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv8|p:video:cancel_dialog",
+                    "callback_data": "sv7|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -655,7 +505,7 @@
       "update": {
         "callback_query": {
           "chat_instance": "chat-instance-1001",
-          "data": "sv7|p:video:game_skip",
+          "data": "sv6|p:video:game_skip",
           "from": {
             "first_name": "Admin",
             "id": 1001,
@@ -681,15 +531,15 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv7|p:video:game_skip",
+                    "callback_data": "sv6|p:video:game_skip",
                     "text": "⏭ Пропустить"
                   },
                   {
-                    "callback_data": "sv7|p:video:meta_back",
+                    "callback_data": "sv6|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv7|p:video:cancel_dialog",
+                    "callback_data": "sv6|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -718,15 +568,15 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv9|p:video:game_skip",
+                    "callback_data": "sv8|p:video:game_skip",
                     "text": "⏭ Пропустить"
                   },
                   {
-                    "callback_data": "sv9|p:video:meta_back",
+                    "callback_data": "sv8|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv9|p:video:cancel_dialog",
+                    "callback_data": "sv8|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -739,7 +589,7 @@
       "update": {
         "callback_query": {
           "chat_instance": "chat-instance-1001",
-          "data": "sv8|p:video:meta_back",
+          "data": "sv7|p:video:meta_back",
           "from": {
             "first_name": "Admin",
             "id": 1001,
@@ -765,11 +615,11 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv8|p:video:meta_back",
+                    "callback_data": "sv7|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv8|p:video:cancel_dialog",
+                    "callback_data": "sv7|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -805,11 +655,11 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv10|p:video:meta_back",
+                    "callback_data": "sv9|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv10|p:video:cancel_dialog",
+                    "callback_data": "sv9|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -822,7 +672,7 @@
       "update": {
         "callback_query": {
           "chat_instance": "chat-instance-1001",
-          "data": "sv9|p:video:game_skip",
+          "data": "sv8|p:video:game_skip",
           "from": {
             "first_name": "Admin",
             "id": 1001,
@@ -848,15 +698,15 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv9|p:video:game_skip",
+                    "callback_data": "sv8|p:video:game_skip",
                     "text": "⏭ Пропустить"
                   },
                   {
-                    "callback_data": "sv9|p:video:meta_back",
+                    "callback_data": "sv8|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv9|p:video:cancel_dialog",
+                    "callback_data": "sv8|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -878,11 +728,11 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv11|p:video:meta_back",
+                    "callback_data": "sv10|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv11|p:video:cancel_dialog",
+                    "callback_data": "sv10|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -923,25 +773,25 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv12|p:video:common:1",
-                    "text": "Одно время для всех"
+                    "callback_data": "p:video:publish_now:1",
+                    "text": "✅ Опубликовать сейчас"
                   }
                 ],
                 [
                   {
-                    "callback_data": "sv12|p:video:individual:1",
-                    "text": "Разное время"
+                    "callback_data": "p:video:schedule:1",
+                    "text": "📅 Запланировать"
                   }
                 ],
                 [
                   {
-                    "callback_data": "sv12|p:video:cancel_dialog",
+                    "callback_data": "sv11|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
               ]
             },
-            "text": "Данные сохранены. Выберите расписание (MSK):"
+            "text": "Данные сохранены. Когда опубликовать видео?"
           }
         }
       ],
@@ -976,7 +826,7 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv12|p:video:cancel_dialog",
+                    "callback_data": "sv11|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -1044,8 +894,8 @@
                 ],
                 [
                   {
-                    "callback_data": "p:video:publish:1",
-                    "text": "✅ Опубликовать"
+                    "callback_data": "p:video:publish_now:1",
+                    "text": "✅ Опубликовать сейчас"
                   }
                 ],
                 [
@@ -1081,7 +931,7 @@
       "update": {
         "callback_query": {
           "chat_instance": "chat-instance-1001",
-          "data": "sv12|p:video:cancel_dialog",
+          "data": "sv11|p:video:cancel_dialog",
           "from": {
             "first_name": "Admin",
             "id": 1001,
@@ -1107,7 +957,7 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv12|p:video:cancel_dialog",
+                    "callback_data": "sv11|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]

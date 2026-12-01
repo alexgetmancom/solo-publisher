@@ -1,5 +1,5 @@
 //! The intake (the `intake_*` routes):
-//! [📝 Текст] and [🎬 Видео] open it, the first message is
+//! The text and video buttons and a standalone video open it. The first message is
 //! captured, and the intake asks what the material is only when the material
 //! itself does not say.
 //!
@@ -70,7 +70,6 @@ pub fn register(registry: &mut Registry) {
     registry.screen(ScreenId::IntakeKind, intake_kind);
     registry.screen(ScreenId::IntakeLocale, intake_locale);
     registry.screen(ScreenId::IntakeDownload, intake_download);
-    registry.screen(ScreenId::IntakeTarget, intake_target);
     registry.screen(ScreenId::IntakeCancel, intake_cancel);
 }
 
@@ -402,28 +401,29 @@ async fn open_intake(ctx: &Ctx, entry: Entry) -> crate::Result<()> {
 fn handle_intake_message(ctx: &Ctx) -> Fut<'_, crate::Result<MessageResult>> {
     Box::pin(async move {
         let actor_id = ctx.actor_id();
-        let Some(state) = intake_state(ctx, actor_id)?.filter(|state| state.step == "awaiting") else {
-            return Ok(MessageResult::declined());
-        };
+        let state = intake_state(ctx, actor_id)?;
         let incoming = ctx.update.message.as_ref();
-        // An album arrives as several messages and can only be a post, so
-        // there is nothing to ask: the intake steps aside and the album
-        // collector assembles every part of it into one draft.
-        if incoming
-            .and_then(|message| message.media_group_id.as_deref())
-            .is_some_and(|group| !group.is_empty())
-        {
-            clear_intake(ctx, actor_id)?;
+        if incoming.and_then(|message| message.media_group_id.as_deref()).is_some_and(|group| !group.is_empty()) {
+            if state.as_ref().is_some_and(|state| state.step == "awaiting") {
+                clear_intake(ctx, actor_id)?;
+            }
             return Ok(MessageResult::declined());
         }
-        let entry = Entry::of(&state.data);
         let message = extract_message(ctx);
+        let video = captured_video(ctx, &message);
+        let entry = match state {
+            Some(state) if state.step == "awaiting" => Entry::of(&state.data),
+            None if incoming.is_some_and(|message| message.chat.kind == "private") && video.is_some()
+                && ctx.sessions().active(actor_id)?.is_none_or(|(kind, session)| {
+                    kind == domain::application::conversation_flow::PublicationKind::Video && session.step == "review"
+                }) => Entry::Video,
+            _ => return Ok(MessageResult::declined()),
+        };
         let document = incoming.and_then(|message| message.document.as_ref());
         let markdown = match document.filter(|document| is_markdown(document)) {
             Some(document) => Some(download_document(ctx, document).await?),
             None => None,
         };
-        let video = captured_video(ctx, &message);
         // A voice note, a sticker, a PDF: the bot has no publication that
         // carries it, and capturing it anyway made an empty draft. The intake
         // stays open, so the next message is still the first one.
@@ -505,7 +505,7 @@ fn captured_video(ctx: &Ctx, message: &DraftMessage) -> Option<TelegramVideoFile
         return None;
     }
     let incoming = ctx.update.message.as_ref()?;
-    let file = incoming.video.as_ref().or(incoming.document.as_ref())?;
+    let file = incoming.video.as_ref().or(incoming.animation.as_ref()).or(incoming.document.as_ref())?;
     Some(TelegramVideoFile {
         file_id: file.file_id.clone(),
         name: file.file_name.clone().unwrap_or_default(),
@@ -611,11 +611,17 @@ async fn apply_intake_kind(ctx: &Ctx, kind: MaterialKind) -> crate::Result<Vec<E
             if captured.video.is_none() {
                 return Err(expired());
             }
-            let targets = connected_video_targets(ctx)?;
-            let mut data = captured.to_json();
-            data.insert("targets".into(), target_names(&targets));
-            save_intake(ctx, actor_id, "video_locale", data)?;
-            Ok(vec![video_destination_screen(ctx, &targets)?])
+            let destinations = VideoDestinations::load(ctx)?;
+            let locales = destinations.locales();
+            if locales.is_empty() {
+                clear_intake(ctx, actor_id)?;
+                return Err(StudioError::new("err.no-video-platforms-connected").into());
+            }
+            save_intake(ctx, actor_id, "video_locale", captured.to_json())?;
+            if let [locale] = locales.as_slice() {
+                return apply_intake_video_locale(ctx, actor_id, *locale).await;
+            }
+            Ok(vec![video_locale_screen(&locales)?])
         }
     }
 }
@@ -655,93 +661,50 @@ fn publish_reviewed_article(ctx: &Ctx, actor_id: i64) -> crate::Result<String> {
 
 // ---- the video destination ----
 
-/// `connectedVideoTargets`: the video platforms this Studio has a connected
-/// account for, in the catalogue's order.
-pub fn connected_video_targets(ctx: &Ctx) -> crate::Result<Vec<VideoTarget>> {
-    let channels = domain::channels::list_channels(ctx.db(), true)?;
-    Ok(VIDEO_TARGETS
-        .into_iter()
-        .filter(|target| {
-            channels
-                .iter()
-                .any(|channel| domain::channels::supports_video_target(&channel.connection, *target))
-        })
-        .collect())
+struct VideoDestinations {
+    routes: Vec<(VideoTarget, Locale)>,
 }
 
-fn target_names(targets: &[VideoTarget]) -> Value {
-    Value::Array(targets.iter().map(|target| target.as_str().into()).collect())
-}
-
-/// The platforms the destination screen currently has selected.
-fn intake_video_targets(ctx: &Ctx, state: &ConversationState) -> crate::Result<Vec<VideoTarget>> {
-    let connected = connected_video_targets(ctx)?;
-    let Some(Value::Array(stored)) = state.data.get("targets") else {
-        return Ok(connected);
-    };
-    let selected: Vec<VideoTarget> = connected
-        .iter()
-        .copied()
-        .filter(|target| stored.iter().any(|item| item.as_str() == Some(target.as_str())))
-        .collect();
-    Ok(if selected.is_empty() { connected } else { selected })
-}
-
-/// Where this video goes: the platforms it is sent to and the audience it is
-/// for, on one screen. Nothing is asked when one platform is connected.
-fn video_destination_screen(ctx: &Ctx, selected: &[VideoTarget]) -> crate::Result<Effect> {
-    let connected = connected_video_targets(ctx)?;
-    let mut keyboard = InlineKeyboard::new();
-    if connected.len() > 1 {
-        for target in &connected {
-            let mark = if selected.contains(target) { "✅" } else { "⬜" };
-            keyboard = keyboard.text(
-                format!("{mark} {}", target.label()),
-                screen_callback(ScreenId::IntakeTarget, &[&target.as_str()])?,
-            );
-        }
-        keyboard = keyboard.row();
+impl VideoDestinations {
+    fn load(ctx: &Ctx) -> crate::Result<Self> {
+        let channels = domain::channels::list_channels(ctx.db(), true)?;
+        let routes = VIDEO_TARGETS
+            .into_iter()
+            .flat_map(|target| [Locale::Ru, Locale::En].map(|locale| (target, locale)))
+            .filter(|(target, locale)| channels.iter().any(|channel| {
+                channel.connection.locale == locale.as_str()
+                    && domain::channels::supports_video_target(&channel.connection, *target)
+            }))
+            .collect();
+        Ok(Self { routes })
     }
-    let keyboard = keyboard
-        .text(
-            t(Key::VideoLanguageRu, &[]),
-            screen_callback(ScreenId::IntakeLocale, &[&"ru"])?,
-        )
-        .text(
-            t(Key::VideoLanguageEn, &[]),
-            screen_callback(ScreenId::IntakeLocale, &[&"en"])?,
-        )
-        .row()
-        .text(t(Key::CommonCancel, &[]), screen(ScreenId::IntakeCancel));
+
+    fn for_locale(&self, locale: Locale) -> Vec<VideoTarget> {
+        self.routes.iter().filter(|(_, route_locale)| *route_locale == locale).map(|(target, _)| *target).collect()
+    }
+
+    fn locales(&self) -> Vec<Locale> {
+        [Locale::Ru, Locale::En].into_iter().filter(|locale| self.routes.iter().any(|(_, route_locale)| route_locale == locale)).collect()
+    }
+}
+
+pub(super) fn connected_video_targets(ctx: &Ctx, locale: Locale) -> crate::Result<Vec<VideoTarget>> {
+    Ok(VideoDestinations::load(ctx)?.for_locale(locale))
+}
+
+fn video_locale_screen(locales: &[Locale]) -> crate::Result<Effect> {
+    let mut keyboard = InlineKeyboard::new();
+    for locale in locales {
+        let label = match locale {
+            Locale::Ru => Key::VideoLanguageRu,
+            Locale::En => Key::VideoLanguageEn,
+        };
+        keyboard = keyboard.text(t(label, &[]), screen_callback(ScreenId::IntakeLocale, &[&locale.as_str()])?);
+    }
     Ok(Effect::screen(
         t(Key::VideoChooseLanguage, &[]),
-        Payload::new().reply_markup(keyboard),
+        Payload::new().reply_markup(keyboard.row().text(t(Key::CommonCancel, &[]), screen(ScreenId::IntakeCancel))),
     ))
-}
-
-/// `toggleIntakeVideoTarget`: one platform on or off; the last selected one
-/// cannot be turned off, because a publication with no platform can never be
-/// published.
-fn toggle_intake_video_target(ctx: &Ctx, actor_id: i64, target: VideoTarget) -> crate::Result<Vec<Effect>> {
-    let Some(state) = intake_state(ctx, actor_id)?.filter(|state| state.step == "video_locale") else {
-        return Err(expired());
-    };
-    let current = intake_video_targets(ctx, &state)?;
-    let next: Vec<VideoTarget> = if current.contains(&target) {
-        current.iter().copied().filter(|item| *item != target).collect()
-    } else {
-        connected_video_targets(ctx)?
-            .into_iter()
-            .filter(|item| current.contains(item) || *item == target)
-            .collect()
-    };
-    if next.is_empty() {
-        return Ok(vec![Effect::answer(t(Key::VideoNeedOnePlatform, &[]))]);
-    }
-    let mut data = state.data.clone();
-    data.insert("targets".into(), target_names(&next));
-    save_intake(ctx, actor_id, "video_locale", data)?;
-    Ok(vec![video_destination_screen(ctx, &next)?])
 }
 
 /// `applyIntakeVideoLocale`: shows the download and runs it in the
@@ -752,12 +715,7 @@ async fn apply_intake_video_locale(ctx: &Ctx, actor_id: i64, video_locale: Local
         return Err(expired());
     };
     let video = Captured::from_state(Some(&state))?.video.ok_or_else(expired)?;
-    let mut selected = intake_video_targets(ctx, &state)?;
-    if selected.contains(&VideoTarget::TikTok)
-        && domain::channels::channel_for_video(ctx.db(), VideoTarget::TikTok, video_locale.as_str())?.is_none()
-    {
-        selected.retain(|target| *target != VideoTarget::TikTok);
-    }
+    let selected = connected_video_targets(ctx, video_locale)?;
     if selected.is_empty() {
         return Err(StudioError::new("err.no-video-platforms-connected").into());
     }
@@ -1046,18 +1004,6 @@ fn intake_download<'a>(ctx: &'a Ctx, callback: &'a ScreenCallback) -> Fut<'a, cr
             }
             match locale_choice(choice) {
                 Some(locale) => apply_intake_video_locale(ctx, actor_id, locale).await,
-                None => Ok(Vec::new()),
-            }
-        }),
-    ))
-}
-
-fn intake_target<'a>(ctx: &'a Ctx, callback: &'a ScreenCallback) -> Fut<'a, crate::Result<bool>> {
-    Box::pin(intake_action(
-        ctx,
-        Box::pin(async move {
-            match VideoTarget::parse(callback.arg("target")) {
-                Some(target) => toggle_intake_video_target(ctx, ctx.actor_id(), target),
                 None => Ok(Vec::new()),
             }
         }),

@@ -196,3 +196,7 @@ tests rely on. A deliberate behaviour change edits its golden in the same commit
 ## TikTok videos through Zernio
 
 Connected TikTok accounts can receive scheduled and immediate video publications. The video wizard uses one caption for Reels and TikTok when both are selected. Each platform’s caption can be edited in the draft. The operator confirms public delivery with comments, duets and stitches off. The video worker holds an uncertain create for verification and checks any known Zernio post ID before considering another delivery.
+
+## Shorter Telegram video publishing
+
+A standalone video starts intake. A Studio with accounts in one language starts the download immediately with every eligible platform selected. The first metadata prompt can change platforms, and the script is entered from the draft edit menu. The final metadata screen separates one-tap publishing from picking a future time. The calendar suggests the next weekday and weekend slots from the median local times in the owner's recent video history, with preset slots when that history is sparse.

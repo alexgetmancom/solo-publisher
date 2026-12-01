@@ -3,13 +3,15 @@
 //! or a tapped control -- ends on [`video_step_effects`] with the step the
 //! transition produced, so no caller decides which question comes next.
 
+use content::Locale;
 use domain::application::conversation_flow::{PublicationKind, accept_flow, back_flow};
 use domain::application::ports::{ConversationSessionKind, JsonObject};
+use domain::publishing::schedule::VideoScheduleDay;
 use domain::publishing::video_types::VideoTarget;
-use domain::studio::video_fsm::{VIDEO_FLOW, VideoWizardStep, is_video_wizard_step};
+use domain::studio::video_fsm::{VIDEO_FLOW, VideoWizardStep, first_video_metadata_step, is_video_wizard_step};
 use foundation::errors::StudioError;
 use foundation::i18n::{Key, t};
-use foundation::time::{Zone, format_zoned_locale_string, manual_schedule_example};
+use foundation::time::{Zone, format_zoned_clock, format_zoned_day_month, format_zoned_locale_string, manual_schedule_example};
 use jiff::Timestamp;
 use serde_json::{Map, Value};
 
@@ -23,6 +25,7 @@ use crate::publication::scheduling::{
     schedule_confirmation_effects, schedule_time_keyboard,
 };
 use crate::publication::{advance_flow, delivery_previews};
+use crate::screens::intake::connected_video_targets;
 use crate::session::{ConversationState, ConversationStateInput};
 
 type Effects = crate::Result<Vec<Effect>>;
@@ -76,6 +79,20 @@ impl VideoState {
 
     pub(super) fn single_edit(&self) -> bool {
         self.data.get("is_single_edit") == Some(&Value::Bool(true))
+    }
+
+    pub(super) fn locale(&self) -> Locale {
+        if self.data.get("videoLocale").and_then(Value::as_str) == Some("en") {
+            Locale::En
+        } else {
+            Locale::Ru
+        }
+    }
+
+    pub(super) fn can_choose_targets(&self) -> bool {
+        !self.single_edit()
+            && self.step == first_video_metadata_step(&self.selected).as_str()
+            && VideoWizardStep::ALL.iter().all(|step| !self.data.contains_key(step.as_str()))
     }
 
     /// `{ ...session.data, selectedTargets: session.selected }`: what the flow
@@ -250,13 +267,26 @@ pub(super) fn video_step_effects(ctx: &Ctx, actor_id: i64, session: &VideoState)
         return metadata_prompt_effects(step, session);
     }
     match session.step.as_str() {
-        "schedule_choice" => Ok(video_control_effects(
-            session,
-            t(Key::VideoSavedChooseSchedule, &[("timezone", &time.label)]),
-            schedule_choice_keyboard(session.draft_id, session.revision, &session.selected)?,
-        )),
+        "review" => {
+            let draft_id = session.draft_id.ok_or_else(|| StudioError::new("err.video-missing"))?;
+            let keyboard = InlineKeyboard::new()
+                .text(t(Key::VideoPublishNowBtn, &[]), video_callback("publish_now", &[&draft_id], None)?)
+                .row()
+                .text(t(Key::PostScheduleBtn, &[]), video_callback("schedule", &[&draft_id], None)?)
+                .row();
+            let mut text = t(Key::VideoReady, &[]);
+            if session.selected.contains(&VideoTarget::TikTok) {
+                text.push_str("\n\n");
+                text.push_str(&t(Key::VideoTiktokPublishNow, &[]));
+            }
+            Ok(video_control_effects(
+                session,
+                text,
+                append_cancel_button(keyboard, &cancel_dialog_callback()?, Some(session.revision)),
+            ))
+        }
         "schedule_common" => video_time_effects(
-            session,
+            ctx, actor_id, &time, session,
             t(
                 Key::VideoEnterDatetime,
                 &[("timezone", &time.label), ("example", &example())],
@@ -274,7 +304,7 @@ pub(super) fn video_step_effects(ctx: &Ctx, actor_id: i64, session: &VideoState)
                 .filter(|target| session.selected.contains(target))
                 .ok_or_else(|| StudioError::new("err.video-restart"))?;
             video_time_effects(
-                session,
+                ctx, actor_id, &time, session,
                 t(
                     Key::VideoScheduleTargetPrompt,
                     &[
@@ -285,7 +315,7 @@ pub(super) fn video_step_effects(ctx: &Ctx, actor_id: i64, session: &VideoState)
                 ),
             )
         }
-        "script" => script_prompt_effects(session),
+        "targets" => video_targets_effects(ctx, session),
         _ => Err(StudioError::new("err.video-restart").into()),
     }
 }
@@ -298,18 +328,18 @@ fn cancel_dialog_callback() -> crate::Result<String> {
     video_callback("cancel_dialog", &[], None)
 }
 
-/// The one question of the wizard that is allowed to go unanswered: a video
-/// can be published without its script, and most of the archive was.
-fn script_prompt_effects(session: &VideoState) -> Effects {
-    let keyboard = InlineKeyboard::new().text(
-        t(Key::VideoSkip, &[]),
-        video_callback("script_skip", &[], Some(session.revision))?,
-    );
-    let keyboard = append_cancel_button(keyboard, &cancel_dialog_callback()?, Some(session.revision));
-    Ok(vec![Effect::screen(
-        t(Key::VideoPromptScript, &[]),
-        Payload::new().reply_markup(keyboard),
-    )])
+fn video_targets_effects(ctx: &Ctx, session: &VideoState) -> Effects {
+    let mut keyboard = InlineKeyboard::new();
+    let revision = Some(session.revision);
+    for target in connected_video_targets(ctx, session.locale())? {
+        let mark = if session.selected.contains(&target) { "✅" } else { "⬜" };
+        keyboard = keyboard.text(
+            format!("{mark} {}", target.label()),
+            video_callback("target_toggle", &[&target.as_str()], revision)?,
+        ).row();
+    }
+    keyboard = keyboard.text(t(Key::VideoContinue, &[]), video_callback("targets_done", &[], revision)?);
+    Ok(vec![Effect::screen(t(Key::VideoChoosePlatforms, &[]), Payload::new().reply_markup(keyboard))])
 }
 
 /// `videoErrorEffects`: an unusable value is answered with the same question,
@@ -337,6 +367,9 @@ fn metadata_prompt_effects(step: VideoWizardStep, session: &VideoState) -> Effec
     let mut keyboard = InlineKeyboard::new();
     if step == VideoWizardStep::YoutubeGameUrl {
         keyboard = keyboard.text(t(Key::VideoSkip, &[]), video_callback("game_skip", &[], revision)?);
+    }
+    if session.can_choose_targets() {
+        keyboard = keyboard.text(t(Key::VideoChooseTargetsButton, &[]), video_callback("targets", &[], revision)?);
     }
     if back_flow(&VIDEO_FLOW, step.as_str(), &selection(&session.selected)).is_some() {
         keyboard = keyboard.text(t(Key::CommonBack, &[]), video_callback("meta_back", &[], revision)?);
@@ -373,29 +406,41 @@ fn target_keys(targets: &[VideoTarget]) -> Vec<&'static str> {
     targets.iter().map(|target| target.as_str()).collect()
 }
 
-fn video_time_effects(session: &VideoState, text: String) -> Effects {
+fn video_time_effects(ctx: &Ctx, actor_id: i64, time: &TimeSettings, session: &VideoState, text: String) -> Effects {
     let draft_id = session.draft_id.ok_or_else(|| StudioError::new("err.video-missing"))?;
+    let suggested = ctx.services().videos.suggested_slots(actor_id, draft_id)?;
+    let choices: Vec<_> = suggested.iter().map(|(kind, at)| {
+        let key = match kind {
+            VideoScheduleDay::Weekday => Key::VideoTypicalWeekday,
+            VideoScheduleDay::Weekend => Key::VideoTypicalWeekend,
+        };
+        let label = t(key, &[("day", &format_zoned_day_month(*at, &time.zone)), ("clock", &format_zoned_clock(*at, &time.zone))]);
+        (at.as_second().to_string(), label)
+    }).collect();
+    let values: Vec<&str> = choices.iter().map(|(value, _)| value.as_str()).collect();
     let keys = target_keys(&session.selected);
     let engine = ScheduleEngine {
         kind: PublicationKind::Video,
         publication_id: draft_id,
         axis_keys: &keys,
-        slot_values: &SCHEDULE_SLOT_PRESETS,
+        slot_values: if values.is_empty() { &SCHEDULE_SLOT_PRESETS } else { &values },
     };
     let axis = ScheduleAxis {
         values: engine.slot_values,
-        label: &|clock| clock.to_owned(),
+        label: &|value| choices.iter().find(|(choice, _)| choice == value).map_or_else(|| value.to_owned(), |(_, label)| label.clone()),
         callback: &|clock| engine.axis_callback(clock),
     };
     let keyboard = schedule_time_keyboard(
         &axis,
         Some(session.revision),
-        // Emitted here rather than from the shared engine: sending on the
-        // spot is something the video pipeline can do and the post one cannot.
-        Some(ScheduleButton {
-            label: t(Key::VideoSendNowBtn, &[]),
-            callback: video_callback("sched_now", &[&draft_id], None)?,
-        }),
+        if session.step == "schedule_common" && session.selected.len() > 1 {
+            Some(ScheduleButton {
+                label: t(Key::VideoDifferentTime, &[]),
+                callback: video_callback("individual", &[&draft_id], None)?,
+            })
+        } else {
+            None
+        },
         ScheduleButton {
             label: t(Key::VideoEnterTimeBtn, &[]),
             callback: engine.manual_callback(None)?,
@@ -406,32 +451,6 @@ fn video_time_effects(session: &VideoState, text: String) -> Effects {
         },
     )?;
     Ok(video_control_effects(session, text, keyboard))
-}
-
-/// One time for every platform, or one each. Built here for both ways in: the
-/// wizard's own step and "📅 Schedule" on a finished draft's card.
-pub(super) fn schedule_choice_keyboard(
-    draft_id: Option<i64>,
-    revision: i64,
-    selected: &[VideoTarget],
-) -> crate::Result<InlineKeyboard> {
-    let draft_id = draft_id.ok_or_else(|| StudioError::new("err.video-missing"))?;
-    let revision = Some(revision);
-    let mut keyboard = InlineKeyboard::new().text(
-        t(Key::VideoSameTime, &[]),
-        video_callback("common", &[&draft_id], revision)?,
-    );
-    if selected.len() > 1 {
-        keyboard = keyboard.row().text(
-            t(Key::VideoDifferentTime, &[]),
-            video_callback("individual", &[&draft_id], revision)?,
-        );
-    }
-    Ok(append_cancel_button(
-        keyboard.row(),
-        &cancel_dialog_callback()?,
-        revision,
-    ))
 }
 
 /// `videoScheduleConfirmationEffects`: the per-target summary with its
@@ -493,15 +512,7 @@ pub(super) fn video_schedule_confirmation_effects(
         },
         Some(session.revision),
     );
-    // A time asked for immediately reads as a stamp a minute out, which says
-    // nothing about what the operator chose. Name it instead.
-    let format_value = |value: Timestamp| {
-        if videos.is_immediate(value) {
-            t(Key::VideoNowLabel, &[])
-        } else {
-            format!("{} {}", format_zoned_locale_string(value, &time.zone), time.label)
-        }
-    };
+    let format_value = |value: Timestamp| format!("{} {}", format_zoned_locale_string(value, &time.zone), time.label);
     let projections = videos.preview(actor_id, draft_id)?.delivery.projections;
     let consent = schedule.iter().any(|(target, _)| *target == VideoTarget::TikTok)
         .then(|| t(Key::VideoTiktokPublicConsent, &[]));

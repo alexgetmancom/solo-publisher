@@ -147,3 +147,76 @@ fn a_command_addressed_to_this_bot_runs() {
         );
     });
 }
+
+#[test]
+fn a_bare_video_opens_metadata_with_all_russian_platforms_selected() {
+    use domain::application::ports::ChannelConnection;
+    use domain::repositories::ChannelStore;
+
+    ensure_seeds();
+    on_bot_thread(async {
+        let scratch = Scratch::new("bare-video");
+        let db = scratch.seed_database("video", "video-intake-single-platform.db");
+        let at = foundation::time::parse_iso_instant("2026-08-20T09:00:00.000Z").unwrap();
+        let channels = ChannelStore::new(db::unsafe_db(&db));
+        for platform in ["instagram", "tiktok"] {
+            channels
+                .upsert(
+                    &ChannelConnection {
+                        id: format!("{platform}_ru"),
+                        platform: platform.into(),
+                        locale: "ru".into(),
+                        provider: "zernio".into(),
+                        provider_account_id: Some(format!("test-{platform}")),
+                        target_id: None,
+                        label: platform.into(),
+                        enabled: 1,
+                        source: "fixture".into(),
+                    },
+                    &foundation::time::to_iso_string(at),
+                )
+                .unwrap();
+        }
+        let harness = Harness::new(scratch, db, &json!({}), at).await.unwrap();
+        harness.telegram.prepare(
+            &json!({"files": {"clip": support::recorder_tmp().join("fixtures/clip.mp4")}}),
+            at.as_second(),
+        );
+        let mut upload = text(1, 1, "");
+        let message = upload["message"].as_object_mut().unwrap();
+        message.remove("text");
+        message.insert(
+            "video".into(),
+            json!({"file_id": "clip", "width": 270, "height": 480, "duration": 5}),
+        );
+        let calls = harness.feed(&[upload]).await.unwrap();
+        assert_eq!(
+            texts(&calls),
+            ["⏳ Скачиваю видео из Telegram…", "⌨ Название для YouTube Shorts?"]
+        );
+        let prompt = &calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"];
+        let choose = prompt[0][0]["callback_data"].as_str().unwrap();
+        let calls = harness.feed(&[tap(2, "targets", 3, choose)]).await.unwrap();
+        let options = &calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"];
+        assert_eq!(options[0][0]["text"], "✅ YouTube Shorts");
+        assert_eq!(options[1][0]["text"], "✅ Instagram Reels");
+        assert_eq!(options[2][0]["text"], "✅ TikTok");
+
+        let toggle = options[0][0]["callback_data"].as_str().unwrap();
+        let calls = harness.feed(&[tap(3, "toggle", 3, toggle)]).await.unwrap();
+        let options = &calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"];
+        assert_eq!(options[0][0]["text"], "⬜ YouTube Shorts");
+        let done = options[3][0]["callback_data"].as_str().unwrap();
+        let calls = harness.feed(&[tap(4, "continue", 3, done)]).await.unwrap();
+        assert_eq!(
+            texts(&calls),
+            ["⌨ Подпись для Instagram Reels и TikTok вместе с хэштегами (или `-`)?"]
+        );
+
+        let calls = harness.feed(&[text(5, 4, "New video #shorts")]).await.unwrap();
+        let review = calls.last().unwrap();
+        let buttons = &review["payload"]["reply_markup"]["inline_keyboard"];
+        assert_eq!(buttons[0][0]["callback_data"], "p:video:publish_now:1");
+        assert_eq!(buttons[1][0]["callback_data"], "p:video:schedule:1");
+    });
+}

@@ -5,11 +5,10 @@
 use domain::application::conversation_flow::{PublicationKind, back_flow};
 use domain::application::ports::JsonObject;
 use domain::studio::services::videos::VideoView;
-use domain::studio::video_fsm::VIDEO_FLOW;
+use domain::studio::video_fsm::{VIDEO_FLOW, first_video_metadata_step};
 use foundation::errors::StudioError;
 use foundation::i18n::{Key, t};
 use foundation::time::{manual_schedule_example, parse_iso_instant};
-use jiff::Timestamp;
 use serde_json::{Map, Value, json};
 
 use crate::Fut;
@@ -27,7 +26,7 @@ use super::preview::video_preview_card;
 use super::scheduling::{apply_video_schedule_date, finish_video_now, finish_video_schedule};
 use super::state::{
     VideoState, VideoStateInput, advance, clear_video_state, get_video_state, is_video_step, require_video_target,
-    save_video_state, schedule_choice_keyboard, time_settings, video_step_effects, video_target_label,
+    save_video_state, time_settings, video_step_effects, video_target_label,
 };
 
 type Effects = crate::Result<Vec<Effect>>;
@@ -123,13 +122,13 @@ pub(super) fn register(registry: &mut Registry) {
     define(r, "cancel_dialog", handle_cancel_dialog, Session, &[], false, true);
     define(r, "length_ok", handle_length_confirm, Session, &[], false, true);
     define(r, "game_skip", handle_game_skip, Session, &[], false, true);
-    define(r, "script_skip", handle_script_skip, Session, &[], false, true);
+    define(r, "targets", handle_targets, Session, &[], false, true);
+    define(r, "target_toggle", handle_targets, Session, &["target"], false, true);
+    define(r, "targets_done", handle_targets_done, Session, &[], false, true);
     define(r, "meta_back", handle_meta_back, Session, &[], false, true);
     define(r, "schedule", handle_schedule_start, Draft, &[], true, false);
-    define(r, "common", handle_schedule_mode, Draft, &[], true, true);
-    define(r, "individual", handle_schedule_mode, Draft, &[], true, true);
-    define(r, "publish", handle_now_ask, Draft, &[], true, false);
-    define(r, "publish_confirm", handle_now_confirm, Draft, &[], true, true);
+    define(r, "individual", handle_schedule_individual, Draft, &[], true, true);
+    define(r, "publish_now", handle_publish_now, Draft, &[], true, false);
     define(r, "cancel", handle_cancel_ask, Draft, &[], true, false);
     // Reachable from a standalone reminder message, not only from the card,
     // so card freshness would reject a legitimate cancellation. The service
@@ -146,7 +145,6 @@ pub(super) fn register(registry: &mut Registry) {
         true,
     );
     define(r, "sched_manual", handle_schedule_manual, Draft, &[], true, true);
-    define(r, "sched_now", handle_schedule_now, Draft, &[], true, true);
     define(r, "sched_confirm", handle_schedule_confirm, Draft, &[], true, true);
     define(r, "remove_ask", handle_remove_ask, Draft, &["target"], true, false);
     define(r, "remove", handle_remove, Draft, &["target"], true, false);
@@ -279,10 +277,59 @@ fn handle_game_skip<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
     Box::pin(async move { skip_step(context, "youtube_game_url", "-", Key::VideoGameSkipped) })
 }
 
-/// Moves past the script without one. Nothing is stored: a video with no
-/// script is the ordinary case, not an empty script.
-fn handle_script_skip<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
-    Box::pin(async move { skip_step(context, "script", "", Key::VideoScriptSkipped) })
+fn handle_targets<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
+    Box::pin(async move {
+        let (ctx, actor) = (context.ctx, context.actor_id);
+        let session = get_video_state(ctx, actor)?
+            .ok_or_else(|| studio_error("err.video-reopen-create"))?;
+        let mut selected = session.selected.clone();
+        if context.action() == "targets" {
+            if !session.can_choose_targets() {
+                return Err(studio_error("err.video-reopen-create"));
+            }
+        } else {
+            require_flow_step(Some(&session), &["targets"], "err.video-reopen-create")?;
+            let toggle = require_video_target(context.arg("target").unwrap_or_default())?;
+            let available = crate::screens::intake::connected_video_targets(ctx, session.locale())?;
+            selected = available.into_iter()
+                .filter(|target| session.selected.contains(target) != (*target == toggle))
+                .collect();
+            if selected.is_empty() {
+                return Ok(vec![Effect::toast(t(Key::VideoNeedOnePlatform, &[]))]);
+            }
+        }
+        let next = save_video_state(ctx, actor, VideoStateInput {
+            step: "targets".into(),
+            selected,
+            ..session.input()
+        })?;
+        video_step_effects(ctx, actor, &next)
+    })
+}
+
+fn handle_targets_done<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
+    Box::pin(async move {
+        let (ctx, actor) = (context.ctx, context.actor_id);
+        let session = get_video_state(ctx, actor)?
+            .ok_or_else(|| studio_error("err.video-reopen-create"))?;
+        require_flow_step(Some(&session), &["targets"], "err.video-reopen-create")?;
+        let id = session.draft_id.ok_or_else(|| studio_error("err.video-missing"))?;
+        let available = crate::screens::intake::connected_video_targets(ctx, session.locale())?;
+        let selected: Vec<_> = session.selected.iter().copied().filter(|target| available.contains(target)).collect();
+        if selected.is_empty() {
+            return Err(studio_error("err.no-video-platforms-connected"));
+        }
+        let videos = ctx.services().videos;
+        if video_targets(&videos.get(actor, id)?)? != selected {
+            videos.replace_targets(actor, id, &selected)?;
+        }
+        let next = save_video_state(ctx, actor, VideoStateInput {
+            step: first_video_metadata_step(&selected).as_str().into(),
+            selected,
+            ..session.input()
+        })?;
+        video_step_effects(ctx, actor, &next)
+    })
 }
 
 fn selection(session: &VideoState) -> JsonObject {
@@ -360,99 +407,39 @@ fn handle_schedule_start<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects>
             actor,
             VideoStateInput {
                 draft_id: Some(id),
-                step: "schedule_choice".into(),
+                step: "schedule_common".into(),
                 selected: targets,
                 data: Map::new(),
                 control_message_id: None,
                 revision: None,
             },
         )?;
-        let keyboard = schedule_choice_keyboard(session.draft_id, session.revision, &session.selected)?;
-        let time = time_settings(ctx, actor)?;
-        Ok(vec![Effect::screen(
-            t(Key::VideoScheduleTimeMsk, &[("timezone", &time.label)]),
-            Payload::new().markdown().reply_markup(keyboard),
-        )])
+        video_step_effects(ctx, actor, &session)
     })
 }
 
-fn handle_schedule_mode<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
+fn handle_schedule_individual<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
     Box::pin(async move {
         let (ctx, actor, id) = (context.ctx, context.actor_id, context.draft_id());
-        let session = require_video_session(ctx, actor, id, &["schedule_choice"], "err.video-reopen-publish")?;
-        let targets = video_targets(&ctx.services().videos.get(actor, id)?)?;
-        if targets.is_empty() {
-            return Err(studio_error("err.video-reopen-publish"));
-        }
-        let mode = match context.action() {
-            mode @ ("common" | "individual") => mode,
-            _ => return Err(studio_error("err.video-reopen-publish")),
-        };
-        let mut data = session.data.clone();
-        data.insert(
-            "selectedTargets".into(),
-            Value::Array(targets.iter().map(|target| target.as_str().into()).collect()),
-        );
-        let session = VideoState {
-            data: data.clone(),
-            selected: targets.clone(),
-            ..session
-        };
-        let first = targets.first().copied();
-        let decorate = |mut data: JsonObject, next: &str| -> crate::Result<JsonObject> {
-            if next != "schedule_target" {
-                return Ok(data);
-            }
-            let first = first.ok_or_else(|| studio_error("err.video-no-platforms"))?;
-            data.insert("schedule".into(), json!({}));
-            data.insert("target".into(), json!(first.as_str()));
-            Ok(data)
-        };
-        let next = advance(
+        let session = require_video_session(ctx, actor, id, &["schedule_common"], "action.schedule-expired")?;
+        let first = session.selected.first().ok_or_else(|| studio_error("err.video-no-platforms"))?;
+        let mut data = Map::new();
+        data.insert("target".into(), json!(first.as_str()));
+        let next = save_video_state(
             ctx,
             actor,
-            &session,
-            json!(mode),
-            data,
-            "err.video-reopen-publish",
-            Some(&decorate),
+            VideoStateInput {
+                step: "schedule_target".into(),
+                data,
+                ..session.input()
+            },
         )?;
         video_step_effects(ctx, actor, &next)
     })
 }
 
-fn handle_now_ask<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
-    Box::pin(async move {
-        let view = context.ctx.services().videos.get(context.actor_id, context.draft_id())?;
-        let selected = video_targets(&view)?;
-        let session = save_video_state(
-            context.ctx,
-            context.actor_id,
-            VideoStateInput {
-                draft_id: Some(context.draft_id()),
-                step: "schedule_confirm".into(),
-                selected,
-                data: Map::new(),
-                control_message_id: None,
-                revision: None,
-            },
-        )?;
-        video_confirmation_effect(context, "confirm_now", Some(session.revision), None)
-    })
-}
-
-fn handle_now_confirm<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
-    Box::pin(async move {
-        let (ctx, actor) = (context.ctx, context.actor_id);
-        let session = require_video_session(
-            ctx,
-            actor,
-            context.draft_id(),
-            &["schedule_confirm"],
-            "action.schedule-expired",
-        )?;
-        finish_video_now(ctx, actor, &session).await
-    })
+fn handle_publish_now<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
+    Box::pin(async move { finish_video_now(context.ctx, context.actor_id, context.draft_id()).await })
 }
 
 fn handle_cancel_ask<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
@@ -541,14 +528,15 @@ fn handle_schedule_pick<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> 
     Box::pin(async move {
         let (ctx, actor, id) = (context.ctx, context.actor_id, context.draft_id());
         let session = require_video_session(ctx, actor, id, &SCHEDULE_SESSION_STEPS, "action.schedule-expired")?;
-        // `${hhmm.slice(0, 2)}:${hhmm.slice(2, 4)}`, by UTF-16 units.
-        let units: Vec<u16> = context.arg("clock").unwrap_or_default().encode_utf16().collect();
-        let slice =
-            |from: usize, to: usize| String::from_utf16_lossy(&units[from.min(units.len())..to.min(units.len())]);
-        let value = ctx
-            .services()
-            .videos
-            .slot_time(actor, &format!("{}:{}", slice(0, 2), slice(2, 4)))?;
+        let clock = context.arg("clock").unwrap_or_default();
+        let value = if clock.len() == 4 && clock.bytes().all(|byte| byte.is_ascii_digit()) {
+            ctx.services().videos.slot_time(actor, &format!("{}:{}", &clock[..2], &clock[2..]))?
+        } else {
+            let at = clock.parse().ok().and_then(|seconds| jiff::Timestamp::from_second(seconds).ok())
+                .ok_or_else(|| studio_error("action.schedule-expired"))?;
+            domain::publishing::schedule::assert_future_schedule(at, ctx.now())?;
+            at
+        };
         apply_video_schedule_date(ctx, actor, &session, value)
     })
 }
@@ -574,24 +562,6 @@ fn handle_schedule_manual<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects
             ),
             false,
         )?])
-    })
-}
-
-/// "Send now" on a scheduling step answers the step the operator is on, not
-/// the whole draft: in per-platform mode only the platform being scheduled
-/// goes out immediately and the rest keep asking for their times.
-fn handle_schedule_now<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
-    Box::pin(async move {
-        let (ctx, actor) = (context.ctx, context.actor_id);
-        let session = require_video_session(
-            ctx,
-            actor,
-            context.draft_id(),
-            &SCHEDULE_SESSION_STEPS,
-            "action.schedule-expired",
-        )?;
-        let now: Timestamp = ctx.services().videos.immediate_time();
-        apply_video_schedule_date(ctx, actor, &session, now)
     })
 }
 
