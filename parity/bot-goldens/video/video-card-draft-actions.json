@@ -147,9 +147,15 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv2|p:video:targets",
-                    "text": "Площадки"
+                    "callback_data": "sv2|p:video:script_skip",
+                    "text": "⏭ Пропустить"
                   },
+                  {
+                    "callback_data": "sv2|p:video:targets",
+                    "text": "Выбрать площадки"
+                  }
+                ],
+                [
                   {
                     "callback_data": "sv2|p:video:cancel_dialog",
                     "text": "← Отмена"
@@ -157,7 +163,7 @@
                 ]
               ]
             },
-            "text": "⌨ Название для YouTube Shorts?"
+            "text": "Пришлите сценарий — вставьте текст или прикрепите файл .txt или .md, в котором он написан."
           }
         }
       ],
@@ -213,6 +219,84 @@
       }
     },
     {
+      "update": {
+        "update_id": 5,
+        "callback_query": {
+          "chat_instance": "chat-instance-1001",
+          "data": "sv2|p:video:script_skip",
+          "from": {
+            "first_name": "Admin",
+            "id": 1001,
+            "is_bot": false,
+            "language_code": "ru"
+          },
+          "id": "video-card-draft-actions#1-skip-script",
+          "message": {
+            "chat": {
+              "first_name": "Admin",
+              "id": 1001,
+              "type": "private"
+            },
+            "date": 1787216400,
+            "from": {
+              "first_name": "Studio",
+              "id": 123456,
+              "is_bot": true,
+              "username": "studio_test_bot"
+            },
+            "message_id": 4,
+            "reply_markup": {
+              "inline_keyboard": [
+                [
+                  {
+                    "callback_data": "sv2|p:video:script_skip",
+                    "text": "⏭ Пропустить"
+                  },
+                  {
+                    "callback_data": "sv2|p:video:targets",
+                    "text": "Выбрать площадки"
+                  }
+                ],
+                [
+                  {
+                    "callback_data": "sv2|p:video:cancel_dialog",
+                    "text": "← Отмена"
+                  }
+                ]
+              ]
+            },
+            "text": "Пришлите сценарий — вставьте текст или прикрепите файл .txt или .md, в котором он написан."
+          }
+        }
+      },
+      "calls": [
+        {
+          "method": "answerCallbackQuery",
+          "payload": {
+            "callback_query_id": "video-card-draft-actions#1-skip-script"
+          }
+        },
+        {
+          "method": "editMessageText",
+          "payload": {
+            "chat_id": 1001,
+            "message_id": 4,
+            "reply_markup": {
+              "inline_keyboard": [
+                [
+                  {
+                    "callback_data": "sv3|p:video:cancel_dialog",
+                    "text": "← Отмена"
+                  }
+                ]
+              ]
+            },
+            "text": "⌨ Название для YouTube Shorts?"
+          }
+        }
+      ]
+    },
+    {
       "calls": [
         {
           "method": "sendMessage",
@@ -222,11 +306,11 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv3|p:video:meta_back",
+                    "callback_data": "sv4|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv3|p:video:cancel_dialog",
+                    "callback_data": "sv4|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -253,7 +337,7 @@
           "message_id": 7,
           "text": "Первый уровень за минуту"
         },
-        "update_id": 5
+        "update_id": 6
       }
     },
     {
@@ -266,15 +350,15 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv4|p:video:game_skip",
+                    "callback_data": "sv5|p:video:game_skip",
                     "text": "⏭ Пропустить"
                   },
                   {
-                    "callback_data": "sv4|p:video:meta_back",
+                    "callback_data": "sv5|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv4|p:video:cancel_dialog",
+                    "callback_data": "sv5|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -301,7 +385,7 @@
           "message_id": 9,
           "text": "Короткое прохождение первого уровня."
         },
-        "update_id": 6
+        "update_id": 7
       }
     },
     {
@@ -314,11 +398,11 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv5|p:video:meta_back",
+                    "callback_data": "sv6|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv5|p:video:cancel_dialog",
+                    "callback_data": "sv6|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -345,7 +429,7 @@
           "message_id": 11,
           "text": "https:/store.steampowered.com/app/1"
         },
-        "update_id": 7
+        "update_id": 8
       }
     },
     {
@@ -358,11 +442,11 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv6|p:video:meta_back",
+                    "callback_data": "sv7|p:video:meta_back",
                     "text": "← Назад"
                   },
                   {
-                    "callback_data": "sv6|p:video:cancel_dialog",
+                    "callback_data": "sv7|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -389,7 +473,7 @@
           "message_id": 13,
           "text": "игра, прохождение, shorts"
         },
-        "update_id": 8
+        "update_id": 9
       }
     },
     {
@@ -415,7 +499,7 @@
                 ],
                 [
                   {
-                    "callback_data": "sv7|p:video:cancel_dialog",
+                    "callback_data": "sv8|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -442,7 +526,7 @@
           "message_id": 15,
           "text": "Проходим первый уровень #shorts"
         },
-        "update_id": 9
+        "update_id": 10
       }
     },
     {
@@ -520,7 +604,7 @@
       "update": {
         "callback_query": {
           "chat_instance": "chat-instance-1001",
-          "data": "sv7|p:video:cancel_dialog",
+          "data": "sv8|p:video:cancel_dialog",
           "from": {
             "first_name": "Admin",
             "id": 1001,
@@ -558,7 +642,7 @@
                 ],
                 [
                   {
-                    "callback_data": "sv7|p:video:cancel_dialog",
+                    "callback_data": "sv8|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -567,7 +651,7 @@
             "text": "Данные сохранены. Когда опубликовать видео?"
           }
         },
-        "update_id": 10
+        "update_id": 11
       }
     },
     {
@@ -728,7 +812,7 @@
             "text": "🎬 *Первый уровень за минуту*\nЯзык: *RU*\nСтатус: *заполняется*\n\n▶️ *YouTube Shorts*\nНазвание: Первый уровень за минуту\nОписание: Короткое прохождение первого уровня.\nИгра: https:/store.steampowered.com/app/1\nТеги: игра, прохождение, shorts\nСостояние: заполняется\n\n📸 *Instagram Reels*\nОписание: Проходим первый уровень #shorts\nСостояние: заполняется"
           }
         },
-        "update_id": 11
+        "update_id": 12
       }
     },
     {
@@ -749,7 +833,7 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv9|p:video:cancel_dialog",
+                    "callback_data": "sv10|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -845,7 +929,7 @@
             "text": "✏️ *Что изменить?*"
           }
         },
-        "update_id": 12
+        "update_id": 13
       }
     },
     {
@@ -930,7 +1014,7 @@
           "message_id": 17,
           "text": "Ролик про первый уровень"
         },
-        "update_id": 13
+        "update_id": 14
       }
     },
     {
@@ -1091,7 +1175,7 @@
             "text": "🎬 *Ролик про первый уровень*\nЯзык: *RU*\nСтатус: *заполняется*\n\n▶️ *YouTube Shorts*\nНазвание: Первый уровень за минуту\nОписание: Короткое прохождение первого уровня.\nИгра: https:/store.steampowered.com/app/1\nТеги: игра, прохождение, shorts\nСостояние: заполняется\n\n📸 *Instagram Reels*\nОписание: Проходим первый уровень #shorts\nСостояние: заполняется"
           }
         },
-        "update_id": 14
+        "update_id": 15
       }
     },
     {
@@ -1112,7 +1196,7 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv11|p:video:cancel_dialog",
+                    "callback_data": "sv12|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -1208,7 +1292,7 @@
             "text": "✏️ *Что изменить?*"
           }
         },
-        "update_id": 15
+        "update_id": 16
       }
     },
     {
@@ -1293,7 +1377,7 @@
           "message_id": 19,
           "text": "Новый сценарий"
         },
-        "update_id": 16
+        "update_id": 17
       }
     },
     {
@@ -1454,7 +1538,7 @@
             "text": "🎬 *Ролик про первый уровень*\nЯзык: *RU*\nСтатус: *заполняется*\n\n▶️ *YouTube Shorts*\nНазвание: Первый уровень за минуту\nОписание: Короткое прохождение первого уровня.\nИгра: https:/store.steampowered.com/app/1\nТеги: игра, прохождение, shorts\nСостояние: заполняется\n\n📸 *Instagram Reels*\nОписание: Проходим первый уровень #shorts\nСостояние: заполняется"
           }
         },
-        "update_id": 17
+        "update_id": 18
       }
     },
     {
@@ -1475,7 +1559,7 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv13|p:video:cancel_dialog",
+                    "callback_data": "sv14|p:video:cancel_dialog",
                     "text": "← Отмена"
                   }
                 ]
@@ -1571,7 +1655,7 @@
             "text": "✏️ *Что изменить?*"
           }
         },
-        "update_id": 18
+        "update_id": 19
       }
     },
     {
@@ -1671,7 +1755,7 @@
             "width": 270
           }
         },
-        "update_id": 19
+        "update_id": 20
       }
     },
     {
@@ -1788,7 +1872,7 @@
             "text": "🎬 *Ролик про первый уровень*\nЯзык: *RU*\nСтатус: *заполняется*\n\n▶️ *YouTube Shorts*\nНазвание: Первый уровень за минуту\nОписание: Короткое прохождение первого уровня.\nИгра: https:/store.steampowered.com/app/1\nТеги: игра, прохождение, shorts\nСостояние: заполняется\n\n📸 *Instagram Reels*\nОписание: Проходим первый уровень #shorts\nСостояние: заполняется"
           }
         },
-        "update_id": 20
+        "update_id": 21
       }
     },
     {
@@ -1905,7 +1989,7 @@
             "text": "🎬 *Ролик про первый уровень*\nЯзык: *RU*\nСтатус: *заполняется*\n\n▶️ *YouTube Shorts*\nНазвание: Первый уровень за минуту\nОписание: Короткое прохождение первого уровня.\nИгра: https:/store.steampowered.com/app/1\nТеги: игра, прохождение, shorts\nСостояние: заполняется\n\n📸 *Instagram Reels*\nОписание: Проходим первый уровень #shorts\nСостояние: заполняется\n\n⚠️ *Убрать Instagram Reels из этой публикации?*\nЭто затронет только Instagram Reels. Вторая площадка продолжит публиковаться как обычно."
           }
         },
-        "update_id": 21
+        "update_id": 22
       }
     },
     {
@@ -2022,7 +2106,7 @@
             "text": "🎬 *Ролик про первый уровень*\nЯзык: *RU*\nСтатус: *заполняется*\n\n▶️ *YouTube Shorts*\nНазвание: Первый уровень за минуту\nОписание: Короткое прохождение первого уровня.\nИгра: https:/store.steampowered.com/app/1\nТеги: игра, прохождение, shorts\nСостояние: заполняется\n\n📸 *Instagram Reels*\nОписание: Проходим первый уровень #shorts\nСостояние: заполняется"
           }
         },
-        "update_id": 22
+        "update_id": 23
       }
     },
     {
@@ -2124,7 +2208,7 @@
             "text": "🎬 *Ролик про первый уровень*\nЯзык: *RU*\nСтатус: *заполняется*\n\n▶️ *YouTube Shorts*\nНазвание: Первый уровень за минуту\nОписание: Короткое прохождение первого уровня.\nИгра: https:/store.steampowered.com/app/1\nТеги: игра, прохождение, shorts\nСостояние: заполняется\n\n📸 *Instagram Reels*\nОписание: Проходим первый уровень #shorts\nСостояние: заполняется\n\n⚠️ *Убрать Instagram Reels из этой публикации?*\nЭто затронет только Instagram Reels. Вторая площадка продолжит публиковаться как обычно."
           }
         },
-        "update_id": 23
+        "update_id": 24
       }
     }
   ]

@@ -5,7 +5,7 @@
 use domain::application::conversation_flow::{PublicationKind, back_flow};
 use domain::application::ports::JsonObject;
 use domain::studio::services::videos::VideoView;
-use domain::studio::video_fsm::{VIDEO_FLOW, first_video_metadata_step};
+use domain::studio::video_fsm::VIDEO_FLOW;
 use foundation::errors::StudioError;
 use foundation::i18n::{Key, t};
 use foundation::time::{manual_schedule_example, parse_iso_instant};
@@ -26,7 +26,7 @@ use super::preview::video_preview_card;
 use super::scheduling::{apply_video_schedule_date, finish_video_now, finish_video_schedule};
 use super::state::{
     VideoState, VideoStateInput, advance, clear_video_state, get_video_state, is_video_step, require_video_target,
-    save_video_state, time_settings, video_step_effects, video_target_label,
+    resume_video_metadata, save_video_state, time_settings, video_step_effects, video_target_label,
 };
 
 type Effects = crate::Result<Vec<Effect>>;
@@ -122,6 +122,7 @@ pub(super) fn register(registry: &mut Registry) {
     define(r, "cancel_dialog", handle_cancel_dialog, Session, &[], false, true);
     define(r, "length_ok", handle_length_confirm, Session, &[], false, true);
     define(r, "game_skip", handle_game_skip, Session, &[], false, true);
+    define(r, "script_skip", handle_script_skip, Session, &[], false, true);
     define(r, "targets", handle_targets, Session, &[], false, true);
     define(r, "target_toggle", handle_targets, Session, &["target"], false, true);
     define(r, "targets_done", handle_targets_done, Session, &[], false, true);
@@ -250,7 +251,7 @@ fn handle_length_confirm<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects>
     })
 }
 
-/// A skip of the game link or the script: the step accepts its empty answer
+/// A skip of the game link: the step accepts its empty answer
 /// and the wizard goes on, after saying what was skipped.
 fn skip_step(context: &ActionContext<'_>, step: &str, input: &str, notice: Key) -> Effects {
     let (ctx, actor) = (context.ctx, context.actor_id);
@@ -277,6 +278,16 @@ fn handle_game_skip<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
     Box::pin(async move { skip_step(context, "youtube_game_url", "-", Key::VideoGameSkipped) })
 }
 
+fn handle_script_skip<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
+    Box::pin(async move {
+        let (ctx, actor) = (context.ctx, context.actor_id);
+        let session = get_video_state(ctx, actor)?
+            .filter(|session| session.step == "script" && !session.single_edit() && session.draft_id.is_some())
+            .ok_or_else(|| studio_error("err.video-reopen-create"))?;
+        resume_video_metadata(ctx, actor, &session)
+    })
+}
+
 fn handle_targets<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
     Box::pin(async move {
         let (ctx, actor) = (context.ctx, context.actor_id);
@@ -284,7 +295,7 @@ fn handle_targets<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
             .ok_or_else(|| studio_error("err.video-reopen-create"))?;
         let mut selected = session.selected.clone();
         if context.action() == "targets" {
-            if !session.can_choose_targets() {
+            if session.step != "script" || session.single_edit() || session.draft_id.is_none() {
                 return Err(studio_error("err.video-reopen-create"));
             }
         } else {
@@ -324,7 +335,7 @@ fn handle_targets_done<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
             videos.replace_targets(actor, id, &selected)?;
         }
         let next = save_video_state(ctx, actor, VideoStateInput {
-            step: first_video_metadata_step(&selected).as_str().into(),
+            step: "script".into(),
             selected,
             ..session.input()
         })?;

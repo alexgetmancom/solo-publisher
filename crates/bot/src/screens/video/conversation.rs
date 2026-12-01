@@ -30,7 +30,7 @@ use super::ingress::store_telegram_video;
 use super::preview::video_preview_card;
 use super::scheduling::apply_video_schedule_date;
 use super::state::{
-    VideoState, VideoStateInput, advance, clear_video_state, get_video_state, save_video_state, time_settings,
+    VideoState, VideoStateInput, advance, clear_video_state, get_video_state, resume_video_metadata, save_video_state, time_settings,
     video_duration_label, video_error_effects, video_step_effects,
 };
 
@@ -296,7 +296,11 @@ async fn accept_video_script(ctx: &Ctx, actor_id: i64, session: &VideoState, tex
         return Err(StudioError::new("video.await-text").into());
     }
     ctx.services().videos.set_script(actor_id, draft_id, &script)?;
-    video_card_effects(ctx, actor_id, draft_id)
+    if session.single_edit() {
+        video_card_effects(ctx, actor_id, draft_id)
+    } else {
+        resume_video_metadata(ctx, actor_id, session)
+    }
 }
 
 /// The text of an attached document, when the answer arrived as a file.

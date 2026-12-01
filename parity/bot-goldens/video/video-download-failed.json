@@ -259,9 +259,15 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "sv2|p:video:targets",
-                    "text": "Площадки"
+                    "callback_data": "sv2|p:video:script_skip",
+                    "text": "⏭ Пропустить"
                   },
+                  {
+                    "callback_data": "sv2|p:video:targets",
+                    "text": "Выбрать площадки"
+                  }
+                ],
+                [
                   {
                     "callback_data": "sv2|p:video:cancel_dialog",
                     "text": "← Отмена"
@@ -269,7 +275,7 @@
                 ]
               ]
             },
-            "text": "⌨ Название для YouTube Shorts?"
+            "text": "Пришлите сценарий — вставьте текст или прикрепите файл .txt или .md, в котором он написан."
           }
         }
       ],

@@ -149,7 +149,7 @@ fn a_command_addressed_to_this_bot_runs() {
 }
 
 #[test]
-fn a_bare_video_opens_metadata_with_all_russian_platforms_selected() {
+fn a_bare_video_asks_for_a_script_and_defaults_to_all_russian_platforms() {
     use domain::application::ports::ChannelConnection;
     use domain::repositories::ChannelStore;
 
@@ -179,7 +179,7 @@ fn a_bare_video_opens_metadata_with_all_russian_platforms_selected() {
         }
         let harness = Harness::new(scratch, db, &json!({}), at).await.unwrap();
         harness.telegram.prepare(
-            &json!({"files": {"clip": support::recorder_tmp().join("fixtures/clip.mp4")}}),
+            &json!({"files": { "clip": support::recorder_tmp().join("fixtures/clip.mp4"), "script": support::recorder_tmp().join("fixtures/article.md") }}),
             at.as_second(),
         );
         let mut upload = text(1, 1, "");
@@ -190,12 +190,13 @@ fn a_bare_video_opens_metadata_with_all_russian_platforms_selected() {
             json!({"file_id": "clip", "width": 270, "height": 480, "duration": 5}),
         );
         let calls = harness.feed(&[upload]).await.unwrap();
-        assert_eq!(
-            texts(&calls),
-            ["⏳ Скачиваю видео из Telegram…", "⌨ Название для YouTube Shorts?"]
-        );
+        let script_prompt =
+            "Пришлите сценарий — вставьте текст или прикрепите файл .txt или .md, в котором он написан.";
+        assert_eq!(texts(&calls), ["⏳ Скачиваю видео из Telegram…", script_prompt]);
         let prompt = &calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"];
-        let choose = prompt[0][0]["callback_data"].as_str().unwrap();
+        assert_eq!(prompt[0][0]["text"], "⏭ Пропустить");
+        assert_eq!(prompt[0][1]["text"], "Выбрать площадки");
+        let choose = prompt[0][1]["callback_data"].as_str().unwrap();
         let calls = harness.feed(&[tap(2, "targets", 3, choose)]).await.unwrap();
         let options = &calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"];
         assert_eq!(options[0][0]["text"], "✅ YouTube Shorts");
@@ -208,12 +209,27 @@ fn a_bare_video_opens_metadata_with_all_russian_platforms_selected() {
         assert_eq!(options[0][0]["text"], "⬜ YouTube Shorts");
         let done = options[3][0]["callback_data"].as_str().unwrap();
         let calls = harness.feed(&[tap(4, "continue", 3, done)]).await.unwrap();
+        assert_eq!(texts(&calls), [script_prompt]);
+        let mut upload = text(5, 4, "");
+        let message = upload["message"].as_object_mut().unwrap();
+        message.remove("text");
+        message.insert(
+            "document".into(),
+            json!({"file_id": "script", "file_name": "script.md", "mime_type": "text/markdown"}),
+        );
+        let calls = harness.feed(&[upload]).await.unwrap();
         assert_eq!(
             texts(&calls),
             ["⌨ Подпись для Instagram Reels и TikTok вместе с хэштегами (или `-`)?"]
         );
-
-        let calls = harness.feed(&[text(5, 4, "New video #shorts")]).await.unwrap();
+        let script: String = db::unsafe_db(&harness.bot.deps().db)
+            .query_row("select script from video_drafts where id = 1", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(
+            script,
+            include_str!("../../../parity/bot-goldens/fixtures/article.md").trim()
+        );
+        let calls = harness.feed(&[text(6, 6, "New video #shorts")]).await.unwrap();
         let review = calls.last().unwrap();
         let buttons = &review["payload"]["reply_markup"]["inline_keyboard"];
         assert_eq!(buttons[0][0]["callback_data"], "p:video:publish_now:1");

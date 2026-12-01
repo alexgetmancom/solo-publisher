@@ -89,12 +89,6 @@ impl VideoState {
         }
     }
 
-    pub(super) fn can_choose_targets(&self) -> bool {
-        !self.single_edit()
-            && self.step == first_video_metadata_step(&self.selected).as_str()
-            && VideoWizardStep::ALL.iter().all(|step| !self.data.contains_key(step.as_str()))
-    }
-
     /// `{ ...session.data, selectedTargets: session.selected }`: what the flow
     /// reads its transitions from.
     pub(super) fn flow_data(&self) -> JsonObject {
@@ -316,6 +310,17 @@ pub(super) fn video_step_effects(ctx: &Ctx, actor_id: i64, session: &VideoState)
             )
         }
         "targets" => video_targets_effects(ctx, session),
+        "script" if !session.single_edit() => {
+            let revision = Some(session.revision);
+            let keyboard = InlineKeyboard::new()
+                .text(t(Key::VideoSkip, &[]), video_callback("script_skip", &[], revision)?)
+                .text(t(Key::VideoChooseTargetsButton, &[]), video_callback("targets", &[], revision)?)
+                .row();
+            Ok(vec![Effect::screen(
+                t(Key::VideoEditScriptPrompt, &[]),
+                Payload::new().reply_markup(append_cancel_button(keyboard, &cancel_dialog_callback()?, revision)),
+            )])
+        }
         _ => Err(StudioError::new("err.video-restart").into()),
     }
 }
@@ -350,7 +355,7 @@ fn video_targets_effects(ctx: &Ctx, session: &VideoState) -> Effects {
 pub(super) fn video_error_effects(ctx: &Ctx, actor_id: i64, session: &VideoState, message: &str) -> Effects {
     let rerenders = !session.single_edit()
         && (is_video_wizard_step(&session.step)
-            || matches!(session.step.as_str(), "schedule_common" | "schedule_target"));
+            || matches!(session.step.as_str(), "script" | "schedule_common" | "schedule_target"));
     if !rerenders {
         return Ok(vec![prompt_effect(ctx, PublicationKind::Video, message, true)?]);
     }
@@ -362,14 +367,23 @@ pub(super) fn video_error_effects(ctx: &Ctx, actor_id: i64, session: &VideoState
     Ok(effects)
 }
 
+pub(super) fn resume_video_metadata(ctx: &Ctx, actor_id: i64, session: &VideoState) -> Effects {
+    let saved = save_video_state(
+        ctx,
+        actor_id,
+        VideoStateInput {
+            step: first_video_metadata_step(&session.selected).as_str().into(),
+            ..session.input()
+        },
+    )?;
+    video_step_effects(ctx, actor_id, &saved)
+}
+
 fn metadata_prompt_effects(step: VideoWizardStep, session: &VideoState) -> Effects {
     let revision = Some(session.revision);
     let mut keyboard = InlineKeyboard::new();
     if step == VideoWizardStep::YoutubeGameUrl {
         keyboard = keyboard.text(t(Key::VideoSkip, &[]), video_callback("game_skip", &[], revision)?);
-    }
-    if session.can_choose_targets() {
-        keyboard = keyboard.text(t(Key::VideoChooseTargetsButton, &[]), video_callback("targets", &[], revision)?);
     }
     if back_flow(&VIDEO_FLOW, step.as_str(), &selection(&session.selected)).is_some() {
         keyboard = keyboard.text(t(Key::CommonBack, &[]), video_callback("meta_back", &[], revision)?);

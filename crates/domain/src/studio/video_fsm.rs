@@ -139,7 +139,7 @@ static VIDEO_STEPS: [VideoStep; 14] = [
         name: "asset",
         input: Some(FlowStepInput::Media),
         accept: Some(|input, data| Ok(FlowAcceptance::data(with(data, "assetId", input)))),
-        next: |data| Some(first_video_metadata_step(&selected_targets(data)).as_str()),
+        next: |_| Some("script"),
         back: None,
     },
     // Renaming a finished draft, and nothing else: the wizard takes every
@@ -152,7 +152,7 @@ static VIDEO_STEPS: [VideoStep; 14] = [
         next: |_| None,
         back: None,
     },
-    // The edit menu can attach the script at any time.
+    // The wizard can skip the script, and the edit menu can update it later.
     FlowStep {
         name: "script",
         input: Some(FlowStepInput::TextFile),
