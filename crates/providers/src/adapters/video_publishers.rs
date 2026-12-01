@@ -293,7 +293,10 @@ pub async fn video_target_is_absent(ctx: &AdapterContext, target: VideoTargetRef
                 "cannot ask the provider about a target with no provider post id",
             ));
         };
-        return absent_if_missing(verify_zernio_post(ctx, provider_post_id, ZernioPlatform::Instagram).await);
+        let platform = domain::publishing::video_types::VideoTarget::parse(target.target)
+            .and_then(|target| ZernioPlatform::parse(target.platform()))
+            .ok_or_else(|| AdapterError::message_text("Unknown Zernio video target"))?;
+        return absent_if_missing(verify_zernio_post(ctx, provider_post_id, platform).await);
     }
     let Some(external_id) = target.external_id.filter(|id| !id.is_empty()) else {
         return Err(AdapterError::Message(format!(

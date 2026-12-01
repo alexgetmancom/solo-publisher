@@ -150,6 +150,11 @@ fn video_preview(
     }
     let text = lines.join("\n");
     if view != "overview" {
+        let text = if view == "confirm_now" && targets.iter().any(|row| row.target == "tiktok") {
+            format!("{text}\n\n{}", t(Key::VideoTiktokPublicConsent, &[]))
+        } else {
+            text
+        };
         return confirmation_preview(id, text, view, revision, target);
     }
     // Publishing now and scheduling are the same pair of choices a text post
@@ -226,7 +231,10 @@ fn target_lines(target: VideoTarget, metadata: &JsonObject) -> Vec<String> {
         return lines;
     }
     vec![
-        "📸 *Instagram Reels*".to_owned(),
+        match target {
+            VideoTarget::TikTok => "🎵 *TikTok*",
+            _ => "📸 *Instagram Reels*",
+        }.to_owned(),
         format!(
             "{}: {}",
             t(Key::VpreviewDescription, &[]),

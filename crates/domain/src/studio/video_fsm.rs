@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 use crate::application::conversation_flow::{Flow, FlowAcceptance, FlowStep, FlowStepInput, PublicationKind};
 use crate::application::ports::JsonObject;
 use crate::publishing::video_metadata_limits::{
-    assert_instagram_caption, assert_youtube_description, assert_youtube_tags, assert_youtube_title,
+    assert_video_caption, assert_youtube_description, assert_youtube_tags, assert_youtube_title,
 };
 use crate::publishing::video_types::VideoTarget;
 use crate::{Error, Result};
@@ -26,15 +26,17 @@ pub enum VideoWizardStep {
     YoutubeGameUrl,
     YoutubeTags,
     InstagramCaption,
+    TiktokCaption,
 }
 
 impl VideoWizardStep {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::YoutubeTitle,
         Self::YoutubeDescription,
         Self::YoutubeGameUrl,
         Self::YoutubeTags,
         Self::InstagramCaption,
+        Self::TiktokCaption,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -44,6 +46,15 @@ impl VideoWizardStep {
             Self::YoutubeGameUrl => "youtube_game_url",
             Self::YoutubeTags => "youtube_tags",
             Self::InstagramCaption => "instagram_caption",
+            Self::TiktokCaption => "tiktok_caption",
+        }
+    }
+
+    pub fn target(self) -> VideoTarget {
+        match self {
+            Self::InstagramCaption => VideoTarget::InstagramReels,
+            Self::TiktokCaption => VideoTarget::TikTok,
+            _ => VideoTarget::YoutubeShorts,
         }
     }
 
@@ -123,7 +134,7 @@ fn accept_metadata(step: VideoWizardStep, input: Value, data: JsonObject) -> Acc
     )?))
 }
 
-static VIDEO_STEPS: [VideoStep; 12] = [
+static VIDEO_STEPS: [VideoStep; 13] = [
     FlowStep {
         name: "asset",
         input: Some(FlowStepInput::Media),
@@ -242,6 +253,8 @@ static VIDEO_STEPS: [VideoStep; 12] = [
         next: |data| {
             Some(if selects(data, "instagram_reels") {
                 "instagram_caption"
+            } else if selects(data, "tiktok") {
+                "tiktok_caption"
             } else {
                 "schedule_choice"
             })
@@ -252,6 +265,13 @@ static VIDEO_STEPS: [VideoStep; 12] = [
         name: "instagram_caption",
         input: Some(FlowStepInput::Text),
         accept: Some(metadata_step_accept::<4>),
+        next: |_| Some("schedule_choice"),
+        back: Some(|data| selects(data, "youtube_shorts").then_some("youtube_tags")),
+    },
+    FlowStep {
+        name: "tiktok_caption",
+        input: Some(FlowStepInput::Text),
+        accept: Some(metadata_step_accept::<5>),
         next: |_| Some("schedule_choice"),
         back: Some(|data| selects(data, "youtube_shorts").then_some("youtube_tags")),
     },
@@ -271,6 +291,8 @@ pub static VIDEO_FLOW: Flow<JsonObject, Value, Infallible> = Flow {
 pub fn first_video_metadata_step(selected: &[VideoTarget]) -> VideoWizardStep {
     if selected.contains(&VideoTarget::YoutubeShorts) {
         VideoWizardStep::YoutubeTitle
+    } else if selected == [VideoTarget::TikTok] {
+        VideoWizardStep::TiktokCaption
     } else {
         VideoWizardStep::InstagramCaption
     }
@@ -311,10 +333,10 @@ pub fn advance_video_metadata(step: VideoWizardStep, text: &str, data: JsonObjec
             assert_youtube_tags(&tags)?;
             with(data, "youtube_tags", json!(tags))
         }
-        VideoWizardStep::InstagramCaption => {
+        VideoWizardStep::InstagramCaption | VideoWizardStep::TiktokCaption => {
             let caption = dash_empty(text);
-            assert_instagram_caption(&caption)?;
-            with(data, "instagram_caption", json!(caption))
+            assert_video_caption(&caption)?;
+            with(data, step.as_str(), json!(caption))
         }
     })
 }

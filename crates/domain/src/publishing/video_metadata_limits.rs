@@ -17,8 +17,8 @@ pub const YOUTUBE_DESCRIPTION: usize = 4_800;
 pub const YOUTUBE_TAGS: usize = 470;
 /// YouTube accepts more, but a tag this long is a sentence, not a keyword.
 pub const YOUTUBE_TAG: usize = 60;
-/// Instagram: 2200.
-pub const INSTAGRAM_CAPTION: usize = 2_100;
+/// Instagram and TikTok: 2200.
+pub const VIDEO_CAPTION: usize = 2_100;
 
 /// How YouTube measures a tag list: the serialized list, not the sum of its
 /// tags. Tags are joined by commas, a tag containing a space is wrapped in
@@ -43,8 +43,8 @@ fn text<'a>(metadata: &'a Map<String, Value>, key: &str) -> &'a str {
 
 /// Rejects text a platform would refuse, naming what to cut and by how much.
 pub fn assert_video_metadata(target: VideoTarget, metadata: &Map<String, Value>) -> Result<(), StudioError> {
-    if target == VideoTarget::InstagramReels {
-        return assert_instagram_caption(text(metadata, "caption"));
+    if target != VideoTarget::YoutubeShorts {
+        return assert_video_caption(text(metadata, "caption"));
     }
     assert_youtube_title(text(metadata, "title"))?;
     assert_youtube_description(text(metadata, "description"))?;
@@ -56,10 +56,10 @@ pub fn assert_video_metadata(target: VideoTarget, metadata: &Map<String, Value>)
     assert_youtube_tags(&tags)
 }
 
-pub fn assert_instagram_caption(caption: &str) -> Result<(), StudioError> {
+pub fn assert_video_caption(caption: &str) -> Result<(), StudioError> {
     let used = utf16_len(caption);
-    if used > INSTAGRAM_CAPTION {
-        return Err(over("err.video-caption-too-long", used, INSTAGRAM_CAPTION));
+    if used > VIDEO_CAPTION {
+        return Err(over("err.video-caption-too-long", used, VIDEO_CAPTION));
     }
     Ok(())
 }

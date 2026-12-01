@@ -4510,7 +4510,7 @@
             "platform": "tiktok",
             "locale": "ru",
             "provider": "zernio",
-            "providerAccountId": null,
+            "providerAccountId": "acc-tt",
             "targetId": null,
             "label": "TT",
             "enabled": 1,
@@ -4725,11 +4725,11 @@
               "platform": "tiktok",
               "locale": "ru",
               "provider": "zernio",
-              "providerAccountId": null,
+              "providerAccountId": "acc-tt",
               "label": "TT",
               "enabled": true,
               "source": "ops",
-              "publishable": false,
+              "publishable": true,
               "status": "ready",
               "missing": [],
               "credential": {
@@ -4952,11 +4952,11 @@
               "platform": "tiktok",
               "locale": "ru",
               "provider": "zernio",
-              "providerAccountId": null,
+              "providerAccountId": "acc-tt",
               "label": "TT",
               "enabled": true,
               "source": "ops",
-              "publishable": false,
+              "publishable": true,
               "status": "ready",
               "missing": [],
               "credential": {
@@ -5177,11 +5177,11 @@
               "platform": "tiktok",
               "locale": "ru",
               "provider": "zernio",
-              "providerAccountId": null,
+              "providerAccountId": "acc-tt",
               "label": "TT",
               "enabled": true,
               "source": "ops",
-              "publishable": false,
+              "publishable": true,
               "status": "ready",
               "missing": [],
               "credential": {
@@ -5346,7 +5346,7 @@
               "platform": "tiktok",
               "locale": "ru",
               "provider": "zernio",
-              "providerAccountId": null,
+              "providerAccountId": "acc-tt",
               "targetId": null,
               "label": "TT",
               "enabled": 1,
@@ -5471,6 +5471,19 @@
                 "targetId": "threads_ru",
                 "label": "Threads RU · @Alex T"
               }
+            },
+            {
+              "key": "tiktok",
+              "accountId": "account-3",
+              "locale": "ru",
+              "label": "TikTok RU · @account-3",
+              "input": {
+                "platform": "tiktok",
+                "locale": "ru",
+                "provider": "zernio",
+                "providerAccountId": "account-3",
+                "label": "TikTok RU · @account-3"
+              }
             }
           ]
         },
@@ -5516,6 +5529,19 @@
                 "providerAccountId": "account-2",
                 "targetId": "threads_en",
                 "label": "Threads EN · @Alex T"
+              }
+            },
+            {
+              "key": "tiktok",
+              "accountId": "account-3",
+              "locale": "en",
+              "label": "TikTok EN · @account-3",
+              "input": {
+                "platform": "tiktok",
+                "locale": "en",
+                "provider": "zernio",
+                "providerAccountId": "account-3",
+                "label": "TikTok EN · @account-3"
               }
             }
           ]
@@ -5663,7 +5689,7 @@
               "platform": "tiktok",
               "locale": "ru",
               "provider": "zernio",
-              "providerAccountId": null,
+              "providerAccountId": "acc-tt",
               "targetId": null,
               "label": "TT",
               "enabled": 1,
@@ -5863,7 +5889,7 @@
           "6 text:'youtube_ru' text:'youtube' text:'ru' text:'native' null:NULL null:NULL text:'youtube_ru' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
           "7 text:'instagram_ru' text:'instagram' text:'ru' text:'native' null:NULL null:NULL text:'instagram_ru' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
           "8 text:'instagram_en' text:'instagram' text:'en' text:'native' text:'account-1' null:NULL text:'Instagram EN' integer:1 text:'interface' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
-          "9 text:'tiktok_ru' text:'tiktok' text:'ru' text:'zernio' null:NULL null:NULL text:'TT' integer:1 text:'ops' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
+          "9 text:'tiktok_ru' text:'tiktok' text:'ru' text:'zernio' text:'acc-tt' null:NULL text:'TT' integer:1 text:'ops' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
           "10 text:'telegram_stories' text:'telegram_stories' text:'ru' text:'native' null:NULL text:'telegram_stories' text:'Telegram Stories' integer:0 text:'interface' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
           "11 text:'instagram_stories_ru' text:'instagram_stories_ru' text:'ru' text:'zernio' text:'account-1' text:'instagram_stories_ru' text:'Instagram Stories RU · @alex' integer:1 text:'interface' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'"
         ],

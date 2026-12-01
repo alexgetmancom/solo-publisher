@@ -6,8 +6,9 @@ use db::rusqlite::Connection;
 use foundation::config::{Config, MediaProcessorProvider, SharedConfig};
 
 use crate::Result;
-use crate::channels::list_channels;
+use crate::channels::{list_channels, supports_video_target};
 use crate::publishing::platform_profiles::platform_profile;
+use crate::publishing::video_types::VIDEO_TARGETS;
 use crate::studio::boundaries::{CapabilityReportEntry, CapabilityStatus, Readiness};
 
 const CONTROLLER_REQUIREMENTS: &[&str] = &["CONTROLLER_BOT_TOKEN", "CONTROLLER_ADMIN_IDS"];
@@ -80,7 +81,10 @@ fn registered_requirements(config: &Config, sqlite: &Connection) -> Result<Vec<(
                 platform_profile(&target).map_or(&[][..], |profile| profile.requirements)
             };
             set(target, required);
-        } else if channel.platform == "youtube" || channel.platform == "instagram" {
+        } else if VIDEO_TARGETS
+            .iter()
+            .any(|target| supports_video_target(&channel, *target))
+        {
             let required = video_channel_requirements(&channel.platform, &channel.locale, &channel.provider);
             set(channel.id, required);
         }

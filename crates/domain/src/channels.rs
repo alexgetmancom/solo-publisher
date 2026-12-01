@@ -7,7 +7,7 @@ use content::Locale;
 use db::rusqlite::Connection;
 
 use crate::Result;
-use crate::application::ports::ChannelConnectionRecord;
+use crate::application::ports::{ChannelConnection, ChannelConnectionRecord};
 use crate::publishing::preflight::UploadLimits;
 use crate::publishing::video_types::VideoTarget;
 use crate::repositories::ChannelStore;
@@ -71,12 +71,21 @@ pub fn publishes_story(sqlite: &Connection, targets_json: &str) -> Result<bool> 
     )?))
 }
 
+pub fn supports_video_target(channel: &ChannelConnection, target: VideoTarget) -> bool {
+    channel.platform == target.platform()
+        && (target != VideoTarget::TikTok
+            || (channel.provider == "zernio"
+                && channel.provider_account_id.as_deref().is_some_and(|id| !id.is_empty())))
+}
+
 pub fn channel_for_video(
     sqlite: &Connection,
     target: VideoTarget,
     locale: &str,
 ) -> Result<Option<ChannelConnectionRecord>> {
-    ChannelStore::new(sqlite).find(target.platform(), locale)
+    Ok(ChannelStore::new(sqlite)
+        .find(target.platform(), locale)?
+        .filter(|record| supports_video_target(&record.connection, target)))
 }
 
 /// The attachment limit each connected channel reported for itself.

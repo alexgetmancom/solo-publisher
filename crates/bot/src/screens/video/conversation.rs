@@ -370,7 +370,7 @@ fn accept_video_metadata(ctx: &Ctx, actor_id: i64, session: &VideoState, step: V
     // stored metadata.
     let completed = match step {
         VideoWizardStep::YoutubeTags => Some(VideoTarget::YoutubeShorts),
-        VideoWizardStep::InstagramCaption => Some(VideoTarget::InstagramReels),
+        VideoWizardStep::InstagramCaption | VideoWizardStep::TiktokCaption => Some(step.target()),
         _ => None,
     };
     if let Some(target) = completed {

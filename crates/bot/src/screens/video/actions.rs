@@ -43,7 +43,7 @@ struct EditField {
     target: Option<&'static str>,
 }
 
-const EDIT_FIELDS: [EditField; 7] = [
+const EDIT_FIELDS: [EditField; 8] = [
     EditField {
         field: "label",
         label: Key::VideoEditCardName,
@@ -85,6 +85,12 @@ const EDIT_FIELDS: [EditField; 7] = [
         label: Key::VideoEditIgCaption,
         prompt: Key::VideoEditIgCaptionPrompt,
         target: Some("instagram_reels"),
+    },
+    EditField {
+        field: "tiktok_caption",
+        label: Key::VideoEditTiktokCaption,
+        prompt: Key::VideoPromptTiktokCaption,
+        target: Some("tiktok"),
     },
 ];
 
@@ -417,13 +423,15 @@ fn handle_schedule_mode<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> 
 
 fn handle_now_ask<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
     Box::pin(async move {
+        let view = context.ctx.services().videos.get(context.actor_id, context.draft_id())?;
+        let selected = video_targets(&view)?;
         let session = save_video_state(
             context.ctx,
             context.actor_id,
             VideoStateInput {
                 draft_id: Some(context.draft_id()),
                 step: "schedule_confirm".into(),
-                selected: Vec::new(),
+                selected,
                 data: Map::new(),
                 control_message_id: None,
                 revision: None,

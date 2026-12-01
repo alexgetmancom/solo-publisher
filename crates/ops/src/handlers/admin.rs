@@ -18,7 +18,7 @@ use domain::observability::capabilities::capability_report;
 use domain::observability::dates::repair_stored_dates;
 use domain::studio::boundaries::{CapabilityStatus, ConnectPlatform};
 use domain::studio::config::studio_config;
-use domain::studio::services::channels::ChannelInput;
+use domain::studio::services::channels::{ChannelInput, ZernioConnectionKey};
 use foundation::config::{Config, SharedConfig};
 use mtproto::{Credentials, SignInPrompts, sign_in};
 use providers::channels::api_keys::{ApiKeyTarget, store_api_key};
@@ -317,6 +317,19 @@ pub fn format_record<'a>(context: &'a OperationContext<'a>, input: &'a Input) ->
     })
 }
 
+pub fn channel_discover<'a>(context: &'a OperationContext<'a>, input: &'a Input) -> Fut<'a, OpResult> {
+    Box::pin(async move {
+        let config = context.config()?;
+        to_value(
+            context
+                .services(&config)?
+                .channels
+                .discover_zernio_connections(locale(input))
+                .await?,
+        )
+    })
+}
+
 /// The target is the whole identity of a text or story route; a video account
 /// needs its platform and language.
 pub fn channel_connect<'a>(context: &'a OperationContext<'a>, input: &'a Input) -> Fut<'a, OpResult> {
@@ -344,6 +357,16 @@ pub fn channel_connect<'a>(context: &'a OperationContext<'a>, input: &'a Input) 
                 "channel-connect needs --target, or --platform with --locale",
             ));
         };
+        if platform == "tiktok" {
+            let Some(account_id) = account_id.filter(|id| !id.is_empty()).filter(|_| provider == "zernio") else {
+                return Err(OpError::failed("TikTok requires --provider zernio and --account-id"));
+            };
+            let channel = services
+                .channels
+                .connect_zernio(account_id, locale(input), ZernioConnectionKey::TikTok)
+                .await?;
+            return Ok(json!({"id": channel.connection.id}));
+        }
         let channel = services.channels.connect(
             &ChannelInput {
                 platform: platform.to_owned(),

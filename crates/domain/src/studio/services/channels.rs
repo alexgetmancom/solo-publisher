@@ -7,7 +7,7 @@ use content::Locale;
 use serde::{Deserialize, Serialize};
 
 use crate::application::ports::{ChannelConnection, ChannelConnectionRecord};
-use crate::channels::list_channels;
+use crate::channels::{list_channels, supports_video_target};
 use crate::publishing::video_types::{ACCOUNT_PLATFORMS, VIDEO_TARGETS};
 use crate::studio::Studio;
 use crate::studio::boundaries::{
@@ -80,6 +80,8 @@ pub enum ZernioConnectionKey {
     Threads,
     InstagramReels,
     InstagramStories,
+    #[serde(rename = "tiktok")]
+    TikTok,
 }
 
 /// One publication route a provider account can serve.
@@ -98,6 +100,7 @@ fn display_platform(platform: &str) -> String {
     match platform {
         "youtube" => "YouTube".into(),
         "instagram" => "Instagram".into(),
+        "tiktok" => "TikTok".into(),
         _ => {
             let mut chars = platform.chars();
             match chars.next() {
@@ -106,11 +109,6 @@ fn display_platform(platform: &str) -> String {
             }
         }
     }
-}
-
-/// Platforms the video pipeline can publish to, by the registry's name.
-fn is_publishable_video_platform(platform: &str) -> bool {
-    VIDEO_TARGETS.iter().any(|target| target.platform() == platform)
 }
 
 /// A channel is either a text target this Studio publishes to or a platform
@@ -123,6 +121,11 @@ pub fn register_channel(studio: &Studio<'_>, input: &ChannelInput) -> Result<Cha
             input.platform,
             ACCOUNT_PLATFORMS.join(", ")
         )));
+    }
+    if input.platform == "tiktok"
+        && (input.provider != "zernio" || input.provider_account_id.as_deref().is_none_or(str::is_empty))
+    {
+        return Err(Error::message("TikTok requires a Zernio account"));
     }
     let id = input
         .target_id
@@ -196,9 +199,7 @@ fn zernio_platform(account: &ZernioAccount) -> String {
 }
 
 /// Turns one provider account into only the publication routes this
-/// pipeline can actually deliver through Zernio. TikTok remains
-/// analytics-only, and YouTube remains native because its worker has no
-/// Zernio publisher.
+/// pipeline can deliver through Zernio.
 pub fn zernio_connection_options(account: &ZernioAccount, locale: Locale) -> Vec<ZernioConnectionOption> {
     let Some(account_id) = account.id.as_deref().filter(|id| !id.is_empty()) else {
         return Vec::new();
@@ -256,6 +257,24 @@ pub fn zernio_connection_options(account: &ZernioAccount, locale: Locale) -> Vec
                 format!("Instagram Stories {code} · @{handle}"),
             ),
         ],
+        "tiktok" => {
+            let label = format!("TikTok {code} · @{handle}");
+            vec![ZernioConnectionOption {
+                key: ZernioConnectionKey::TikTok,
+                account_id: account_id.into(),
+                locale,
+                label: label.clone(),
+                input: ChannelInput {
+                    platform: "tiktok".into(),
+                    locale,
+                    provider: "zernio".into(),
+                    provider_account_id: Some(account_id.into()),
+                    target_id: None,
+                    label: Some(label),
+                    source: None,
+                },
+            }]
+        }
         _ => Vec::new(),
     }
 }
@@ -301,7 +320,10 @@ impl<'a, Z: ZernioDirectory> ChannelService<'a, Z> {
                         .unwrap_or_default();
                     ChannelReport {
                         // A text channel has no video target and is not expected to have one.
-                        publishable: channel.target_id.is_some() || is_publishable_video_platform(&channel.platform),
+                        publishable: channel.target_id.is_some()
+                            || VIDEO_TARGETS
+                                .iter()
+                                .any(|target| supports_video_target(&channel, *target)),
                         status: if channel.enabled == 0 {
                             ChannelStatus::Disabled
                         } else if state.is_some_and(|state| state.status == CapabilityStatus::Missing) {

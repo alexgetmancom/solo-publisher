@@ -54,7 +54,7 @@ fn positive_int() -> crate::schema::Field {
 }
 
 const LOCALES: &[&str] = &["ru", "en"];
-const VIDEO_TARGETS: &[&str] = &["youtube_shorts", "instagram_reels"];
+const VIDEO_TARGETS: &[&str] = &["youtube_shorts", "instagram_reels", "tiktok"];
 
 fn iso_date_or_null() -> crate::schema::Field {
     string().max(80.0).optional().transform(Transform::IsoDateOrNull)
@@ -163,10 +163,13 @@ fn post_schedule_check(value: &mut Map<String, Value>) -> Result<(), Issue> {
 }
 
 fn video_schedule_check(value: &mut Map<String, Value>) -> Result<(), Issue> {
+    if value.get("tiktok_at").is_some_and(|at| !at.is_null() && at != "") {
+        return Ok(());
+    }
     one_of(
         "youtube_shorts_at",
         "instagram_reels_at",
-        "youtube_shorts_at or instagram_reels_at is required",
+        "youtube_shorts_at, instagram_reels_at or tiktok_at is required",
     )(value)
 }
 
@@ -182,13 +185,13 @@ fn video_metadata_check(value: &mut Map<String, Value>) -> Result<(), Issue> {
             ("game_url", trimmed(1.0, 500.0).optional()),
         ])
     });
-    static INSTAGRAM: LazyLock<Schema> = LazyLock::new(|| object(vec![("caption", trimmed(1.0, 2_200.0))]));
+    static CAPTION: LazyLock<Schema> = LazyLock::new(|| object(vec![("caption", trimmed(1.0, 2_200.0))]));
     let target = value["target"].as_str().unwrap_or_default().to_owned();
     let metadata = value["metadata"].as_object().cloned().unwrap_or_default();
     let schema = if target == "youtube_shorts" {
         &*YOUTUBE
     } else {
-        &*INSTAGRAM
+        &*CAPTION
     };
     let parsed = match schema.parse(&metadata) {
         Ok(parsed) => parsed,
@@ -424,14 +427,14 @@ fn studio_tool_defs() -> Vec<ToolDef> {
         tool("studio_video_replace_targets", "Replace editable video publication targets.",
             object(vec![
                 ("video_draft_id", positive_int()),
-                ("targets", array(enumeration(VIDEO_TARGETS)).min(1.0).max(2.0).transform(Transform::NoDuplicates("targets must not contain duplicates"))),
+                ("targets", array(enumeration(VIDEO_TARGETS)).min(1.0).max(3.0).transform(Transform::NoDuplicates("targets must not contain duplicates"))),
             ]),
             |studio, actor, input| ready((|| {
                 let targets: Vec<VideoTarget> = input.strings("targets").iter().filter_map(|target| VideoTarget::parse(target)).collect();
                 studio.videos.replace_targets(actor, input.int("video_draft_id"), &targets)?;
                 Ok(json!({"video_draft_id": input.int("video_draft_id"), "updated": true}))
             })())).mutation(Some(video_ref)),
-        tool("studio_video_update_metadata", "Set target metadata. YouTube requires title, description and tags; Instagram requires caption.",
+        tool("studio_video_update_metadata", "Set target metadata. YouTube uses a title, description and tags. Instagram and TikTok use a caption.",
             object(vec![("video_draft_id", positive_int()), ("target", enumeration(VIDEO_TARGETS)), ("metadata", record())])
                 .refine(video_metadata_check),
             |studio, actor, input| ready((|| {
@@ -439,17 +442,17 @@ fn studio_tool_defs() -> Vec<ToolDef> {
                 studio.videos.update_metadata(actor, input.int("publicationId"), video_target(input, "target"), &metadata)?;
                 Ok(json!({"video_draft_id": input.int("publicationId"), "target": input.str("target"), "updated": true}))
             })())).mutation(Some(|input, _| Some(publication_ref(PublicationRefKind::Video, input.int("publicationId"))))),
-        tool("studio_video_schedule", "Schedule one or both connected video targets at future ISO datetimes.",
-            object(vec![("video_draft_id", positive_int()), ("youtube_shorts_at", iso_date_or_null()), ("instagram_reels_at", iso_date_or_null())])
+        tool("studio_video_schedule", "Schedule connected video targets at future ISO datetimes. TikTok requires confirmation of the preview and public posting.",
+            object(vec![("video_draft_id", positive_int()), ("youtube_shorts_at", iso_date_or_null()), ("instagram_reels_at", iso_date_or_null()), ("tiktok_at", iso_date_or_null()), ("tiktok_public_consent", boolean().optional())])
                 .refine(video_schedule_check),
             |studio, actor, input| Box::pin(async move {
                 let mut schedule = Vec::new();
-                for (name, target) in [("youtube_shorts_at", VideoTarget::YoutubeShorts), ("instagram_reels_at", VideoTarget::InstagramReels)] {
+                for (name, target) in [("youtube_shorts_at", VideoTarget::YoutubeShorts), ("instagram_reels_at", VideoTarget::InstagramReels), ("tiktok_at", VideoTarget::TikTok)] {
                     if let Some(at) = input.opt_str(name).and_then(|at| foundation::time::parse_iso_instant(at).ok()) {
                         schedule.push((target, at));
                     }
                 }
-                let technical = studio.videos.schedule(actor, input.int("video_draft_id"), &schedule).await?;
+                let technical = studio.videos.schedule(actor, input.int("video_draft_id"), &schedule, input.bool("tiktok_public_consent")).await?;
                 Ok(json!({"video_draft_id": input.int("video_draft_id"), "scheduled": true, "technical": to_value(technical)?}))
             })).mutation(Some(video_ref)),
         tool("studio_video_preflight", "Validate an owned video source and configured targets without scheduling it.",
@@ -457,10 +460,10 @@ fn studio_tool_defs() -> Vec<ToolDef> {
             |studio, actor, input| Box::pin(async move {
                 to_value(studio.videos.technical_check(actor, input.int("video_draft_id")).await?)
             })),
-        tool("studio_video_publish", "Queue all connected video targets for immediate publication.",
-            object(vec![("video_draft_id", positive_int())]),
+        tool("studio_video_publish", "Queue all connected video targets for immediate publication. TikTok requires confirmation of the preview and public posting.",
+            object(vec![("video_draft_id", positive_int()), ("tiktok_public_consent", boolean().optional())]),
             |studio, actor, input| Box::pin(async move {
-                let technical = studio.videos.publish(actor, input.int("video_draft_id")).await?;
+                let technical = studio.videos.publish(actor, input.int("video_draft_id"), input.bool("tiktok_public_consent")).await?;
                 Ok(json!({"video_draft_id": input.int("video_draft_id"), "queued": true, "technical": to_value(technical)?}))
             })).mutation(Some(video_ref)),
         tool("studio_video_retry", "Retry one failed video target.",

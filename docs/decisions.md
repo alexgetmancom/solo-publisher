@@ -192,3 +192,7 @@ tests rely on. A deliberate behaviour change edits its golden in the same commit
   ignores `--ready`, and the Studio it then starts exits on the taken port before any worker, so a rollback to it under
   the new compose file reports unhealthy while the rolled-back Studio itself runs. `deploy-release` installs
   `deploy/studio.compose.yaml` on every deployment; no host step.
+
+## TikTok videos through Zernio
+
+Connected TikTok accounts can receive scheduled and immediate video publications. The video wizard uses one caption for Reels and TikTok when both are selected. Each platform’s caption can be edited in the draft. The operator confirms public delivery with comments, duets and stitches off. The video worker holds an uncertain create for verification and checks any known Zernio post ID before considering another delivery.

@@ -664,7 +664,7 @@ pub fn connected_video_targets(ctx: &Ctx) -> crate::Result<Vec<VideoTarget>> {
         .filter(|target| {
             channels
                 .iter()
-                .any(|channel| channel.connection.platform == target.platform())
+                .any(|channel| domain::channels::supports_video_target(&channel.connection, *target))
         })
         .collect())
 }
@@ -752,7 +752,12 @@ async fn apply_intake_video_locale(ctx: &Ctx, actor_id: i64, video_locale: Local
         return Err(expired());
     };
     let video = Captured::from_state(Some(&state))?.video.ok_or_else(expired)?;
-    let selected = intake_video_targets(ctx, &state)?;
+    let mut selected = intake_video_targets(ctx, &state)?;
+    if selected.contains(&VideoTarget::TikTok)
+        && domain::channels::channel_for_video(ctx.db(), VideoTarget::TikTok, video_locale.as_str())?.is_none()
+    {
+        selected.retain(|target| *target != VideoTarget::TikTok);
+    }
     if selected.is_empty() {
         return Err(StudioError::new("err.no-video-platforms-connected").into());
     }

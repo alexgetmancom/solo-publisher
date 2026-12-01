@@ -4461,6 +4461,25 @@
               "worstDay": null
             },
             {
+              "featureKey": "operations.channel-discover",
+              "calls": 0,
+              "successes": 0,
+              "failures": 0,
+              "totalDurationMs": 0,
+              "firstSeenAt": null,
+              "lastSeenAt": null,
+              "daysWithCalls": 0,
+              "averageDurationMs": 0,
+              "unused": true,
+              "daysSinceLastSeen": null,
+              "recent": {
+                "days": 7,
+                "calls": 0,
+                "failures": 0
+              },
+              "worstDay": null
+            },
+            {
               "featureKey": "operations.channels",
               "calls": 0,
               "successes": 0,
@@ -6753,6 +6772,25 @@
             },
             {
               "featureKey": "operations.channel-disable",
+              "calls": 0,
+              "successes": 0,
+              "failures": 0,
+              "totalDurationMs": 0,
+              "firstSeenAt": null,
+              "lastSeenAt": null,
+              "daysWithCalls": 0,
+              "averageDurationMs": 0,
+              "unused": true,
+              "daysSinceLastSeen": null,
+              "recent": {
+                "days": 3,
+                "calls": 0,
+                "failures": 0
+              },
+              "worstDay": null
+            },
+            {
+              "featureKey": "operations.channel-discover",
               "calls": 0,
               "successes": 0,
               "failures": 0,

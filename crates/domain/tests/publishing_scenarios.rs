@@ -421,7 +421,7 @@ fn call(
                 .iter()
                 .map(|(target, at)| (video_target(target), timestamp(at.as_str().unwrap())))
                 .collect();
-            publishing.schedule_video(int(0), &schedule, int(2), arg(args, 3))?;
+            publishing.schedule_video(int(0), &schedule, int(2), arg(args, 3), false)?;
             Value::Null
         }
         "video.cancel" => {

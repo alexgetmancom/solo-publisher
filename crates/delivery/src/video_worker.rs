@@ -30,7 +30,7 @@ use providers::adapters::video_publishers::{
     YoutubeMetadata, instagram_container_ready, keep_youtube_upload_private, prepare_instagram_reel,
     prepare_youtube_video, publish_instagram_reel,
 };
-use providers::adapters::zernio::publish_zernio_instagram_reel;
+use providers::adapters::zernio::{publish_zernio_instagram_reel, publish_zernio_tiktok_video};
 use providers::adapters::{AdapterError, instagram::verify_instagram_publication};
 use providers::external::instagram::{InstagramCredentials, instagram_credentials_for_locale};
 use runtime::job_heartbeat::with_job_heartbeat;
@@ -341,6 +341,14 @@ async fn execute_video_job(delivery: &Delivery<'_>, job: &VideoJob) -> providers
             "Video source was removed before publication completed.",
         ));
     };
+    if target.target == "tiktok"
+        && (target.delivery_provider != "zernio"
+            || target.metadata.get("tiktokPublicConsent").and_then(Value::as_bool) != Some(true))
+    {
+        return Err(AdapterError::message_text(
+            "TikTok requires Zernio and consent to public video publishing",
+        ));
+    }
     let locale = if draft.locale == "en" { Locale::En } else { Locale::Ru };
     let config = delivery.config();
     let credentials = instagram_credentials_for_locale(config, locale);
@@ -445,11 +453,16 @@ async fn prepare_youtube(
     Ok(false)
 }
 
+fn missing_zernio_video_account(target: &str) -> AdapterError {
+    let platform = if target == "tiktok" { "TikTok" } else { "Instagram" };
+    AdapterError::message_text(format!("Zernio {platform} account is missing"))
+}
+
 /// `prepareZernio`: Zernio takes the public video at its publish time, so
 /// prepare is a local checkpoint only; publishing early would break the schedule.
 fn prepare_zernio(delivery: &Delivery<'_>, job: &VideoJob, target: &Target) -> providers::adapters::Result<bool> {
     if present(target.provider_account_id.as_deref()).is_none() {
-        return Err(AdapterError::message_text("Zernio Instagram account is missing"));
+        return Err(missing_zernio_video_account(&target.target));
     }
     settle_video_target_job(
         delivery,
@@ -516,18 +529,17 @@ async fn publish_zernio(
     draft: &VideoDraftRow,
 ) -> providers::adapters::Result<bool> {
     let Some(account_id) = present(target.provider_account_id.as_deref()) else {
-        return Err(AdapterError::message_text("Zernio Instagram account is missing"));
+        return Err(missing_zernio_video_account(&target.target));
     };
     let public_url =
         video_public_url(delivery.sqlite(), delivery.config(), draft.studio_media_asset_id).map_err(local)?;
-    let result = publish_zernio_instagram_reel(
-        &delivery.adapters,
-        account_id,
-        &public_url,
-        metadata_text(target, "caption"),
-        &zernio_publish_fence(job.id, &job.run_at),
-    )
-    .await?;
+    let caption = metadata_text(target, "caption");
+    let request_id = zernio_publish_fence(job.id, &job.run_at);
+    let result = if target.target == "tiktok" {
+        publish_zernio_tiktok_video(&delivery.adapters, account_id, &public_url, caption, &request_id).await?
+    } else {
+        publish_zernio_instagram_reel(&delivery.adapters, account_id, &public_url, caption, &request_id).await?
+    };
     if !owns_video_job(delivery, job).map_err(local)? {
         return Ok(false);
     }

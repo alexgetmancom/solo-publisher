@@ -102,7 +102,7 @@ fn labelling_video_target(selected: &[VideoTarget]) -> VideoTarget {
     if selected.contains(&VideoTarget::YoutubeShorts) {
         VideoTarget::YoutubeShorts
     } else {
-        VideoTarget::InstagramReels
+        selected.first().copied().unwrap_or(VideoTarget::InstagramReels)
     }
 }
 
@@ -112,8 +112,13 @@ fn wizard_text(value: Option<&Value>) -> String {
 
 fn wizard_metadata(target: VideoTarget, collected: &JsonObject) -> JsonObject {
     let mut metadata = Map::new();
-    if target == VideoTarget::InstagramReels {
-        metadata.insert("caption".into(), json!(wizard_text(collected.get("instagram_caption"))));
+    let caption_step = match target {
+        VideoTarget::InstagramReels => Some(VideoWizardStep::InstagramCaption),
+        VideoTarget::TikTok => Some(VideoWizardStep::TiktokCaption),
+        VideoTarget::YoutubeShorts => None,
+    };
+    if let Some(step) = caption_step {
+        metadata.insert("caption".into(), json!(wizard_text(collected.get(step.as_str()))));
         return metadata;
     }
     metadata.insert("title".into(), json!(wizard_text(collected.get("youtube_title"))));
@@ -135,14 +140,14 @@ fn wizard_metadata(target: VideoTarget, collected: &JsonObject) -> JsonObject {
     metadata
 }
 
-fn wizard_label(metadata: &JsonObject) -> String {
+fn wizard_label(target: VideoTarget, metadata: &JsonObject) -> String {
     let text = |key| metadata.get(key).and_then(Value::as_str).unwrap_or("");
     if metadata.contains_key("title") {
         let title = text("title");
         if title.is_empty() { "YouTube Shorts" } else { title }.to_owned()
     } else {
         let caption = text("caption");
-        if caption.is_empty() { "Instagram Reels" } else { caption }.to_owned()
+        if caption.is_empty() { target.label() } else { caption }.to_owned()
     }
 }
 
@@ -307,11 +312,12 @@ impl<'a, A: MediaProbe + VideoProvider + YoutubeUploads> VideoService<'a, A> {
         actor_id: i64,
         publication_id: i64,
         schedule: &[(VideoTarget, Timestamp)],
+        tiktok_consent: bool,
     ) -> Result<VideoTechnicalCheck> {
         self.studio
             .track_async(
                 "studio.video.schedule",
-                self.schedule_owned_video(actor_id, publication_id, schedule),
+                self.schedule_owned_video(actor_id, publication_id, schedule, tiktok_consent),
             )
             .await
     }
@@ -329,7 +335,12 @@ impl<'a, A: MediaProbe + VideoProvider + YoutubeUploads> VideoService<'a, A> {
             .await
     }
 
-    pub async fn publish(&self, actor_id: i64, publication_id: i64) -> Result<VideoTechnicalCheck> {
+    pub async fn publish(
+        &self,
+        actor_id: i64,
+        publication_id: i64,
+        tiktok_consent: bool,
+    ) -> Result<VideoTechnicalCheck> {
         self.studio
             .track_async("studio.video.publish", async {
                 // Access first: otherwise an outsider's draft answers "choose
@@ -346,7 +357,8 @@ impl<'a, A: MediaProbe + VideoProvider + YoutubeUploads> VideoService<'a, A> {
                 if schedule.is_empty() {
                     return Err(StudioError::new("err.video-choose-platforms").into());
                 }
-                self.schedule_owned_video(actor_id, publication_id, &schedule).await
+                self.schedule_owned_video(actor_id, publication_id, &schedule, tiktok_consent)
+                    .await
             })
             .await
     }
@@ -527,11 +539,7 @@ impl<'a, A: MediaProbe + VideoProvider + YoutubeUploads> VideoService<'a, A> {
         value: &Value,
     ) -> Result<()> {
         self.owned(actor_id, publication_id)?;
-        let target = if field == VideoWizardStep::InstagramCaption {
-            VideoTarget::InstagramReels
-        } else {
-            VideoTarget::YoutubeShorts
-        };
+        let target = field.target();
         let mut metadata = self
             .targets(publication_id)?
             .into_iter()
@@ -555,7 +563,7 @@ impl<'a, A: MediaProbe + VideoProvider + YoutubeUploads> VideoService<'a, A> {
             VideoWizardStep::YoutubeTags => {
                 metadata.insert("tags".into(), value.clone());
             }
-            VideoWizardStep::InstagramCaption => {
+            VideoWizardStep::InstagramCaption | VideoWizardStep::TiktokCaption => {
                 metadata.insert("caption".into(), value.clone());
                 metadata.remove("hashtags");
             }
@@ -590,10 +598,15 @@ impl<'a, A: MediaProbe + VideoProvider + YoutubeUploads> VideoService<'a, A> {
         self.studio
             .publishing
             .save_video_metadata(publication_id, target, &metadata)?;
+        if target == VideoTarget::InstagramReels && selected.contains(&VideoTarget::TikTok) {
+            self.studio
+                .publishing
+                .save_video_metadata(publication_id, VideoTarget::TikTok, &metadata)?;
+        }
         if target == labelling_video_target(selected) {
             self.studio
                 .publishing
-                .update_video_label(publication_id, &wizard_label(&metadata))?;
+                .update_video_label(publication_id, &wizard_label(target, &metadata))?;
         }
         Ok(())
     }
@@ -683,6 +696,7 @@ impl<'a, A: MediaProbe + VideoProvider + YoutubeUploads> VideoService<'a, A> {
         actor_id: i64,
         publication_id: i64,
         schedule: &[(VideoTarget, Timestamp)],
+        tiktok_consent: bool,
     ) -> Result<VideoTechnicalCheck> {
         let draft = self.owned(actor_id, publication_id)?;
         let technical = self
@@ -696,6 +710,7 @@ impl<'a, A: MediaProbe + VideoProvider + YoutubeUploads> VideoService<'a, A> {
             schedule,
             prepare_lead_minutes,
             Some(technical.seconds),
+            tiktok_consent,
         )?;
         self.schedule_video_reminders(draft.actor_id, publication_id, &draft.label)?;
         Ok(technical)
@@ -783,13 +798,15 @@ impl<A: MediaProbe + VideoProvider + YoutubeUploads> PublicationPipeline for Vid
     }
 
     async fn schedule(&self, actor_id: i64, publication_id: i64, schedule: &PublicationSchedule) -> Result<()> {
-        VideoService::schedule(self, actor_id, publication_id, &video_schedule_values(schedule))
+        VideoService::schedule(self, actor_id, publication_id, &video_schedule_values(schedule), false)
             .await
             .map(drop)
     }
 
     async fn publish(&self, actor_id: i64, publication_id: i64) -> Result<()> {
-        VideoService::publish(self, actor_id, publication_id).await.map(drop)
+        VideoService::publish(self, actor_id, publication_id, false)
+            .await
+            .map(drop)
     }
 
     async fn cancel(&self, actor_id: i64, publication_id: i64) -> Result<()> {

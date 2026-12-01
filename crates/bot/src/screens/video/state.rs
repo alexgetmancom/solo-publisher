@@ -347,7 +347,11 @@ fn metadata_prompt_effects(step: VideoWizardStep, session: &VideoState) -> Effec
         VideoWizardStep::YoutubeDescription => Key::VideoPromptYtDescription,
         VideoWizardStep::YoutubeGameUrl => Key::VideoPromptYtGameUrl,
         VideoWizardStep::YoutubeTags => Key::VideoPromptYtTags,
+        VideoWizardStep::InstagramCaption if session.selected.contains(&VideoTarget::TikTok) => {
+            Key::VideoPromptSharedCaption
+        }
         VideoWizardStep::InstagramCaption => Key::VideoPromptIgCaption,
+        VideoWizardStep::TiktokCaption => Key::VideoPromptTiktokCaption,
     };
     Ok(vec![Effect::screen(
         t(prompt, &[]),
@@ -499,10 +503,12 @@ pub(super) fn video_schedule_confirmation_effects(
         }
     };
     let projections = videos.preview(actor_id, draft_id)?.delivery.projections;
+    let consent = schedule.iter().any(|(target, _)| *target == VideoTarget::TikTok)
+        .then(|| t(Key::VideoTiktokPublicConsent, &[]));
     Ok(schedule_confirmation_effects(ScheduleConfirmation {
         kind: PublicationKind::Video,
         publication_id: draft_id,
-        intro: None,
+        intro: consent,
         title: t(Key::CommonConfirmSchedule, &[]),
         title_prefix: "🎬",
         entries,
@@ -534,7 +540,7 @@ mod tests {
             parse_selected_targets(&serde_json::json!(["youtube_shorts", "youtube_shorts"])),
             None
         );
-        assert_eq!(parse_selected_targets(&serde_json::json!(["tiktok"])), None);
+        assert_eq!(parse_selected_targets(&serde_json::json!(["tiktok"])), Some(vec![VideoTarget::TikTok]));
         assert_eq!(parse_selected_targets(&serde_json::json!("youtube_shorts")), None);
     }
 }

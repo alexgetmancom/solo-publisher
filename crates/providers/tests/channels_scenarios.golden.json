@@ -4568,6 +4568,19 @@
                 "targetId": "instagram_stories_ru",
                 "label": "Instagram Stories RU · @Alice IG"
               }
+            },
+            {
+              "key": "tiktok",
+              "accountId": "acc-tt",
+              "locale": "ru",
+              "label": "TikTok RU · @acc-tt",
+              "input": {
+                "platform": "tiktok",
+                "locale": "ru",
+                "provider": "zernio",
+                "providerAccountId": "acc-tt",
+                "label": "TikTok RU · @acc-tt"
+              }
             }
           ],
           "requests": [

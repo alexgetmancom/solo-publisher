@@ -1074,7 +1074,7 @@
           "id": 4,
           "error": {
             "code": -32602,
-            "message": "targets.0: Invalid option: expected one of \"youtube_shorts\"|\"instagram_reels\""
+            "message": "targets.0: Invalid option: expected one of \"youtube_shorts\"|\"instagram_reels\"|\"tiktok\""
           }
         }
       },
@@ -1114,7 +1114,7 @@
           "id": 8,
           "error": {
             "code": -32602,
-            "message": "youtube_shorts_at or instagram_reels_at is required"
+            "message": "youtube_shorts_at, instagram_reels_at or tiktok_at is required"
           }
         }
       },
@@ -1364,7 +1364,7 @@
             {
               "name": "channels",
               "summary": "Which accounts this Studio publishes through and the state of their credentials.",
-              "commandCount": 11,
+              "commandCount": 12,
               "command": "ops guide --section channels --json"
             },
             {
@@ -1419,7 +1419,7 @@
         }
       },
       {
-        "stdout": "operations guide\n\nLocal database: AVAILABLE\nPath: $CASE/data/pipeline.db\nReason: database file and its directory are readable and writable\nRecommended route: LOCAL\n\nThe local database is available; run the requested read-only command locally first.\nNext command: ops <command>\nProduction launcher: not configured\n\nCatalog: this build.\n\n\nSections:\n  health (8) — Is this deployment working, and what is wrong with it.\n    ops guide --section health --json\n  delivery (29) — One publication: what it is, where it went, and how to move it.\n    ops guide --section delivery --json\n  media (14) — The media processor, one publication's assets, and the stored files behind them.\n    ops guide --section media --json\n  channels (11) — Which accounts this Studio publishes through and the state of their credentials.\n    ops guide --section channels --json\n  studio (3) — What this Studio is, how it is configured, and what it is streaming.\n    ops guide --section studio --json\n  host (3) — Operations on the deployment's own files. CLI only: they name paths on the host.\n    ops guide --section host --json\n\nExpand: ops guide --section <health|delivery|media|channels|studio|host>, or --all for every entry\n\nCommands:\n  [MUTATION] backup [--output DIRECTORY]\n             Copy the database to a timestamped file.\n  [read-only] backup-stream --what media\n             Write one backup stream to stdout for a backup host to pull. (Nothing is written to this host: the stream is meant for `ssh <studio> ops backup-stream --what media > …` from the machine that keeps the backups. `doctor` fails once no media stream has been pulled for a week.)\n  [MUTATION] restore --source PATH [--force]\n             Replace the database with a backup. (replaces the database)\n",
+        "stdout": "operations guide\n\nLocal database: AVAILABLE\nPath: $CASE/data/pipeline.db\nReason: database file and its directory are readable and writable\nRecommended route: LOCAL\n\nThe local database is available; run the requested read-only command locally first.\nNext command: ops <command>\nProduction launcher: not configured\n\nCatalog: this build.\n\n\nSections:\n  health (8) — Is this deployment working, and what is wrong with it.\n    ops guide --section health --json\n  delivery (29) — One publication: what it is, where it went, and how to move it.\n    ops guide --section delivery --json\n  media (14) — The media processor, one publication's assets, and the stored files behind them.\n    ops guide --section media --json\n  channels (12) — Which accounts this Studio publishes through and the state of their credentials.\n    ops guide --section channels --json\n  studio (3) — What this Studio is, how it is configured, and what it is streaming.\n    ops guide --section studio --json\n  host (3) — Operations on the deployment's own files. CLI only: they name paths on the host.\n    ops guide --section host --json\n\nExpand: ops guide --section <health|delivery|media|channels|studio|host>, or --all for every entry\n\nCommands:\n  [MUTATION] backup [--output DIRECTORY]\n             Copy the database to a timestamped file.\n  [read-only] backup-stream --what media\n             Write one backup stream to stdout for a backup host to pull. (Nothing is written to this host: the stream is meant for `ssh <studio> ops backup-stream --what media > …` from the machine that keeps the backups. `doctor` fails once no media stream has been pulled for a week.)\n  [MUTATION] restore --source PATH [--force]\n             Replace the database with a backup. (replaces the database)\n",
         "stderr": "",
         "code": 0
       },

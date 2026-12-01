@@ -309,8 +309,10 @@ pub async fn run_publication_reconciliation(delivery: &Delivery<'_>) -> Result<R
             if row.delivery_provider == "zernio"
                 && let Some(provider_post_id) = truthy(&row.provider_post_id)
             {
-                let outcome =
-                    zernio_post_outcome(&delivery.adapters, provider_post_id, ZernioPlatform::Instagram).await?;
+                let platform = VideoTarget::parse(&row.target)
+                    .and_then(|target| ZernioPlatform::parse(target.platform()))
+                    .ok_or_else(|| providers::adapters::AdapterError::message_text("Unknown Zernio video target"))?;
+                let outcome = zernio_post_outcome(&delivery.adapters, provider_post_id, platform).await?;
                 provider_failure = outcome.failure;
                 let publication = outcome.publication;
                 if truthy(&publication.external_id).is_some() || truthy(&publication.url).is_some() {

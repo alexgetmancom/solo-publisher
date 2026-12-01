@@ -63,7 +63,7 @@ pub(super) async fn finish_video_schedule(
     schedule: &[(VideoTarget, Timestamp)],
 ) -> Effects {
     let draft_id = require_draft(session)?;
-    let technical = ctx.services().videos.schedule(actor_id, draft_id, schedule).await?;
+    let technical = ctx.services().videos.schedule(actor_id, draft_id, schedule, schedule.iter().any(|(target, _)| *target == VideoTarget::TikTok)).await?;
     show_scheduled_video(ctx, actor_id, draft_id, &technical)
 }
 
@@ -71,7 +71,7 @@ pub(super) async fn finish_video_schedule(
 /// in Video Studio.
 pub(super) async fn finish_video_now(ctx: &Ctx, actor_id: i64, session: &VideoState) -> Effects {
     let draft_id = require_draft(session)?;
-    let technical = ctx.services().videos.publish(actor_id, draft_id).await?;
+    let technical = ctx.services().videos.publish(actor_id, draft_id, session.selected.contains(&VideoTarget::TikTok)).await?;
     show_scheduled_video(ctx, actor_id, draft_id, &technical)
 }
 

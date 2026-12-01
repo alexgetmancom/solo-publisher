@@ -2111,11 +2111,11 @@
         },
         {
           "call": "video.replaceTargets",
-          "args": [1, ["tiktok"]]
+          "args": [1, ["vimeo"]]
         },
         {
           "call": "video.replaceTargets",
-          "args": [1, ["youtube_shorts", "instagram_reels", "tiktok", "youtube_shorts"]]
+          "args": [1, ["youtube_shorts", "instagram_reels", "vimeo", "youtube_shorts"]]
         },
         {
           "call": "video.saveMetadata",

@@ -506,14 +506,14 @@ fn definitions() -> Vec<OperationDef> {
             .note("The other answer to what `retry` asks, and the one the bot has always had next to it. Nothing is sent and nothing is removed from a platform: the jobs stop asking to be dealt with and the publication settles. Omit `target` to give up on every target that did not land; `apply` performs it.")
             .mutates()
             .agent(),
-        op("resend", Delivery, "Send an already-published post to a platform it never went to.",
+        op("resend", Delivery, "Send an already-published item to a platform it never went to.",
             object(vec![
                 ("ref", ref_option()),
                 ("target", string().trim().min(1.0).example("x").describe("the target to send it to now")),
                 ("apply", apply_option()),
             ]),
             commands::resend)
-            .note("For a platform remembered after the fact, which `retry` cannot do: retry republishes what a target already delivered. A target that already has the post is refused, so this cannot publish it twice. `apply` performs it.")
+            .note("For a new destination, use `resend`. For a retained video use `--ref video:623 --target tiktok`: the operation copies the published Reel caption. A target that already exists is refused. `apply` queues the delivery and confirms public publishing for TikTok.")
             .start_here("The post should have gone to one more platform.")
             .mutates()
             .agent(),
@@ -665,9 +665,11 @@ fn definitions() -> Vec<OperationDef> {
         op("site-media-deduplicate", Media, "Collapse identical assets in media storage.",
             object(vec![("apply", apply_option())]), media::site_media_deduplicate)
             .mutates(),
+        op("channel-discover", Channels, "List publishing routes for Zernio accounts visible to this Studio.",
+            object(vec![("locale", enumeration(LOCALES).default(json!("ru")))]), admin::channel_discover),
         op("channel-connect", Channels, "Connect a publishing route.",
             object(vec![
-                ("platform", string().min(1.0).example("youtube|instagram").describe("platform to connect").optional()),
+                ("platform", string().min(1.0).example("youtube|instagram|tiktok").describe("platform to connect").optional()),
                 ("locale", enumeration(LOCALES).optional()),
                 ("provider", string().default(json!("native")).example("native|zernio").describe("delivery provider")),
                 ("target", enumeration(POST_TARGETS).optional()),
@@ -675,7 +677,7 @@ fn definitions() -> Vec<OperationDef> {
                 ("label", string().optional()),
             ]),
             admin::channel_connect)
-            .note("A text or story route needs only `target`: it already names the platform and the language, and asking for them again is a way to store a channel that disagrees with itself. A video account needs `platform` with `locale`. An Instagram account connected for Reels does not carry the Story with it: connect `instagram_stories_ru` or `instagram_stories` when this Studio actually posts them, because a connected target is one the post screens offer and the queue waits for.")
+            .note("A text or story route needs only `target`: it already names the platform and the language, and asking for them again is a way to store a channel that disagrees with itself. A video account needs `platform` with `locale`. For TikTok use `provider: zernio` and the account id from `channel-discover`. An Instagram account connected for Reels does not carry the Story with it: connect `instagram_stories_ru` or `instagram_stories` when this Studio actually posts them, because a connected target is one the post screens offer and the queue waits for.")
             .mutates()
             .agent(),
         op("connect-link", Channels, "Start connecting an account, and say what has to happen next.",

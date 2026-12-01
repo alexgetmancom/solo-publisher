@@ -709,3 +709,51 @@ fn adapter_requests_match_the_typescript_goldens() {
         failures.join("\n")
     );
 }
+
+#[tokio::test]
+async fn tiktok_checks_public_privacy_and_holds_an_unconfirmed_create() {
+    let recorder = Rc::new(Recorder {
+        sent: RefCell::new(Vec::new()),
+        responses: RefCell::new(VecDeque::from([
+            json!({"status": 200, "body": r#"{"privacyLevels":[{"value":"SELF_ONLY"}]}"#}),
+            json!({"status": 200, "body": r#"{"privacyLevels":[{"value":"PUBLIC_TO_EVERYONE"}]}"#}),
+            json!({"throws": "connection lost after create"}),
+        ])),
+    });
+    let mut config = load_config([("DATA_DIR", "/tmp")]).unwrap();
+    config.zernio_api_key = Some("test-zernio".into());
+    let ctx = AdapterContext {
+        config: Arc::new(config),
+        client: HttpClient::new(recorder.clone()),
+        clock: Rc::new(FixedClock(Cell::new(NOW.parse().unwrap()))),
+    };
+    let publish = || {
+        providers::adapters::zernio::publish_zernio_tiktok_video(
+            &ctx,
+            "acc-tt",
+            "https://studio.example/video.mp4",
+            "Episode 1",
+            "video-4",
+        )
+    };
+    assert!(matches!(publish().await, Err(AdapterError::Message(_))));
+    assert!(matches!(publish().await, Err(AdapterError::Ambiguous { .. })));
+    let sent = recorder.sent.borrow();
+    assert_eq!(sent.len(), 3);
+    assert!(
+        sent[1]
+            .url
+            .ends_with("/accounts/acc-tt/tiktok/creator-info?mediaType=video")
+    );
+    assert!(sent[2].url.ends_with("/posts"));
+    let [BodyPart::Bytes(body)] = sent[2].body.0.as_slice() else {
+        panic!("expected a JSON body")
+    };
+    let body: Value = serde_json::from_slice(body).unwrap();
+    assert_eq!(body["platforms"][0]["platform"], "tiktok");
+    assert_eq!(body["platforms"][0]["accountId"], "acc-tt");
+    let settings = &body["platforms"][0]["platformSpecificData"]["tiktokSettings"];
+    assert_eq!(settings["privacy_level"], "PUBLIC_TO_EVERYONE");
+    assert_eq!(settings["content_preview_confirmed"], true);
+    assert_eq!(settings["express_consent_given"], true);
+}

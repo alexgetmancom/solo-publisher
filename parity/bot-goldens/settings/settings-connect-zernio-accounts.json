@@ -484,7 +484,7 @@
           "method": "sendMessage",
           "payload": {
             "chat_id": 1001,
-            "text": "Найдено: 3"
+            "text": "Найдено: 4"
           }
         },
         {
@@ -496,75 +496,81 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "settings-channel-connect/0/0//h�[k�",
+                    "callback_data": "settings-channel-connect/0/0//h8,\u0016g",
                     "text": "Threads RU · @studio.threads"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/1/0//hx�\u0005�",
+                    "callback_data": "settings-channel-connect/1/0//hgײ]",
                     "text": "Instagram Reels RU · @studio.insta"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/2/0//h�\u0000\t�",
+                    "callback_data": "settings-channel-connect/2/0//h��7�",
                     "text": "Instagram Stories RU · @studio.insta"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/3/0//h�-��",
+                    "callback_data": "settings-channel-connect/3/0//h\u0015u��",
+                    "text": "TikTok RU · @studio.tiktok"
+                  }
+                ],
+                [
+                  {
+                    "callback_data": "settings-channel-connect/4/0//hi~/J",
                     "text": "↻ YouTube RU · native"
                   },
                   {
-                    "callback_data": "settings-channel-connect/3/1//h��\u001dh",
+                    "callback_data": "settings-channel-connect/4/1//h�\u0012��",
                     "text": "↻ YouTube EN · native"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/4/0//hB\u00190�",
+                    "callback_data": "settings-channel-connect/5/0//h�~\u0003�",
                     "text": "＋ Discord"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/5/0//h���x",
+                    "callback_data": "settings-channel-connect/6/0//h�\fۚ",
                     "text": "＋ Telegram Stories"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/6/0//h�V7x",
+                    "callback_data": "settings-channel-connect/7/0//h��Xz",
                     "text": "＋ Instagram Stories RU"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/7/0//h�V5�",
+                    "callback_data": "settings-channel-connect/8/0//h��V�",
                     "text": "＋ Instagram Stories EN"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/8/0//h�-�5",
+                    "callback_data": "settings-channel-connect/9/0//h\n�\u001d�",
                     "text": "➕ Zernio · RU"
                   },
                   {
-                    "callback_data": "settings-channel-connect/8/1//h�-�M",
+                    "callback_data": "settings-channel-connect/9/1//h\n�\u001b�",
                     "text": "➕ Zernio · EN"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/9/0//h�36�",
+                    "callback_data": "settings-channel-connect/a/0//hw�\u0012�",
                     "text": "← Каналы"
                   }
                 ]
               ]
             },
-            "text": "＋ Подключить канал\n\nВыберите аккаунт для этого языка (найдено: 3).\nСкрыто аккаунтов: 1 — в их платформу публикация пока не поддерживается."
+            "text": "＋ Подключить канал\n\nВыберите аккаунт для этого языка (найдено: 4)."
           }
         },
         {
@@ -576,69 +582,75 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "settings-channel-connect/0/0//h�[k�",
+                    "callback_data": "settings-channel-connect/0/0//h8,\u0016g",
                     "text": "Threads RU · @studio.threads"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/1/0//hx�\u0005�",
+                    "callback_data": "settings-channel-connect/1/0//hgײ]",
                     "text": "Instagram Reels RU · @studio.insta"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/2/0//h�\u0000\t�",
+                    "callback_data": "settings-channel-connect/2/0//h��7�",
                     "text": "Instagram Stories RU · @studio.insta"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/3/0//h�-��",
+                    "callback_data": "settings-channel-connect/3/0//h\u0015u��",
+                    "text": "TikTok RU · @studio.tiktok"
+                  }
+                ],
+                [
+                  {
+                    "callback_data": "settings-channel-connect/4/0//hi~/J",
                     "text": "↻ YouTube RU · native"
                   },
                   {
-                    "callback_data": "settings-channel-connect/3/1//h��\u001dh",
+                    "callback_data": "settings-channel-connect/4/1//h�\u0012��",
                     "text": "↻ YouTube EN · native"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/4/0//hB\u00190�",
+                    "callback_data": "settings-channel-connect/5/0//h�~\u0003�",
                     "text": "＋ Discord"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/5/0//h���x",
+                    "callback_data": "settings-channel-connect/6/0//h�\fۚ",
                     "text": "＋ Telegram Stories"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/6/0//h�V7x",
+                    "callback_data": "settings-channel-connect/7/0//h��Xz",
                     "text": "＋ Instagram Stories RU"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/7/0//h�V5�",
+                    "callback_data": "settings-channel-connect/8/0//h��V�",
                     "text": "＋ Instagram Stories EN"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/8/0//h�-�5",
+                    "callback_data": "settings-channel-connect/9/0//h\n�\u001d�",
                     "text": "➕ Zernio · RU"
                   },
                   {
-                    "callback_data": "settings-channel-connect/8/1//h�-�M",
+                    "callback_data": "settings-channel-connect/9/1//h\n�\u001b�",
                     "text": "➕ Zernio · EN"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/9/0//h�36�",
+                    "callback_data": "settings-channel-connect/a/0//hw�\u0012�",
                     "text": "← Каналы"
                   }
                 ]
@@ -820,7 +832,7 @@
       "update": {
         "callback_query": {
           "chat_instance": "chat-instance-1001",
-          "data": "settings-channel-connect/0/0//h�[k�",
+          "data": "settings-channel-connect/0/0//h8,\u0016g",
           "from": {
             "first_name": "Admin",
             "id": 1001,
@@ -846,75 +858,81 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "settings-channel-connect/0/0//h�[k�",
+                    "callback_data": "settings-channel-connect/0/0//h8,\u0016g",
                     "text": "Threads RU · @studio.threads"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/1/0//hx�\u0005�",
+                    "callback_data": "settings-channel-connect/1/0//hgײ]",
                     "text": "Instagram Reels RU · @studio.insta"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/2/0//h�\u0000\t�",
+                    "callback_data": "settings-channel-connect/2/0//h��7�",
                     "text": "Instagram Stories RU · @studio.insta"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/3/0//h�-��",
+                    "callback_data": "settings-channel-connect/3/0//h\u0015u��",
+                    "text": "TikTok RU · @studio.tiktok"
+                  }
+                ],
+                [
+                  {
+                    "callback_data": "settings-channel-connect/4/0//hi~/J",
                     "text": "↻ YouTube RU · native"
                   },
                   {
-                    "callback_data": "settings-channel-connect/3/1//h��\u001dh",
+                    "callback_data": "settings-channel-connect/4/1//h�\u0012��",
                     "text": "↻ YouTube EN · native"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/4/0//hB\u00190�",
+                    "callback_data": "settings-channel-connect/5/0//h�~\u0003�",
                     "text": "＋ Discord"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/5/0//h���x",
+                    "callback_data": "settings-channel-connect/6/0//h�\fۚ",
                     "text": "＋ Telegram Stories"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/6/0//h�V7x",
+                    "callback_data": "settings-channel-connect/7/0//h��Xz",
                     "text": "＋ Instagram Stories RU"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/7/0//h�V5�",
+                    "callback_data": "settings-channel-connect/8/0//h��V�",
                     "text": "＋ Instagram Stories EN"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/8/0//h�-�5",
+                    "callback_data": "settings-channel-connect/9/0//h\n�\u001d�",
                     "text": "➕ Zernio · RU"
                   },
                   {
-                    "callback_data": "settings-channel-connect/8/1//h�-�M",
+                    "callback_data": "settings-channel-connect/9/1//h\n�\u001b�",
                     "text": "➕ Zernio · EN"
                   }
                 ],
                 [
                   {
-                    "callback_data": "settings-channel-connect/9/0//h�36�",
+                    "callback_data": "settings-channel-connect/a/0//hw�\u0012�",
                     "text": "← Каналы"
                   }
                 ]
               ]
             },
-            "text": "＋ Подключить канал\n\nВыберите аккаунт для этого языка (найдено: 3).\nСкрыто аккаунтов: 1 — в их платформу публикация пока не поддерживается."
+            "text": "＋ Подключить канал\n\nВыберите аккаунт для этого языка (найдено: 4)."
           }
         },
         "update_id": 7

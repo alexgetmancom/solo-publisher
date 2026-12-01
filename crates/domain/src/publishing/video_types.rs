@@ -7,15 +7,22 @@ use serde::{Deserialize, Serialize};
 pub enum VideoTarget {
     YoutubeShorts,
     InstagramReels,
+    #[serde(rename = "tiktok")]
+    TikTok,
 }
 
-pub const VIDEO_TARGETS: [VideoTarget; 2] = [VideoTarget::YoutubeShorts, VideoTarget::InstagramReels];
+pub const VIDEO_TARGETS: [VideoTarget; 3] = [
+    VideoTarget::YoutubeShorts,
+    VideoTarget::InstagramReels,
+    VideoTarget::TikTok,
+];
 
 impl VideoTarget {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::YoutubeShorts => "youtube_shorts",
             Self::InstagramReels => "instagram_reels",
+            Self::TikTok => "tiktok",
         }
     }
 
@@ -28,6 +35,7 @@ impl VideoTarget {
         match self {
             Self::YoutubeShorts => "youtube",
             Self::InstagramReels => "instagram",
+            Self::TikTok => "tiktok",
         }
     }
 
@@ -35,13 +43,12 @@ impl VideoTarget {
         match self {
             Self::YoutubeShorts => "YouTube Shorts",
             Self::InstagramReels => "Instagram Reels",
+            Self::TikTok => "TikTok",
         }
     }
 }
 
-/// Platforms a Studio can hold an account for. The video pipeline publishes
-/// to YouTube and Instagram; TikTok is only ever collected from, through a
-/// provider, so it is a channel that is never a delivery target.
+/// Platforms a Studio can hold a video account for.
 pub const ACCOUNT_PLATFORMS: [&str; 3] = ["instagram", "tiktok", "youtube"];
 
 /// Above this a vertical clip is almost always a bad cut, not an intent, so it

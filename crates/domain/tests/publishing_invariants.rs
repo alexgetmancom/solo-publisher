@@ -1134,7 +1134,7 @@ fn a_platform_that_already_published_is_never_rescheduled() {
     world.sql("UPDATE video_targets SET status = 'published'");
     let error = world
         .publishing()
-        .schedule_video(1, &in_an_hour(), 10, Some(24.0))
+        .schedule_video(1, &in_an_hour(), 10, Some(24.0), false)
         .unwrap_err();
     assert_eq!(error.to_string(), "err.video-target-not-schedulable");
     assert_eq!(world.text("SELECT status FROM video_targets").unwrap(), "published");
@@ -1146,7 +1146,7 @@ fn an_undelivered_platform_is_scheduled_with_a_prepare_and_publish_pair() {
     let world = video_world();
     world
         .publishing()
-        .schedule_video(1, &in_an_hour(), 10, Some(24.0))
+        .schedule_video(1, &in_an_hour(), 10, Some(24.0), false)
         .unwrap();
     assert_eq!(world.text("SELECT status FROM video_targets").unwrap(), "scheduled");
     assert_eq!(
@@ -1164,7 +1164,10 @@ fn an_undelivered_platform_is_scheduled_with_a_prepare_and_publish_pair() {
 #[test]
 fn metadata_stays_editable_while_waiting_and_locks_once_preparation_starts() {
     let world = video_world();
-    world.publishing().schedule_video(1, &in_an_hour(), 10, None).unwrap();
+    world
+        .publishing()
+        .schedule_video(1, &in_an_hour(), 10, None, false)
+        .unwrap();
     let metadata = json!({ "title": "Changed", "description": "", "tags": [] });
     world
         .publishing()
@@ -1227,6 +1230,7 @@ fn a_provider_held_reel_is_asked_about_before_a_retry_repeats_it() {
             )],
             10,
             None,
+            false,
         )
         .unwrap();
     let config = foundation::config::load_config([("PUBLIC_BASE_URL", "https://studio.example/")]).unwrap();
@@ -1348,7 +1352,7 @@ fn an_unreadable_stored_schedule_refuses_scheduling() {
     ));
     let error = world
         .publishing()
-        .schedule_video(1, &in_an_hour(), 10, None)
+        .schedule_video(1, &in_an_hour(), 10, None, false)
         .unwrap_err();
     assert_eq!(error.to_string(), "Invalid Date");
     assert_eq!(
@@ -1359,4 +1363,66 @@ fn an_unreadable_stored_schedule_refuses_scheduling() {
     );
     assert_eq!(world.int("SELECT count(*) FROM video_jobs"), 0);
     assert_eq!(world.text("SELECT status FROM video_drafts").unwrap(), "editing");
+}
+
+#[test]
+fn tiktok_scheduling_requires_consent_and_snapshots_the_zernio_account() {
+    let world = World::new();
+    world.sql(&format!(
+        "INSERT INTO channel_connections (id, platform, locale, provider, provider_account_id, label, created_at, updated_at) VALUES ('tiktok_ru', 'tiktok', 'ru', 'zernio', 'acc-tt', 'TikTok RU', '{T0}', '{T0}');
+         INSERT INTO studio_media_assets (id, actor_id, kind, mime_type, filename, local_path, byte_size, sha256, source, created_at) VALUES (1, 42, 'video', 'video/mp4', 'v.mp4', '/nowhere/v.mp4', 1, 'sha256digest', 'upload', '{T0}');"
+    ));
+    let publishing = world.publishing();
+    publishing.create_video_draft(42, 1, 24, content::Locale::Ru).unwrap();
+    publishing.replace_video_targets(1, &["tiktok"]).unwrap();
+    let schedule = [(
+        VideoTarget::TikTok,
+        parse_iso_instant("2026-03-01T11:00:00.000Z").unwrap(),
+    )];
+    let error = publishing
+        .schedule_video(1, &schedule, 10, Some(24.0), false)
+        .unwrap_err();
+    assert!(error.to_string().contains("err.tiktok-consent-required"));
+    assert_eq!(publishing.list_video_targets(1).unwrap()[0].status, "editing");
+    publishing.schedule_video(1, &schedule, 10, Some(24.0), true).unwrap();
+    let targets = publishing.list_video_targets(1).unwrap();
+    let target = &targets[0];
+    assert_eq!(target.delivery_provider, "zernio");
+    assert_eq!(target.provider_account_id.as_deref(), Some("acc-tt"));
+    assert_eq!(target.metadata["tiktokPublicConsent"], true);
+}
+
+#[test]
+fn resending_a_reel_queues_only_one_tiktok_delivery() {
+    let world = World::new();
+    let source = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
+    world.sql(&format!(
+        "INSERT INTO channel_connections (id, platform, locale, provider, provider_account_id, label, created_at, updated_at) VALUES ('tiktok_ru', 'tiktok', 'ru', 'zernio', 'acc-tt', 'TikTok RU', '{T0}', '{T0}');
+         INSERT INTO studio_media_assets (id, actor_id, kind, mime_type, filename, local_path, byte_size, sha256, source, created_at) VALUES (1, 42, 'video', 'video/mp4', 'v.mp4', '{source}', 1, 'sha256digest', 'upload', '{T0}');"
+    ));
+    let publishing = world.publishing();
+    publishing.create_video_draft(42, 1, 24, content::Locale::Ru).unwrap();
+    publishing.replace_video_targets(1, &["instagram_reels"]).unwrap();
+    publishing
+        .save_video_metadata(
+            1,
+            VideoTarget::InstagramReels,
+            json!({"caption": "Episode #game"}).as_object().unwrap(),
+        )
+        .unwrap();
+    world.sql("UPDATE video_targets SET status = 'published'; UPDATE video_drafts SET status = 'published'");
+    let mut config = foundation::config::load_config([("PUBLIC_BASE_URL", "https://studio.example/")]).unwrap();
+    config.zernio_api_key = Some("test-zernio".into());
+
+    let plan = publishing.resend_video_to_tiktok(&config, 1, 15, false).unwrap();
+    assert_eq!(plan["caption"], "Episode #game");
+    assert_eq!(publishing.list_video_targets(1).unwrap().len(), 1);
+    publishing.resend_video_to_tiktok(&config, 1, 15, true).unwrap();
+    assert!(publishing.resend_video_to_tiktok(&config, 1, 15, true).is_err());
+    let targets = publishing.list_video_targets(1).unwrap();
+    assert_eq!(targets.len(), 2);
+    assert_eq!(targets[0].status, "published");
+    assert_eq!(targets[1].target, "tiktok");
+    assert_eq!(targets[1].status, "scheduled");
+    assert_eq!(targets[1].metadata["caption"], "Episode #game");
 }

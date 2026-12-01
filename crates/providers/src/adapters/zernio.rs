@@ -19,6 +19,7 @@ use crate::adapters::ports::AdapterContext;
 pub enum ZernioPlatform {
     Threads,
     Instagram,
+    TikTok,
 }
 
 impl ZernioPlatform {
@@ -26,6 +27,7 @@ impl ZernioPlatform {
         match self {
             Self::Threads => "threads",
             Self::Instagram => "instagram",
+            Self::TikTok => "tiktok",
         }
     }
 
@@ -33,6 +35,7 @@ impl ZernioPlatform {
         match name {
             "threads" => Some(Self::Threads),
             "instagram" => Some(Self::Instagram),
+            "tiktok" => Some(Self::TikTok),
             _ => None,
         }
     }
@@ -159,6 +162,15 @@ async fn publish_publication(ctx: &AdapterContext, input: PublicationInput<'_>) 
         if let Some(reconciled) = reconcile(ctx, input.account_id, input.platform, &error).await {
             return Ok(reconciled);
         }
+        if input.platform == ZernioPlatform::TikTok
+            && (error.is_transport_failure()
+                || error
+                    .status()
+                    .is_some_and(|status| status >= 500 || (200..300).contains(&status) || matches!(status, 408 | 409))
+                || matches!(error, AdapterError::Message(_)))
+        {
+            return Err(ambiguous_error("zernio", error.message()));
+        }
         if !error.is_transport_failure() {
             return Err(error);
         }
@@ -257,6 +269,58 @@ pub async fn publish_zernio_instagram_reel(
             content: caption.trim_text(),
             media_items: vec![json!({"type": "video", "url": public_url})],
             platform_specific_data: Some(json!({"contentType": "reels", "shareToFeed": true})),
+            request_id,
+        },
+    )
+    .await
+}
+
+/// Publishes a TikTok video after the Studio operator confirmed public delivery.
+pub async fn publish_zernio_tiktok_video(
+    ctx: &AdapterContext,
+    account_id: &str,
+    public_url: &str,
+    caption: &str,
+    request_id: &str,
+) -> Result<ZernioPublication> {
+    let path = format!(
+        "accounts/{}/tiktok/creator-info?mediaType=video",
+        foundation::url::encode_uri_component(account_id)
+    );
+    let info = ctx
+        .client
+        .request_json(zernio_request(&ctx.config, Method::Get, &path)?)
+        .await?;
+    if !info
+        .get("privacyLevels")
+        .and_then(Value::as_array)
+        .is_some_and(|levels| {
+            levels
+                .iter()
+                .any(|level| level.get("value").and_then(Value::as_str) == Some("PUBLIC_TO_EVERYONE"))
+        })
+    {
+        return Err(AdapterError::message_text(
+            "TikTok creator does not support public video publishing",
+        ));
+    }
+    publish_publication(
+        ctx,
+        PublicationInput {
+            account_id,
+            platform: ZernioPlatform::TikTok,
+            content: caption.trim_text(),
+            media_items: vec![json!({"type": "video", "url": public_url})],
+            platform_specific_data: Some(json!({
+                "tiktokSettings": {
+                    "privacy_level": "PUBLIC_TO_EVERYONE",
+                    "allow_comment": false,
+                    "allow_duet": false,
+                    "allow_stitch": false,
+                    "content_preview_confirmed": true,
+                    "express_consent_given": true
+                }
+            })),
             request_id,
         },
     )

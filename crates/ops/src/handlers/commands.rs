@@ -576,6 +576,27 @@ pub fn skip<'a>(context: &'a OperationContext<'a>, input: &'a Input) -> Fut<'a, 
 
 pub fn resend<'a>(context: &'a OperationContext<'a>, input: &'a Input) -> Fut<'a, OpResult> {
     Box::pin(async move {
+        if let Some(video) = input.str("ref").strip_prefix("video:") {
+            let draft_id = video
+                .parse::<i64>()
+                .map_err(|_| OpError::failed("Invalid video reference"))?;
+            if input.str("target") != "tiktok" {
+                return Err(OpError::failed("A video can be resent to TikTok"));
+            }
+            let config = context.config()?;
+            let lead = context
+                .services(&config)?
+                .settings
+                .studio_profile()?
+                .video
+                .prepare_lead_minutes;
+            return with_handle(context, async |handle| {
+                Ok(handle
+                    .publishing
+                    .resend_video_to_tiktok(&config, draft_id, lead, input.bool("apply"))?)
+            })
+            .await;
+        }
         let reference = resolve(context, input.str("ref"))?;
         with_handle(context, async |handle| {
             skip::resend_publication_target(

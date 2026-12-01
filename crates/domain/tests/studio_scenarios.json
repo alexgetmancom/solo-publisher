@@ -1815,6 +1815,7 @@
               "platform": "tiktok",
               "locale": "ru",
               "provider": "zernio",
+              "providerAccountId": "acc-tt",
               "label": "TT"
             },
             "ops"

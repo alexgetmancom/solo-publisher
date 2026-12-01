@@ -506,7 +506,7 @@
           "op": "video-retry",
           "args": {
             "draft": 1,
-            "target": "tiktok"
+            "target": "vimeo"
           }
         },
         {

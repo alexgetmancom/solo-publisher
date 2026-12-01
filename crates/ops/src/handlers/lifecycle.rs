@@ -356,7 +356,7 @@ pub fn video_publish<'a>(context: &'a OperationContext<'a>, input: &'a Input) ->
         let technical = context
             .services(&config)?
             .videos
-            .publish(draft.actor_id, draft.id)
+            .publish(draft.actor_id, draft.id, false)
             .await?;
         Ok(applied(
             "video-publish",
@@ -405,7 +405,7 @@ pub fn video_schedule<'a>(context: &'a OperationContext<'a>, input: &'a Input) -
         let technical = context
             .services(&config)?
             .videos
-            .schedule(draft.actor_id, draft.id, &schedule)
+            .schedule(draft.actor_id, draft.id, &schedule, false)
             .await?;
         Ok(applied(
             "video-schedule",

@@ -701,7 +701,7 @@
               "name": "studio_video_replace_targets",
               "arguments": {
                 "video_draft_id": 1,
-                "targets": ["tiktok"]
+                "targets": ["vimeo"]
               }
             }
           }

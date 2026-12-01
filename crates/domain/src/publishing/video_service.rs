@@ -15,7 +15,7 @@ use serde_json::{Map, Value, json};
 
 use super::Publishing;
 use super::boundaries::{MediaProbe, VideoProvider};
-use super::schedule::assert_future_schedule;
+use super::schedule::{assert_future_schedule, immediate_schedule_time};
 use super::state::{
     is_audience_mutation_retryable, is_video_target_editable, is_video_target_metadata_editable,
     is_video_target_schedulable,
@@ -30,7 +30,7 @@ use crate::application::ports::{DomainEventInput, Severity};
 use crate::application::publication_ref::{PublicationRefKind, publication_ref};
 use crate::channels::channel_for_video;
 use crate::publishing::publication_status::object;
-use crate::repositories::{record_event, transaction};
+use crate::repositories::{immediate_transaction, record_event, transaction};
 use crate::{Error, Result};
 
 /// Telegram refuses larger uploads, and the mounted media volume is sized
@@ -354,6 +354,7 @@ impl Publishing<'_> {
         schedule: &[(VideoTarget, Timestamp)],
         prepare_lead_minutes: i64,
         duration_seconds: Option<f64>,
+        tiktok_consent: bool,
     ) -> Result<()> {
         let now = self.clock.now();
         let targets = self.list_video_targets(video_draft_id)?;
@@ -390,6 +391,12 @@ impl Publishing<'_> {
                 let kind = VideoTarget::parse(&target.target).expect("stored targets are video targets");
                 let route = self.video_delivery_route(kind, if draft.locale == "en" { "en" } else { "ru" })?;
                 let mut metadata = target.metadata.clone();
+                if kind == VideoTarget::TikTok {
+                    if !tiktok_consent {
+                        return Err(locked("err.tiktok-consent-required"));
+                    }
+                    metadata.insert("tiktokPublicConsent".into(), json!(true));
+                }
                 if let Some(seconds) = duration_seconds.filter(|seconds| *seconds > 0.0)
                     && metadata.get("videoDurationMs").is_none_or(Value::is_null)
                 {
@@ -443,6 +450,78 @@ impl Publishing<'_> {
         })
     }
 
+    /// Deliver an existing Reel to TikTok while its original video is still retained.
+    pub fn resend_video_to_tiktok(
+        &self,
+        config: &Config,
+        draft_id: i64,
+        prepare_lead_minutes: i64,
+        apply: bool,
+    ) -> Result<Value> {
+        let plan = || {
+            let draft = self.get_video_draft(draft_id)?;
+            if video_source_path(self.sqlite, draft.studio_media_asset_id)?.is_none() {
+                return Err(locked("err.source-missing"));
+            }
+            if video_target(self.sqlite, draft_id, VideoTarget::TikTok.as_str())?.is_some() {
+                return Err(Error::message("This video already has a TikTok target"));
+            }
+            let reel = video_target(self.sqlite, draft_id, VideoTarget::InstagramReels.as_str())?
+                .filter(|target| target.status == "published")
+                .ok_or_else(|| Error::message("This video has no published Instagram Reel"))?;
+            let route = self.video_delivery_route(VideoTarget::TikTok, &draft.locale)?;
+            if config.zernio_api_key.as_deref().is_none_or(str::is_empty) {
+                return Err(locked("err.tiktok-not-configured"));
+            }
+            let caption = reel.metadata.get("caption").and_then(Value::as_str).unwrap_or_default();
+            let metadata = object(json!({"caption": caption}));
+            assert_video_metadata(VideoTarget::TikTok, &metadata)?;
+            let mut answer = json!({
+                "ref": publication_ref(PublicationRefKind::Video, draft_id),
+                "label": draft.label,
+                "target": VideoTarget::TikTok.as_str(),
+                "provider": route.provider,
+                "caption": caption,
+                "applied": apply,
+            });
+            if apply {
+                let now = self.now();
+                let inserted = self.sqlite.execute(
+                    r#"insert into "video_targets" ("video_draft_id", "target", "metadata_json", "status", "created_at", "updated_at")
+                       select ?, ?, ?, 'editing', ?, ?
+                       where exists (select 1 from "video_targets" where "id" = ? and "status" = 'published')
+                       on conflict ("video_draft_id", "target") do nothing"#,
+                    params![draft_id, VideoTarget::TikTok.as_str(), crate::json::stringify_object(&metadata), now, now, reel.id],
+                )?;
+                if inserted == 0 {
+                    return Err(Error::message(
+                        "The video delivery state changed before TikTok could be queued",
+                    ));
+                }
+                let scheduled_at = immediate_schedule_time(self.clock.now());
+                let duration = reel
+                    .metadata
+                    .get("videoDurationMs")
+                    .and_then(Value::as_f64)
+                    .map(|ms| ms / 1_000.0);
+                self.schedule_video(
+                    draft_id,
+                    &[(VideoTarget::TikTok, scheduled_at)],
+                    prepare_lead_minutes,
+                    duration,
+                    true,
+                )?;
+                answer["scheduledAt"] = json!(foundation::time::to_iso_string(scheduled_at));
+            }
+            Ok(answer)
+        };
+        if apply {
+            immediate_transaction(self.sqlite, plan)
+        } else {
+            plan()
+        }
+    }
+
     /// Requeues only an explicitly selected failed platform. A provider route
     /// is asked first: its report is not the account, and it has called a
     /// Reel failed that was live — exactly the state this button is pressed
@@ -464,6 +543,9 @@ impl Publishing<'_> {
         let row = video_target(self.sqlite, video_draft_id, target.as_str())?
             .filter(|row| is_audience_mutation_retryable(&row.status))
             .ok_or_else(|| locked("err.retry-only-failed"))?;
+        if target == VideoTarget::TikTok && row.provider_post_id.as_deref().is_some_and(|id| !id.is_empty()) {
+            return Err(locked("err.tiktok-provider-outcome"));
+        }
         let now_ms = self.now_ms();
         let now = iso_at(now_ms);
         // A delivery that carries what it already put on the platform is
@@ -607,6 +689,12 @@ impl Publishing<'_> {
                 };
                 if !set(id) || !set(secret) || !set(refresh) {
                     return Err(locked("err.youtube-not-configured"));
+                }
+            }
+            if target.target == "tiktok" {
+                let route = self.video_delivery_route(VideoTarget::TikTok, if english { "en" } else { "ru" })?;
+                if !set(&config.zernio_api_key) || !set(&route.account_id) {
+                    return Err(locked("err.tiktok-not-configured"));
                 }
             }
             if target.target == "instagram_reels" {

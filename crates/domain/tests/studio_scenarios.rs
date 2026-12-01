@@ -418,11 +418,11 @@ fn call(studio: Studio<'_>, world: &World, name: &str, args: &[Value]) -> domain
                 .iter()
                 .map(|(target, at)| (video_target(target), timestamp(at.as_str().unwrap())))
                 .collect();
-            out(ready(videos.schedule(int(0), int(1), &schedule))?)
+            out(ready(videos.schedule(int(0), int(1), &schedule, false))?)
         }
         "videos.validate" => out(ready(videos.validate(int(0), int(1)))?),
         "videos.technicalCheck" => out(ready(videos.technical_check(int(0), int(1)))?),
-        "videos.publish" => out(ready(videos.publish(int(0), int(1)))?),
+        "videos.publish" => out(ready(videos.publish(int(0), int(1), false))?),
         "videos.settleTarget" => out(ready(videos.settle_target(int(0), int(1), video_target(&text(2))))?),
         "videos.retryTarget" => out(ready(videos.retry_target(int(0), int(1), video_target(&text(2))))?),
         "videos.cancel" => out(ready(videos.cancel(int(0), int(1)))?),

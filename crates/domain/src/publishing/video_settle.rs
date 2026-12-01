@@ -18,6 +18,7 @@ use super::boundaries::{ProviderOutcome, VideoProvider};
 use super::video_assets::video_public_url;
 use super::video_data::{VideoTargetRow, video_target};
 use super::video_fence::zernio_publish_fence;
+use super::video_types::VideoTarget;
 use crate::application::publication_ref::{PublicationRefKind, publication_ref};
 use crate::repositories::StudioSettingsStore;
 use crate::{Error, Result};
@@ -70,6 +71,9 @@ impl Publishing<'_> {
     ) -> Result<Map<String, Value>> {
         let reference = publication_ref(PublicationRefKind::Video, input.video_draft_id);
         let target = input.target;
+        let platform = VideoTarget::parse(target)
+            .map(VideoTarget::platform)
+            .unwrap_or("instagram");
         let row = video_target(self.sqlite, input.video_draft_id, target)?
             .ok_or_else(|| Error::message(format!("{reference} has no {target} target")))?;
         // A target carrying a link is already settled.
@@ -138,7 +142,10 @@ impl Publishing<'_> {
         // is asked for, under the fence that makes asking indistinguishable
         // from having asked before.
         let outcome = match row.provider_post_id.as_deref().filter(|id| !id.is_empty()) {
-            Some(provider_post_id) => provider.post_outcome(provider_post_id, "instagram").await?,
+            Some(provider_post_id) => provider.post_outcome(provider_post_id, platform).await?,
+            None if platform == "tiktok" => {
+                return Err(Error::message("TikTok outcome is unknown without its provider post ID"));
+            }
             None => {
                 let draft = self.get_video_draft(input.video_draft_id)?;
                 let public_url = video_public_url(self.sqlite, config, draft.studio_media_asset_id)?;
