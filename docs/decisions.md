@@ -53,6 +53,8 @@ tests rely on. A deliberate behaviour change edits its golden in the same commit
   at its timeout instead of running on unobserved.
 - `story-media-prune` and `disk` list Story variants sorted by name, not in the filesystem's directory order (which
   differed between hosts and broke the ops golden on CI); the golden's plan is in sorted order.
+- Studio submits the public site's canonical `/posts/<id>/<slug>/` and `/ru/posts/<id>/<slug>/` URLs to IndexNow.
+  The slug is shortened at word boundaries as on the public site. The old paths redirect and remain feed identities.
 
 ## Telegram Stories (`crates/mtproto`)
 

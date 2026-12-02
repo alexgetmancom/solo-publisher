@@ -1549,7 +1549,7 @@
           "url": "https://api.indexnow.org/indexnow",
           "headers": [["content-type", "application/json"]],
           "body": {
-            "text": "{\"host\":\"studio.example\",\"key\":\"a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4\",\"keyLocation\":\"https://studio.example/a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4.txt\",\"urlList\":[\"https://studio.example/1/hello/\",\"https://studio.example/ru/1/privet/\"]}"
+            "text": "{\"host\":\"studio.example\",\"key\":\"a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4\",\"keyLocation\":\"https://studio.example/a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4.txt\",\"urlList\":[\"https://studio.example/posts/1/hello/\",\"https://studio.example/ru/posts/1/privet/\"]}"
           }
         }
       ],
@@ -1672,7 +1672,7 @@
           "call": "indexNowState",
           "result": {
             "keys": ["pending_urls", "last_attempt_at", "url_count", "last_status", "retry_at"],
-            "pending_urls": ["https://studio.example/1/hello/", "https://studio.example/ru/1/privet/"],
+            "pending_urls": ["https://studio.example/posts/1/hello/", "https://studio.example/ru/posts/1/privet/"],
             "last_attempt_at": "2026-03-01T10:00:00.000Z",
             "url_count": 2,
             "last_status": 503,
@@ -1699,7 +1699,7 @@
           "call": "indexNowState",
           "result": {
             "keys": ["pending_urls", "last_attempt_at", "url_count", "retry_at"],
-            "pending_urls": ["https://studio.example/1/hello/", "https://studio.example/ru/1/privet/"],
+            "pending_urls": ["https://studio.example/posts/1/hello/", "https://studio.example/ru/posts/1/privet/"],
             "last_attempt_at": "2026-03-01T10:02:00.000Z",
             "url_count": 2,
             "retry_at": "2026-03-01T10:03:00.000Z"
@@ -1731,7 +1731,7 @@
           "url": "https://api.indexnow.org/indexnow",
           "headers": [["content-type", "application/json"]],
           "body": {
-            "text": "{\"host\":\"studio.example\",\"key\":\"a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4\",\"keyLocation\":\"https://studio.example/a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4.txt\",\"urlList\":[\"https://studio.example/1/hello/\",\"https://studio.example/ru/1/privet/\"]}"
+            "text": "{\"host\":\"studio.example\",\"key\":\"a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4\",\"keyLocation\":\"https://studio.example/a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4.txt\",\"urlList\":[\"https://studio.example/posts/1/hello/\",\"https://studio.example/ru/posts/1/privet/\"]}"
           }
         },
         {
@@ -1739,7 +1739,7 @@
           "url": "https://api.indexnow.org/indexnow",
           "headers": [["content-type", "application/json"]],
           "body": {
-            "text": "{\"host\":\"studio.example\",\"key\":\"a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4\",\"keyLocation\":\"https://studio.example/a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4.txt\",\"urlList\":[\"https://studio.example/1/hello/\",\"https://studio.example/ru/1/privet/\"]}"
+            "text": "{\"host\":\"studio.example\",\"key\":\"a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4\",\"keyLocation\":\"https://studio.example/a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4.txt\",\"urlList\":[\"https://studio.example/posts/1/hello/\",\"https://studio.example/ru/posts/1/privet/\"]}"
           }
         },
         {
@@ -1747,7 +1747,7 @@
           "url": "https://api.indexnow.org/indexnow",
           "headers": [["content-type", "application/json"]],
           "body": {
-            "text": "{\"host\":\"studio.example\",\"key\":\"a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4\",\"keyLocation\":\"https://studio.example/a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4.txt\",\"urlList\":[\"https://studio.example/1/hello/\",\"https://studio.example/ru/1/privet/\"]}"
+            "text": "{\"host\":\"studio.example\",\"key\":\"a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4\",\"keyLocation\":\"https://studio.example/a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4.txt\",\"urlList\":[\"https://studio.example/posts/1/hello/\",\"https://studio.example/ru/posts/1/privet/\"]}"
           }
         }
       ],
@@ -1827,7 +1827,7 @@
         "publication_events": [
           "1 integer:1 null:NULL text:'site.build.claimed' text:'info' null:NULL text:'claimed 1 site build job(s)' text:'{\"job_ids\":[1]}' text:'2026-03-01T10:00:00.000Z' null:NULL",
           "2 integer:2 null:NULL text:'site.build.published' text:'info' null:NULL text:'published 1 site build job(s)' text:'{\"job_ids\":[1]}' text:'2026-03-01T10:00:00.000Z' null:NULL",
-          "3 integer:3 null:NULL text:'site.indexnow.failed' text:'warn' null:NULL text:'IndexNow request rejected: 503' text:'{\"urls\":[\"https://studio.example/1/hello/\",\"https://studio.example/ru/1/privet/\"]}' text:'2026-03-01T10:00:00.000Z' null:NULL",
+          "3 integer:3 null:NULL text:'site.indexnow.failed' text:'warn' null:NULL text:'IndexNow request rejected: 503' text:'{\"urls\":[\"https://studio.example/posts/1/hello/\",\"https://studio.example/ru/posts/1/privet/\"]}' text:'2026-03-01T10:00:00.000Z' null:NULL",
           "4 integer:4 null:NULL text:'site.indexnow.failed' text:'warn' null:NULL text:'indexnow is unreachable' text:'{\"urls\":[]}' text:'2026-03-01T10:02:00.000Z' null:NULL"
         ],
         "site_jobs": [
@@ -1858,7 +1858,7 @@
       "results": [
         {
           "call": "siteUrls",
-          "result": ["https://studio.example/ru/2/tolko-ru/", "https://studio.example/1/hello/", "https://studio.example/ru/1/privet/"]
+          "result": ["https://studio.example/ru/posts/2/tolko-ru/", "https://studio.example/posts/1/hello/", "https://studio.example/ru/posts/1/privet/"]
         },
         {
           "call": "siteUrls",
