@@ -314,9 +314,9 @@ pub async fn publish_zernio_tiktok_video(
             platform_specific_data: Some(json!({
                 "tiktokSettings": {
                     "privacy_level": "PUBLIC_TO_EVERYONE",
-                    "allow_comment": false,
-                    "allow_duet": false,
-                    "allow_stitch": false,
+                    "allow_comment": true,
+                    "allow_duet": true,
+                    "allow_stitch": true,
                     "content_preview_confirmed": true,
                     "express_consent_given": true
                 }

@@ -431,7 +431,7 @@
   "err.tiktok-provider-outcome": "У ролика уже есть запись в Zernio. Проверьте её перед повторной публикацией.",
   "err.tiktok-consent-required": "Подтвердите публичную публикацию в TikTok.",
   "video.tiktok-publish-now": "«Опубликовать сейчас» означает согласие на публичную публикацию просмотренного ролика в TikTok.",
-  "video.tiktok-public-consent": "Подтверждаю просмотр ролика и согласен на его публичную публикацию в TikTok. Комментарии, дуэты и сшивание отключены.",
+  "video.tiktok-public-consent": "Подтверждаю просмотр ролика и согласен на его публичную публикацию в TikTok.",
   "err.instagram-not-configured": "Instagram не настроен: нужны access token и user ID.",
   "err.ffprobe-failed": "Не удалось проверить видео через ffprobe. Отправьте MP4 ещё раз.",
   "err.no-video-stream": "В MP4 не найден видеопоток.",

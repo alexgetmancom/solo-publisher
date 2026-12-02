@@ -36,6 +36,7 @@ tests rely on. A deliberate behaviour change edits its golden in the same commit
 
 ## Delivery
 
+- Zernio TikTok video requests enable comments, duets and stitches.
 - `refreshXToken` writes the renewed pair only if the `platform_tokens` row is still the one it read
   (`UPDATE … WHERE updated_at = ? AND sealed_refresh_token IS ?`; with no row read, `INSERT … ON CONFLICT DO NOTHING`).
   Zero rows → `XRefresh::Superseded`: neither the row nor the live config is touched, and the loop logs it at info. The

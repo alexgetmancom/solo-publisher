@@ -754,6 +754,9 @@ async fn tiktok_checks_public_privacy_and_holds_an_unconfirmed_create() {
     assert_eq!(body["platforms"][0]["accountId"], "acc-tt");
     let settings = &body["platforms"][0]["platformSpecificData"]["tiktokSettings"];
     assert_eq!(settings["privacy_level"], "PUBLIC_TO_EVERYONE");
+    assert_eq!(settings["allow_comment"], true);
+    assert_eq!(settings["allow_duet"], true);
+    assert_eq!(settings["allow_stitch"], true);
     assert_eq!(settings["content_preview_confirmed"], true);
     assert_eq!(settings["express_consent_given"], true);
 }
