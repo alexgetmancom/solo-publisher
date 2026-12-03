@@ -9,7 +9,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use db::BackendDb;
-use domain::application::ports::{ApplicationPorts, DomainEventInput, NewStudioMediaAsset, Severity};
+use domain::application::ports::{
+    ApplicationPorts, ChannelConnection, DomainEventInput, NewStudioMediaAsset, Severity,
+};
 use domain::delivery::VideoCompletionNotice;
 use domain::publishing::{Publishing, boundaries::VideoCompletion};
 use domain::repositories::{record_event, set_event_bell};
@@ -19,7 +21,7 @@ use serde_json::json;
 use support::{Harness, Scratch, on_bot_thread};
 
 #[test]
-fn provider_updates_the_same_video_notice_with_retry_then_reel_link() {
+fn reel_copy_requires_confirmation_and_the_notice_updates_in_place() {
     on_bot_thread(async {
         let db = BackendDb::open(":memory:").unwrap();
         let now = foundation::time::parse_iso_instant("2026-08-20T09:00:00.000Z").unwrap();
@@ -27,16 +29,37 @@ fn provider_updates_the_same_video_notice_with_retry_then_reel_link() {
             .await
             .unwrap();
         let deps = harness.bot.deps();
+        harness
+            .zernio
+            .script(&json!(["ZERNIO_API_KEY is set on the config"]), &deps.config);
         let db = db::unsafe_db(&deps.db);
         let clock = &*deps.clock;
-        let asset = ApplicationPorts::within(db, clock)
+        let ports = ApplicationPorts::within(db, clock);
+        ports
+            .channels()
+            .upsert(
+                &ChannelConnection {
+                    id: "instagram_ru".into(),
+                    platform: "instagram".into(),
+                    locale: "ru".into(),
+                    provider: "zernio".into(),
+                    provider_account_id: Some("fixture-instagram".into()),
+                    target_id: None,
+                    label: "Instagram".into(),
+                    enabled: 1,
+                    source: "fixture".into(),
+                },
+                "2026-08-20T09:00:00.000Z",
+            )
+            .unwrap();
+        let asset = ports
             .studio_media_assets()
             .insert_if_absent(&NewStudioMediaAsset {
                 actor_id: 1001,
                 kind: "video".into(),
                 mime_type: "video/mp4".into(),
                 filename: "clip.mp4".into(),
-                local_path: "clip.mp4".into(),
+                local_path: concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml").into(),
                 byte_size: 1,
                 sha256: "clip".into(),
                 source: "fixture".into(),
@@ -51,7 +74,7 @@ fn provider_updates_the_same_video_notice_with_retry_then_reel_link() {
         publishing
             .replace_video_targets(draft_id, &["instagram_reels"])
             .unwrap();
-        db.execute("update video_targets set delivery_provider = 'zernio', status = 'verification_required', provider_post_id = 'zernio-1', updated_at = '2026-08-20T08:30:00.000Z' where video_draft_id = ?", [draft_id]).unwrap();
+        db.execute("update video_targets set delivery_provider = 'zernio', status = 'verification_required', provider_account_id = 'fixture-instagram', provider_post_id = 'zernio-1', updated_at = '2026-08-20T08:30:00.000Z' where video_draft_id = ?", [draft_id]).unwrap();
         let notice = VideoCompletionNotice::new(clock);
         harness.telegram.take_calls();
         notice.record_if_final(db, draft_id).unwrap();
@@ -62,6 +85,42 @@ fn provider_updates_the_same_video_notice_with_retry_then_reel_link() {
         let message_id = bot::cards::video_completion_message(db, draft_id, 1001)
             .unwrap()
             .unwrap();
+        let buttons = &first[0]["payload"]["reply_markup"]["inline_keyboard"];
+        assert_eq!(
+            buttons[0][0]["callback_data"],
+            format!("p:video:retry:{draft_id}:instagram_reels:notice")
+        );
+        let ask = buttons[1][0]["callback_data"].as_str().unwrap();
+        let tap = |update_id: i64, data: &str, message: i64, text: &str| {
+            json!({
+                "update_id": update_id, "callback_query": {
+                    "id": format!("copy-{update_id}"), "chat_instance": "fixture", "data": data,
+                    "from": {"id": 1001, "is_bot": false, "first_name": "Admin"},
+                    "message": {"message_id": message, "date": 1787216400, "chat": {"id":1001,"type":"private"},
+                        "from": {"id":123456,"is_bot":true,"first_name":"Studio"}, "text": text}
+                }
+            })
+        };
+        let calls = harness.feed(&[tap(1, ask, message_id, "Pending")]).await.unwrap();
+        let prompt = &calls.iter().find(|call| call["method"] == "sendMessage").unwrap()["payload"];
+        let warning = prompt["text"].as_str().unwrap();
+        assert!(warning.contains("МОГУТ ВЫЙТИ ДВА РОЛИКА"));
+        assert!(publishing.get_video_draft(draft_id + 1).is_err());
+        let confirm = prompt["reply_markup"]["inline_keyboard"][0][0]["callback_data"]
+            .as_str()
+            .unwrap();
+        let calls = harness.feed(&[tap(2, confirm, message_id + 1, warning)]).await.unwrap();
+        assert!(calls.iter().any(|call| {
+            call["payload"]["text"]
+                .as_str()
+                .is_some_and(|text| text.contains("Копия поставлена в очередь"))
+        }));
+        let copies = publishing.list_video_targets(draft_id + 1).unwrap();
+        assert_eq!(copies.len(), 1);
+        assert_eq!(copies[0].target, "instagram_reels");
+        assert_eq!(copies[0].status, "scheduled");
+        harness.feed(&[tap(3, confirm, message_id + 1, warning)]).await.unwrap();
+        assert!(publishing.get_video_draft(draft_id + 2).is_err());
 
         db.execute("update video_targets set status = 'failed', last_error = 'Instagram rejected the video' where video_draft_id = ?", [draft_id]).unwrap();
         notice.record_if_final(db, draft_id).unwrap();

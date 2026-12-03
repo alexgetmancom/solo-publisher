@@ -3,7 +3,7 @@
 use domain::application::conversation_flow::PublicationKind;
 use domain::application::ports::{JsonObject, StudioVideoDraftRecord, StudioVideoTargetRecord};
 use domain::publishing::state::{
-    is_audience_mutation_retryable, is_video_target_editable, is_video_target_metadata_editable,
+    can_copy_unresolved_reel, is_audience_mutation_retryable, is_video_target_editable, is_video_target_metadata_editable,
     is_video_target_schedulable,
 };
 use domain::publishing::video_types::{VIDEO_TARGETS, VideoTarget};
@@ -134,19 +134,16 @@ fn video_preview(
                 video_callback("retry", &[&id, &target.as_str(), &"card"])?,
             );
         }
-        // A publication that lost its worker cannot be retried -- nobody knows
-        // whether it landed -- but a provider route can be asked, because the
-        // same fenced request returns the post it already has.
-        if row.status == "verification_required" && row.delivery_provider == "zernio" {
-            let (button, callback) = if target == VideoTarget::InstagramReels && row.provider_post_id.is_some() {
-                (Key::VpreviewCheckRetry, video_callback("retry", &[&id, &target.as_str(), &"card"])?)
-            } else {
-                (Key::VpreviewSettle, video_callback("settle", &[&id, &target.as_str()])?)
-            };
-            keyboard = control(keyboard, t(button, &label), callback);
+        let reel_copy = target == VideoTarget::InstagramReels
+            && can_copy_unresolved_reel(&row.status, &row.delivery_provider, row.provider_post_id.as_deref());
+        if !reel_copy && row.status == "verification_required" && row.delivery_provider == "zernio" {
+            keyboard = control(keyboard, t(Key::VpreviewSettle, &label), video_callback("settle", &[&id, &target.as_str()])?);
         }
         if controls > 0 {
             keyboard = keyboard.row();
+        }
+        if reel_copy {
+            keyboard = super::reel_retry_buttons(keyboard, id, "card")?;
         }
     }
     if view != "overview" {

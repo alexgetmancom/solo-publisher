@@ -1,9 +1,9 @@
-//! The video controls: the 23 actions
-//! of the video card and its conversation, beside the two every publication
-//! shares.
+//! The actions of the video card and its conversation, beside the two every
+//! publication shares.
 
 use domain::application::conversation_flow::{PublicationKind, back_flow};
 use domain::application::ports::JsonObject;
+use domain::application::publication_ref::{PublicationRefKind, parse_publication_ref};
 use domain::studio::services::videos::VideoView;
 use domain::studio::video_fsm::VIDEO_FLOW;
 use foundation::errors::StudioError;
@@ -153,6 +153,9 @@ pub(super) fn register(registry: &mut Registry) {
     define(r, "edit_field", handle_edit_field, Draft, &["field"], true, false);
     define(r, "edit_media", handle_edit_media, Draft, &[], true, false);
     define(r, "settle", handle_settle, Draft, &["target"], true, false);
+    define(r, "reel_copy_ask", handle_reel_copy_ask, Draft, &[], false, false);
+    define(r, "reel_copy_send", handle_reel_copy_send, Draft, &[], false, false);
+    define(r, "reel_copy_cancel", handle_reel_copy_cancel, Draft, &[], false, false);
 }
 
 fn studio_error(code: &str) -> crate::Error {
@@ -609,6 +612,55 @@ fn handle_settle<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
             &[],
         )));
         Ok(effects)
+    })
+}
+
+fn reel_copy_result(result: &Value) -> crate::Result<(String, Payload)> {
+    let copy = parse_publication_ref(result.get("copy").and_then(Value::as_str))
+        .filter(|reference| reference.kind == PublicationRefKind::Video)
+        .ok_or_else(|| crate::error("The Reel copy has no video reference"))?;
+    let text = if result.get("alreadyQueued").and_then(Value::as_bool) == Some(true) {
+        Key::VideoReelCopyExisting
+    } else {
+        Key::VideoReelCopyQueued
+    };
+    let keyboard = InlineKeyboard::new().text(
+        t(Key::VideoReelCopyOpen, &[]),
+        publication_callback(PublicationKind::Video, "view", &[&copy.id, &"overview"], None)?,
+    );
+    Ok((t(text, &[]), Payload::new().reply_markup(keyboard)))
+}
+
+fn handle_reel_copy_ask<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
+    Box::pin(async move {
+        let id = context.draft_id();
+        let result = context.ctx.services().videos.copy_unresolved_reel(context.actor_id, id, false)?;
+        if result.get("copy").is_some() {
+            let (text, options) = reel_copy_result(&result)?;
+            return Ok(vec![Effect::message(text, options)]);
+        }
+        let fallback = t(Key::CommonUntitled, &[]);
+        let title = result.get("label").and_then(Value::as_str).filter(|label| !label.is_empty()).unwrap_or(&fallback);
+        let kind = PublicationKind::Video;
+        let keyboard = InlineKeyboard::new()
+            .text(t(Key::VideoReelCopyConfirm, &[]), publication_callback(kind, "reel_copy_send", &[&id], None)?)
+            .row()
+            .text(t(Key::CommonCancel, &[]), publication_callback(kind, "reel_copy_cancel", &[&id], None)?);
+        Ok(vec![Effect::message(t(Key::VideoReelCopyWarning, &[("title", &title)]), Payload::new().reply_markup(keyboard))])
+    })
+}
+
+fn handle_reel_copy_send<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
+    Box::pin(async move {
+        let result = context.ctx.services().videos.copy_unresolved_reel(context.actor_id, context.draft_id(), true)?;
+        let (text, options) = reel_copy_result(&result)?;
+        Ok(vec![Effect::screen(text, options)])
+    })
+}
+
+fn handle_reel_copy_cancel<'a>(_: &'a ActionContext<'a>) -> Fut<'a, Effects> {
+    Box::pin(async move {
+        Ok(vec![Effect::screen(t(Key::ActionCancelled, &[]), Payload::new().reply_markup(json!({"inline_keyboard": []})))])
     })
 }
 

@@ -7,7 +7,7 @@ use db::rusqlite::{OptionalExtension, params};
 use domain::application::conversation_flow::PublicationKind;
 use domain::application::publication_ref::{PublicationRefKind, parse_publication_ref, publication_ref};
 use domain::publishing::state::{
-    is_audience_mutation_retryable, is_partial_delivery, is_post_target_retryable, is_video_target_final,
+    can_copy_unresolved_reel, is_audience_mutation_retryable, is_partial_delivery, is_post_target_retryable, is_video_target_final,
 };
 use domain::publishing::video_types::VideoTarget;
 use domain::studio::services::settings::TimeConfig;
@@ -24,6 +24,7 @@ use crate::context::Ctx;
 use crate::effects::error_js_string;
 use crate::publication::unlanded::{Origin, UnlandedTarget, append_unlanded_controls};
 use crate::publication::{CardRequest, render_card};
+use crate::screens::video::reel_retry_buttons;
 
 /// A journalled event as the notices read it.
 pub(super) struct StudioEvent<'a> {
@@ -610,24 +611,22 @@ fn completion_keyboard(
         .collect();
     let (mut keyboard, decisions) =
         append_unlanded_controls(InlineKeyboard::new(), kind, draft_id, Origin::Notice, &unlanded)?;
-    // The one safe tap for a publication nobody has confirmed: ask the provider.
     let mut askable = false;
     for result in failed_targets {
         if kind == PublicationKind::Video
             && result.status == "verification_required"
             && result.provider.as_deref() == Some("zernio")
         {
-            let (button, callback) = if result.target == VideoTarget::InstagramReels.as_str() && result.provider_post_id.is_some() {
-                (Key::VpreviewCheckRetry, publication_callback(kind, "retry", &[&draft_id, &result.target, &"notice"], None)?)
+            keyboard = if result.target == VideoTarget::InstagramReels.as_str()
+                && can_copy_unresolved_reel(&result.status, result.provider.as_deref().unwrap_or_default(), result.provider_post_id.as_deref())
+            {
+                reel_retry_buttons(keyboard, draft_id, "notice")?
             } else {
-                (Key::VpreviewSettle, publication_callback(kind, "settle", &[&draft_id, &result.target], None)?)
+                keyboard.text(
+                    t(Key::VpreviewSettle, &[("target", &friendly_target(&result.target))]),
+                    publication_callback(kind, "settle", &[&draft_id, &result.target], None)?,
+                ).row()
             };
-            keyboard = keyboard
-                .text(
-                    t(button, &[("target", &friendly_target(&result.target))]),
-                    callback,
-                )
-                .row();
             askable = true;
         }
     }
@@ -646,19 +645,23 @@ struct VideoTargetOutcome {
     target: String,
     status: String,
     last_error: Option<String>,
+    provider: String,
+    provider_post_id: Option<String>,
 }
 
 fn video_target_outcome(ctx: &Ctx, video_target_id: i64) -> crate::Result<Option<VideoTargetOutcome>> {
     Ok(ctx
         .db()
         .query_row(
-            r#"select "target", "status", "last_error" from "video_targets" where "video_targets"."id" = ?"#,
+            r#"select "target", "status", "last_error", "delivery_provider", "provider_post_id" from "video_targets" where "video_targets"."id" = ?"#,
             params![video_target_id],
             |row| {
                 Ok(VideoTargetOutcome {
                     target: row.get(0)?,
                     status: row.get(1)?,
                     last_error: row.get(2)?,
+                    provider: row.get(3)?,
+                    provider_post_id: row.get(4)?,
                 })
             },
         )
@@ -748,9 +751,7 @@ pub(super) async fn notify_final_video_failure(ctx: &Ctx, video_draft_id: i64, v
     .await
 }
 
-/// `notifyUnresolvedVideoTarget`: a publication the provider will not
-/// resolve, handed to the one person who can open the account and look. Not
-/// the failure notice: a retry is exactly what this target must not get.
+/// A separate notice when the provider cannot establish which outcome occurred.
 pub(super) async fn notify_unresolved_video_target(
     ctx: &Ctx,
     video_draft_id: i64,
@@ -766,13 +767,18 @@ pub(super) async fn notify_unresolved_video_target(
     };
     let draft = ctx.studio().publishing.get_video_draft(video_draft_id)?;
     let label = friendly_target(&target.target);
-    let keyboard = InlineKeyboard::new()
-        .text(
+    let keyboard = InlineKeyboard::new();
+    let keyboard = if target.target == VideoTarget::InstagramReels.as_str()
+        && can_copy_unresolved_reel(&target.status, &target.provider, target.provider_post_id.as_deref())
+    {
+        reel_retry_buttons(keyboard, draft.id, "notice")?
+    } else {
+        keyboard.text(
             t(Key::VpreviewSettle, &[("target", &label)]),
             publication_callback(PublicationKind::Video, "settle", &[&draft.id, &target.target], None)?,
-        )
-        .row()
-        .text(
+        ).row()
+    };
+    let keyboard = keyboard.text(
             t(Key::NotifOpen, &[]),
             publication_callback(PublicationKind::Video, "view", &[&draft.id, &"overview"], None)?,
         );

@@ -386,6 +386,18 @@ impl<'a, A: MediaProbe + VideoProvider + YoutubeUploads> VideoService<'a, A> {
             .await
     }
 
+    pub fn copy_unresolved_reel(&self, actor_id: i64, publication_id: i64, apply: bool) -> Result<Value> {
+        self.owned(actor_id, publication_id)?;
+        let settings = studio_config(self.studio.ports()).video()?;
+        self.studio.publishing.resend_unresolved_reel(
+            self.studio.config,
+            publication_id,
+            settings.prepare_lead_minutes,
+            settings.retention_hours,
+            apply,
+        )
+    }
+
     /// A provider route is asked before it is re-sent, so this answers with
     /// what the publication turned out to be rather than with a requeue that
     /// never happened.

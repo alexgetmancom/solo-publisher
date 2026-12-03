@@ -926,8 +926,14 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "p:video:settle:1:instagram_reels",
-                    "text": "🔁 Спросить провайдера про Instagram Reels"
+                    "callback_data": "p:video:retry:1:instagram_reels:notice",
+                    "text": "🔁 Повторить отправку"
+                  }
+                ],
+                [
+                  {
+                    "callback_data": "p:video:reel_copy_ask:1",
+                    "text": "⚠️ Повторить отправку (ДУБЛИКАТ)"
                   }
                 ],
                 [
@@ -975,7 +981,13 @@
                 [
                   {
                     "callback_data": "p:video:retry:1:instagram_reels:card",
-                    "text": "🔁 Проверить и повторить Instagram Reels"
+                    "text": "🔁 Повторить отправку"
+                  }
+                ],
+                [
+                  {
+                    "callback_data": "p:video:reel_copy_ask:1",
+                    "text": "⚠️ Повторить отправку (ДУБЛИКАТ)"
                   }
                 ],
                 [

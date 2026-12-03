@@ -17,8 +17,8 @@ use super::Publishing;
 use super::boundaries::{MediaProbe, VideoProvider};
 use super::schedule::{assert_future_schedule, immediate_schedule_time};
 use super::state::{
-    is_audience_mutation_retryable, is_video_target_editable, is_video_target_metadata_editable,
-    is_video_target_schedulable,
+    can_copy_unresolved_reel, is_audience_mutation_retryable, is_video_target_editable,
+    is_video_target_metadata_editable, is_video_target_schedulable,
 };
 use super::video_assets::video_source_path;
 use super::video_audio::background_music_likely_missing;
@@ -493,11 +493,9 @@ impl Publishing<'_> {
             }
             let original = video_target(self.sqlite, draft_id, target.as_str())?
                 .filter(|row| {
-                    row.status == "verification_required"
-                        && row.delivery_provider == "zernio"
-                        && row.provider_post_id.is_some()
+                    can_copy_unresolved_reel(&row.status, &row.delivery_provider, row.provider_post_id.as_deref())
                 })
-                .ok_or_else(|| Error::message("An unresolved Zernio Reel is required"))?;
+                .ok_or_else(|| locked("err.video-reel-copy-unavailable"))?;
             let draft = self.get_video_draft(draft_id)?;
             let asset_id = draft
                 .studio_media_asset_id
@@ -528,7 +526,7 @@ impl Publishing<'_> {
             };
             metadata.insert("caption".into(), json!(caption));
             assert_video_metadata(target, &metadata)?;
-            let mut answer = json!({"ref":reference, "target":target.as_str(), "caption":caption, "applied":apply});
+            let mut answer = json!({"ref":reference, "target":target.as_str(), "label":draft.label, "caption":caption, "applied":apply});
             if apply {
                 let locale = if draft.locale == "en" { Locale::En } else { Locale::Ru };
                 let copy_id = self.create_video_draft(draft.actor_id, asset_id, retention_hours, locale)?;

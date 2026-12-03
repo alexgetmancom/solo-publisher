@@ -192,3 +192,7 @@ pub(crate) fn is_deferred_locale(plan: &PlanRecord, completed: Locale, remaining
         _ => false,
     }
 }
+/// A separate Reel can be requested while a known Zernio delivery is unresolved.
+pub fn can_copy_unresolved_reel(status: &str, provider: &str, provider_post_id: Option<&str>) -> bool {
+    status == "verification_required" && provider == "zernio" && provider_post_id.is_some_and(|id| !id.is_empty())
+}

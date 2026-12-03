@@ -940,7 +940,13 @@
                 [
                   {
                     "callback_data": "p:video:retry:1:instagram_reels:card",
-                    "text": "🔁 Проверить и повторить Instagram Reels"
+                    "text": "🔁 Повторить отправку"
+                  }
+                ],
+                [
+                  {
+                    "callback_data": "p:video:reel_copy_ask:1",
+                    "text": "⚠️ Повторить отправку (ДУБЛИКАТ)"
                   }
                 ],
                 [
