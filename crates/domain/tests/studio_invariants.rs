@@ -371,6 +371,10 @@ fn every_video_capability_that_takes_a_draft_refuses_a_stranger() {
         ("validate", drop_ok(ready(videos.validate(s, draft)))),
         ("technical_check", drop_ok(ready(videos.technical_check(s, draft)))),
         ("publish", drop_ok(ready(videos.publish(s, draft, false)))),
+        (
+            "copy_unresolved_reel",
+            drop_ok(videos.copy_unresolved_reel(s, draft, true)),
+        ),
         ("settle_target", drop_ok(ready(videos.settle_target(s, draft, shorts)))),
         ("retry_target", drop_ok(ready(videos.retry_target(s, draft, shorts)))),
         ("cancel", drop_ok(ready(videos.cancel(s, draft)))),
@@ -396,6 +400,10 @@ fn every_video_capability_that_takes_a_draft_refuses_a_stranger() {
     for (name, answer) in &calls {
         assert_eq!((name, answer.as_str()), (name, "err.video-not-yours"));
     }
+    assert_eq!(
+        videos.copy_unresolved_reel(s, draft, false).unwrap_err().to_string(),
+        "err.video-not-yours"
+    );
     let mut swept: Vec<&str> = calls.iter().map(|(name, _)| *name).collect();
     let mut declared = publication_scoped(
         "src/studio/services/videos.rs",
