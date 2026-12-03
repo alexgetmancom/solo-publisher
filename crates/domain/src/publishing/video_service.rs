@@ -469,6 +469,101 @@ impl Publishing<'_> {
             .collect())
     }
 
+    /// Create one explicitly requested Instagram copy of an unresolved Reel.
+    pub fn resend_unresolved_reel(
+        &self,
+        config: &Config,
+        draft_id: i64,
+        prepare_lead_minutes: i64,
+        retention_hours: i64,
+        apply: bool,
+    ) -> Result<Value> {
+        let target = VideoTarget::InstagramReels;
+        let reference = publication_ref(PublicationRefKind::Video, draft_id);
+        let plan = || {
+            let existing: Option<i64> = self.sqlite.query_row(
+                r#"select json_extract("details_json", '$.copyDraftId') from "publication_events" where "publication_key" = ? and "target" = ? and "event_type" = 'video.reel.copy_queued' limit 1"#,
+                params![reference, target.as_str()],
+                |row| row.get(0),
+            ).optional()?;
+            if let Some(copy_id) = existing {
+                return Ok(
+                    json!({"ref":reference, "copy":publication_ref(PublicationRefKind::Video, copy_id), "alreadyQueued":true, "applied":false}),
+                );
+            }
+            let original = video_target(self.sqlite, draft_id, target.as_str())?
+                .filter(|row| {
+                    row.status == "verification_required"
+                        && row.delivery_provider == "zernio"
+                        && row.provider_post_id.is_some()
+                })
+                .ok_or_else(|| Error::message("An unresolved Zernio Reel is required"))?;
+            let draft = self.get_video_draft(draft_id)?;
+            let asset_id = draft
+                .studio_media_asset_id
+                .ok_or_else(|| locked("err.source-missing"))?;
+            if video_source_path(self.sqlite, Some(asset_id))?.is_none() {
+                return Err(locked("err.source-missing"));
+            }
+            let route = self.video_delivery_route(target, &draft.locale)?;
+            if route.provider != "zernio"
+                || route.account_id.is_none()
+                || route.account_id != original.provider_account_id
+                || config.zernio_api_key.as_deref().is_none_or(str::is_empty)
+            {
+                return Err(Error::message(
+                    "The original Instagram account is no longer the active Zernio route",
+                ));
+            }
+            let mut metadata = original.metadata;
+            let caption = metadata.get("caption").and_then(Value::as_str).unwrap_or_default();
+            let (opening, rest) = caption.split_once('\n').unwrap_or((caption, ""));
+            let opening = opening
+                .strip_suffix('.')
+                .map_or_else(|| format!("{opening}."), str::to_owned);
+            let caption = if rest.is_empty() {
+                opening
+            } else {
+                format!("{opening}\n{rest}")
+            };
+            metadata.insert("caption".into(), json!(caption));
+            assert_video_metadata(target, &metadata)?;
+            let mut answer = json!({"ref":reference, "target":target.as_str(), "caption":caption, "applied":apply});
+            if apply {
+                let locale = if draft.locale == "en" { Locale::En } else { Locale::Ru };
+                let copy_id = self.create_video_draft(draft.actor_id, asset_id, retention_hours, locale)?;
+                self.update_video_label(copy_id, &draft.label)?;
+                self.replace_video_targets(copy_id, &[target.as_str()])?;
+                self.save_video_metadata(copy_id, target, &metadata)?;
+                let scheduled_at = immediate_schedule_time(self.clock.now());
+                self.schedule_video(copy_id, &[(target, scheduled_at)], prepare_lead_minutes, None, false)?;
+                record_event(
+                    self.sqlite,
+                    self.clock,
+                    &DomainEventInput {
+                        publication_ref: Some(reference.clone()),
+                        event_type: "video.reel.copy_queued".into(),
+                        severity: Severity::Info,
+                        target: Some(target.as_str().into()),
+                        message: format!("Explicitly queued one Instagram copy as video:{copy_id}"),
+                        details: Some(object(
+                            json!({"copyDraftId":copy_id,"originalProviderPostId":original.provider_post_id}),
+                        )),
+                        cooldown_seconds: None,
+                    },
+                )?;
+                answer["copy"] = json!(publication_ref(PublicationRefKind::Video, copy_id));
+                answer["scheduledAt"] = json!(foundation::time::to_iso_string(scheduled_at));
+            }
+            Ok(answer)
+        };
+        if apply {
+            immediate_transaction(self.sqlite, plan)
+        } else {
+            plan()
+        }
+    }
+
     /// Deliver an existing Reel to TikTok while its original video is still retained.
     pub fn resend_video_to_tiktok(
         &self,

@@ -580,20 +580,28 @@ pub fn resend<'a>(context: &'a OperationContext<'a>, input: &'a Input) -> Fut<'a
             let draft_id = video
                 .parse::<i64>()
                 .map_err(|_| OpError::failed("Invalid video reference"))?;
-            if input.str("target") != "tiktok" {
-                return Err(OpError::failed("A video can be resent to TikTok"));
+            let target = input.str("target");
+            if !matches!(target, "tiktok" | "instagram_reels") {
+                return Err(OpError::failed("A video can be resent to TikTok or Instagram Reels"));
             }
             let config = context.config()?;
-            let lead = context
-                .services(&config)?
-                .settings
-                .studio_profile()?
-                .video
-                .prepare_lead_minutes;
+            let video = context.services(&config)?.settings.studio_profile()?.video;
             return with_handle(context, async |handle| {
-                Ok(handle
-                    .publishing
-                    .resend_video_to_tiktok(&config, draft_id, lead, input.bool("apply"))?)
+                if target == "instagram_reels" {
+                    return Ok(handle.publishing.resend_unresolved_reel(
+                        &config,
+                        draft_id,
+                        video.prepare_lead_minutes,
+                        video.retention_hours,
+                        input.bool("apply"),
+                    )?);
+                }
+                Ok(handle.publishing.resend_video_to_tiktok(
+                    &config,
+                    draft_id,
+                    video.prepare_lead_minutes,
+                    input.bool("apply"),
+                )?)
             })
             .await;
         }

@@ -1428,3 +1428,49 @@ fn resending_a_reel_queues_only_one_tiktok_delivery() {
     assert_eq!(targets[1].status, "scheduled");
     assert_eq!(targets[1].metadata["caption"], "Episode #game");
 }
+
+#[test]
+fn an_explicit_reel_copy_preserves_the_original_and_queues_once() {
+    let world = World::new();
+    let source = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
+    world.sql(&format!(
+        "INSERT INTO channel_connections (id, platform, locale, provider, provider_account_id, label, created_at, updated_at) VALUES ('instagram:ru', 'instagram', 'ru', 'zernio', 'acc-ig', 'IG', '{T0}', '{T0}');
+         INSERT INTO studio_media_assets (id, actor_id, kind, mime_type, filename, local_path, byte_size, sha256, source, created_at) VALUES (1, 42, 'video', 'video/mp4', 'v.mp4', '{source}', 1, 'sha256digest', 'upload', '{T0}');"
+    ));
+    let publishing = world.publishing();
+    let id = publishing.create_video_draft(42, 1, 24, content::Locale::Ru).unwrap();
+    publishing
+        .replace_video_targets(id, &["instagram_reels", "youtube_shorts"])
+        .unwrap();
+    publishing
+        .save_video_metadata(
+            id,
+            VideoTarget::InstagramReels,
+            json!({"caption":"Episode\n\n#game"}).as_object().unwrap(),
+        )
+        .unwrap();
+    world.sql("UPDATE video_targets SET status = 'verification_required', delivery_provider = 'zernio', provider_account_id = 'acc-ig', provider_post_id = 'original' WHERE target = 'instagram_reels';");
+    let mut config = foundation::config::load_config([("PUBLIC_BASE_URL", "https://studio.example/")]).unwrap();
+    config.zernio_api_key = Some("test-zernio".into());
+
+    let preview = publishing.resend_unresolved_reel(&config, id, 15, 24, false).unwrap();
+    assert_eq!(preview["caption"], "Episode.\n\n#game");
+    assert!(preview.get("copy").is_none());
+    let copy = publishing.resend_unresolved_reel(&config, id, 15, 24, true).unwrap();
+    let repeat = publishing.resend_unresolved_reel(&config, id, 15, 24, true).unwrap();
+    assert_eq!(copy["copy"], "video:2");
+    assert_eq!(repeat["copy"], copy["copy"]);
+    assert_eq!(repeat["alreadyQueued"], true);
+    let targets = publishing.list_video_targets(2).unwrap();
+    assert_eq!(targets.len(), 1);
+    assert_eq!(targets[0].target, "instagram_reels");
+    assert_eq!(targets[0].status, "scheduled");
+    assert!(targets[0].provider_post_id.is_none());
+    assert_eq!(publishing.get_video_draft(2).unwrap().studio_media_asset_id, Some(1));
+    assert_eq!(
+        publishing.list_video_targets(id).unwrap()[0]
+            .provider_post_id
+            .as_deref(),
+        Some("original")
+    );
+}

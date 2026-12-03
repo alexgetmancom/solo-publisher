@@ -513,7 +513,7 @@ fn definitions() -> Vec<OperationDef> {
                 ("apply", apply_option()),
             ]),
             commands::resend)
-            .note("For a new destination, use `resend`. For a retained video use `--ref video:623 --target tiktok`: the operation copies the published Reel caption. A target that already exists is refused. `apply` queues the delivery and confirms public publishing for TikTok.")
+            .note("For a retained video, `--target tiktok` adds TikTok to a published Reel and confirms public publishing on `apply`. `--target instagram_reels` with `--apply` explicitly accepts the risk of a duplicate and queues one separate copy of an unresolved Zernio Reel. The preview shows the caption variation.")
             .start_here("The post should have gone to one more platform.")
             .mutates()
             .agent(),
