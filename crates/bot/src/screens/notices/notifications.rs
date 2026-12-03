@@ -6,7 +6,9 @@ use content::Locale;
 use db::rusqlite::{OptionalExtension, params};
 use domain::application::conversation_flow::PublicationKind;
 use domain::application::publication_ref::{PublicationRefKind, parse_publication_ref, publication_ref};
-use domain::publishing::state::{is_audience_mutation_retryable, is_partial_delivery, is_post_target_retryable};
+use domain::publishing::state::{
+    is_audience_mutation_retryable, is_partial_delivery, is_post_target_retryable, is_video_target_final,
+};
 use domain::publishing::video_types::VideoTarget;
 use domain::studio::services::settings::TimeConfig;
 use domain::targets::{is_site_target, target_definition, target_locale};
@@ -399,6 +401,9 @@ pub(super) async fn send_studio_completion(ctx: &Ctx, event: &StudioEvent<'_>) -
     let kind = publication.map(|publication| publication.kind);
     let provider_video = kind == Some(PublicationRefKind::Video)
         && results.iter().any(|result| result.provider.as_deref() == Some("zernio"));
+    if provider_video && results.iter().any(|result| !is_video_target_final(&result.status)) {
+        return Ok(());
+    }
     let (total, published, failed, awaiting) = if provider_video {
         let current = |status| results.iter().filter(|result| result.status == status).count() as f64;
         (results.len() as f64, current("published"), current("failed"), current("verification_required"))
@@ -499,7 +504,11 @@ pub(super) async fn send_studio_completion(ctx: &Ctx, event: &StudioEvent<'_>) -
                     let url = result
                         .url
                         .as_deref()
-                        .filter(|url| provider_video && result.status == "published" && url.starts_with("https://"))
+                        .filter(|url| {
+                            result.provider.as_deref() == Some("zernio")
+                                && result.status == "published"
+                                && url.starts_with("https://")
+                        })
                         .map_or_else(String::new, |url| format!("\n{url}"));
                     format!("{icon} {} — {status}{error}{url}", friendly_target(&result.target))
                 })
