@@ -323,6 +323,7 @@
   "vpreview.time": "🕒 Время {target}",
   "vpreview.remove": "❌ Убрать {target}",
   "vpreview.retry": "🔁 Повторить {target}",
+  "vpreview.check-retry": "🔁 Проверить и повторить {target}",
   "vpreview.settle": "🔁 Спросить провайдера про {target}",
   "video.settled": "Провайдер подтвердил публикацию",
   "video.settled-unconfirmed": "Провайдер принял её, ссылка на площадку ещё не появилась",

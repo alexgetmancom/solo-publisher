@@ -12,7 +12,7 @@ use domain::studio::services::settings::TimeConfig;
 use domain::targets::{is_site_target, target_definition, target_locale};
 use foundation::i18n::{Key, t};
 use foundation::logger::{LogLevel, log};
-use foundation::time::{Zone, format_zoned_date_time, parse_iso_instant};
+use foundation::time::{Zone, format_zoned_date_time, parse_iso_instant, to_iso_string};
 use serde_json::{Map, Value, json};
 
 use crate::api::payload::{InlineKeyboard, Payload};
@@ -169,6 +169,8 @@ struct CompletionTarget {
     error: Option<String>,
     partial: bool,
     provider: Option<String>,
+    provider_post_id: Option<String>,
+    url: Option<String>,
 }
 
 fn completion_targets(ctx: &Ctx, key: Option<&str>) -> crate::Result<Vec<CompletionTarget>> {
@@ -181,7 +183,7 @@ fn completion_targets(ctx: &Ctx, key: Option<&str>) -> crate::Result<Vec<Complet
         PublicationRefKind::Video => {
             // No order, as Drizzle reads it: the draft/target index decides.
             let mut statement = sqlite.prepare(
-                r#"select "target", "status", "last_error", "delivery_provider" from "video_targets" where "video_targets"."video_draft_id" = ?"#,
+                r#"select "target", "status", "last_error", "delivery_provider", "external_url", "provider_post_id" from "video_targets" where "video_targets"."video_draft_id" = ?"#,
             )?;
             let rows = statement.query_map([publication.id], |row| {
                 Ok(CompletionTarget {
@@ -190,6 +192,8 @@ fn completion_targets(ctx: &Ctx, key: Option<&str>) -> crate::Result<Vec<Complet
                     error: row.get(2)?,
                     partial: false,
                     provider: row.get(3)?,
+                    url: row.get(4)?,
+                    provider_post_id: row.get(5)?,
                 })
             })?;
             return Ok(rows.collect::<db::rusqlite::Result<_>>()?);
@@ -224,6 +228,8 @@ fn completion_targets(ctx: &Ctx, key: Option<&str>) -> crate::Result<Vec<Complet
             status,
             error,
             provider: None,
+            provider_post_id: None,
+            url: None,
         });
     }
     let site: Vec<(String, String, Option<String>)> = sqlite
@@ -240,6 +246,8 @@ fn completion_targets(ctx: &Ctx, key: Option<&str>) -> crate::Result<Vec<Complet
                 error,
                 partial: false,
                 provider: None,
+                provider_post_id: None,
+                url: None,
             });
         }
     }
@@ -375,7 +383,7 @@ pub(super) async fn send_studio_completion(ctx: &Ctx, event: &StudioEvent<'_>) -
     }
     let details = event.details;
     let count = |key: &str| number(details.get(key)).unwrap_or(0.0);
-    let (total, published, failed, awaiting) = (count("total"), count("published"), count("failed"), count("awaiting"));
+    let totals = (count("total"), count("published"), count("failed"), count("awaiting"));
     let partial_locale = if event.event_type == "delivery.post.locale.completed" {
         locale_detail(details.get("locale"))
     } else {
@@ -389,6 +397,14 @@ pub(super) async fn send_studio_completion(ctx: &Ctx, event: &StudioEvent<'_>) -
     let failed_targets: Vec<&CompletionTarget> = results.iter().filter(|result| is_unlanded(&result.status)).collect();
     let publication = parse_publication_ref(event.publication_key);
     let kind = publication.map(|publication| publication.kind);
+    let provider_video = kind == Some(PublicationRefKind::Video)
+        && results.iter().any(|result| result.provider.as_deref() == Some("zernio"));
+    let (total, published, failed, awaiting) = if provider_video {
+        let current = |status| results.iter().filter(|result| result.status == status).count() as f64;
+        (results.len() as f64, current("published"), current("failed"), current("verification_required"))
+    } else {
+        totals
+    };
     let retryable_targets: Vec<&CompletionTarget> = failed_targets
         .iter()
         .copied()
@@ -480,7 +496,12 @@ pub(super) async fn send_studio_completion(ctx: &Ctx, event: &StudioEvent<'_>) -
                         }
                         _ => String::new(),
                     };
-                    format!("{icon} {} — {status}{error}", friendly_target(&result.target))
+                    let url = result
+                        .url
+                        .as_deref()
+                        .filter(|url| provider_video && result.status == "published" && url.starts_with("https://"))
+                        .map_or_else(String::new, |url| format!("\n{url}"));
+                    format!("{icon} {} — {status}{error}{url}", friendly_target(&result.target))
                 })
                 .collect();
             let remaining = if partial_locale.is_some() {
@@ -509,7 +530,11 @@ pub(super) async fn send_studio_completion(ctx: &Ctx, event: &StudioEvent<'_>) -
                 Some(keyboard) => Payload::new().reply_markup(keyboard),
                 None => Payload::new(),
             };
-            ctx.bot.api().send_message(actor_id, &text, options).await?;
+            if let Some(draft_id) = draft_id.filter(|_| provider_video) {
+                write_video_completion_notice(ctx, draft_id, actor_id, &text, options).await?;
+            } else {
+                ctx.bot.api().send_message(actor_id, &text, options).await?;
+            }
             Ok(())
         }
         .await;
@@ -517,6 +542,27 @@ pub(super) async fn send_studio_completion(ctx: &Ctx, event: &StudioEvent<'_>) -
             log_undelivered(actor_id, &*error);
         }
     }
+    Ok(())
+}
+
+async fn write_video_completion_notice(ctx: &Ctx, draft_id: i64, chat_id: i64, text: &str, options: Payload) -> crate::Result<()> {
+    let api = ctx.bot.api();
+    if let Some(message_id) = cards::video_completion_message(ctx.db(), draft_id, chat_id)? {
+        let options = if options.contains("reply_markup") {
+            options.clone()
+        } else {
+            Payload::new().reply_markup(json!({"inline_keyboard": []}))
+        };
+        let result = api.edit_message_text(chat_id, message_id, text, options).await;
+        match result {
+            Ok(_) => return Ok(()),
+            Err(error) if crate::api::is_unchanged_message_edit(&error) => return Ok(()),
+            Err(error) if error.error_code() == Some(400) && error.to_string().contains("message to edit not found") => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+    let message = api.send_message(chat_id, text, options).await?;
+    cards::set_video_completion_message(ctx.db(), &to_iso_string(ctx.now()), draft_id, chat_id, message.message_id)?;
     Ok(())
 }
 
@@ -562,10 +608,15 @@ fn completion_keyboard(
             && result.status == "verification_required"
             && result.provider.as_deref() == Some("zernio")
         {
+            let (button, callback) = if result.target == VideoTarget::InstagramReels.as_str() && result.provider_post_id.is_some() {
+                (Key::VpreviewCheckRetry, publication_callback(kind, "retry", &[&draft_id, &result.target, &"notice"], None)?)
+            } else {
+                (Key::VpreviewSettle, publication_callback(kind, "settle", &[&draft_id, &result.target], None)?)
+            };
             keyboard = keyboard
                 .text(
-                    t(Key::VpreviewSettle, &[("target", &friendly_target(&result.target))]),
-                    publication_callback(PublicationKind::Video, "settle", &[&draft_id, &result.target], None)?,
+                    t(button, &[("target", &friendly_target(&result.target))]),
+                    callback,
                 )
                 .row();
             askable = true;

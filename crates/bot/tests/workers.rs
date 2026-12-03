@@ -9,12 +9,83 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use db::BackendDb;
-use domain::application::ports::{DomainEventInput, Severity};
+use domain::application::ports::{ApplicationPorts, DomainEventInput, NewStudioMediaAsset, Severity};
+use domain::delivery::VideoCompletionNotice;
+use domain::publishing::{Publishing, boundaries::VideoCompletion};
 use domain::repositories::{record_event, set_event_bell};
 use runtime::worker_signal::{WorkerQueue, set_worker_wake};
 use runtime::worker_state::{HeartbeatLoops, TELEGRAM_WORKER_NAMES};
 use serde_json::json;
 use support::{Harness, Scratch, on_bot_thread};
+
+#[test]
+fn provider_updates_the_same_video_notice_with_retry_then_reel_link() {
+    on_bot_thread(async {
+        let db = BackendDb::open(":memory:").unwrap();
+        let now = foundation::time::parse_iso_instant("2026-08-20T09:00:00.000Z").unwrap();
+        let harness = Harness::new(Scratch::new("video-notice"), db, &json!({}), now)
+            .await
+            .unwrap();
+        let deps = harness.bot.deps();
+        let db = db::unsafe_db(&deps.db);
+        let clock = &*deps.clock;
+        let asset = ApplicationPorts::within(db, clock)
+            .studio_media_assets()
+            .insert_if_absent(&NewStudioMediaAsset {
+                actor_id: 1001,
+                kind: "video".into(),
+                mime_type: "video/mp4".into(),
+                filename: "clip.mp4".into(),
+                local_path: "clip.mp4".into(),
+                byte_size: 1,
+                sha256: "clip".into(),
+                source: "fixture".into(),
+                created_at: "2026-08-20T09:00:00.000Z".into(),
+            })
+            .unwrap()
+            .unwrap();
+        let publishing = Publishing::new(db, clock, deps.host.publishing());
+        let draft_id = publishing
+            .create_video_draft(1001, asset.id, 24, content::Locale::Ru)
+            .unwrap();
+        publishing
+            .replace_video_targets(draft_id, &["instagram_reels"])
+            .unwrap();
+        db.execute("update video_targets set delivery_provider = 'zernio', status = 'verification_required', provider_post_id = 'zernio-1', updated_at = '2026-08-20T08:30:00.000Z' where video_draft_id = ?", [draft_id]).unwrap();
+        let notice = VideoCompletionNotice::new(clock);
+        harness.telegram.take_calls();
+        notice.record_if_final(db, draft_id).unwrap();
+        bot::workers::telegram_events(&harness.bot).await.unwrap();
+        let first = harness.telegram.take_calls();
+        assert_eq!(first.len(), 1);
+        assert_eq!(first[0]["method"], "sendMessage");
+        let message_id = bot::cards::video_completion_message(db, draft_id, 1001)
+            .unwrap()
+            .unwrap();
+
+        db.execute("update video_targets set status = 'failed', last_error = 'Instagram rejected the video' where video_draft_id = ?", [draft_id]).unwrap();
+        notice.record_if_final(db, draft_id).unwrap();
+        bot::workers::telegram_events(&harness.bot).await.unwrap();
+        let failed = harness.telegram.take_calls();
+        assert_eq!(failed.len(), 1);
+        assert_eq!(failed[0]["method"], "editMessageText");
+        assert_eq!(failed[0]["payload"]["message_id"], message_id);
+        assert!(failed[0].to_string().contains("Повторить: Instagram Reels"));
+        assert!(failed[0].to_string().contains("Instagram rejected the video"));
+
+        let reel = "https://www.instagram.com/reel/TestReel/";
+        db.execute("update video_targets set status = 'published', external_url = ?, last_error = null where video_draft_id = ?", db::rusqlite::params![reel, draft_id]).unwrap();
+        notice.record_if_final(db, draft_id).unwrap();
+        notice.record_if_final(db, draft_id).unwrap();
+        bot::workers::telegram_events(&harness.bot).await.unwrap();
+        let published = harness.telegram.take_calls();
+        assert_eq!(published.len(), 1);
+        assert_eq!(published[0]["method"], "editMessageText");
+        assert_eq!(published[0]["payload"]["message_id"], message_id);
+        assert!(published[0]["payload"]["text"].as_str().unwrap().contains(reel));
+        assert_eq!(published[0]["payload"]["reply_markup"]["inline_keyboard"], json!([]));
+    });
+}
 
 #[test]
 fn the_loops_start_and_a_journalled_event_wakes_the_event_loop() {

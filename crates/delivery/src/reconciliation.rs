@@ -305,6 +305,7 @@ pub async fn run_publication_reconciliation(delivery: &Delivery<'_>) -> Result<R
         // container became. Those close through an operator.
         let mut confirmation: Option<(Option<String>, Option<String>)> = None;
         let mut provider_failure: Option<String> = None;
+        let mut platform_rejected = false;
         let asked = async {
             if row.delivery_provider == "zernio"
                 && let Some(provider_post_id) = truthy(&row.provider_post_id)
@@ -314,6 +315,7 @@ pub async fn run_publication_reconciliation(delivery: &Delivery<'_>) -> Result<R
                     .ok_or_else(|| providers::adapters::AdapterError::message_text("Unknown Zernio video target"))?;
                 let outcome = zernio_post_outcome(&delivery.adapters, provider_post_id, platform).await?;
                 provider_failure = outcome.failure;
+                platform_rejected = platform == ZernioPlatform::Instagram && outcome.platform_rejected;
                 let publication = outcome.publication;
                 if truthy(&publication.external_id).is_some() || truthy(&publication.url).is_some() {
                     confirmation = Some((publication.external_id, publication.url));
@@ -345,6 +347,7 @@ pub async fn run_publication_reconciliation(delivery: &Delivery<'_>) -> Result<R
         // Nothing here turns a provider verdict into permission to send again.
         let Some((external_id, url)) = confirmation else {
             match provider_failure.filter(|failure| !failure.is_empty()) {
+                Some(failure) if platform_rejected => reject_video(delivery, &row, &failure, &worker)?,
                 Some(failure) => escalate_unanswered_video(delivery, &row, &failure, &worker)?,
                 None => defer_video(delivery, row.job_id, row.reconcile_attempt_count, &worker)?,
             }
@@ -598,6 +601,37 @@ fn defer_video(delivery: &Delivery<'_>, job_id: i64, attempts: i64, owner: &str)
             owner
         ],
     )?;
+    Ok(())
+}
+
+fn reject_video(delivery: &Delivery<'_>, row: &VideoRow, failure: &str, owner: &str) -> Result<()> {
+    let sqlite = delivery.sqlite();
+    let now = delivery.now();
+    confirm(sqlite, || {
+        let job = sqlite.execute(
+            r#"update "video_jobs" set "status" = 'failed', "last_error" = ?, "next_attempt_at" = null, "locked_by" = null, "locked_at" = null, "updated_at" = ? where "id" = ? and "status" = 'verification_required' and "locked_by" = ?"#,
+            params![failure, now, row.job_id, owner],
+        )?;
+        if job == 0 {
+            return Ok(false);
+        }
+        let target = sqlite.execute(
+            r#"update "video_targets" set "status" = 'failed', "last_error" = ?, "updated_at" = ? where "id" = ? and "status" = 'verification_required' and "provider_post_id" is ? and "external_id" is null and "external_url" is null"#,
+            params![failure, now, row.target_id, row.provider_post_id],
+        )?;
+        if target != 1 {
+            return Err(target_moved());
+        }
+        let retention_hours = StudioSettingsStore::new(sqlite).profile()?.video_retention_hours;
+        delivery
+            .publishing()
+            .refresh_video_draft_status(row.video_draft_id, retention_hours)?;
+        delivery
+            .boundaries
+            .video_completion
+            .record_if_final(sqlite, row.video_draft_id)?;
+        Ok(true)
+    })?;
     Ok(())
 }
 

@@ -63,7 +63,9 @@ impl ZernioPublication {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ZernioOutcome {
     pub publication: ZernioPublication,
+    pub status: Option<String>,
     pub failure: Option<String>,
+    pub platform_rejected: bool,
 }
 
 struct PublicationInput<'a> {
@@ -108,9 +110,7 @@ fn publication_of(post: &Value, platform: ZernioPlatform, expected: Option<&str>
     };
     let mut candidates = entries("platforms");
     candidates.extend(entries("platformAnalytics"));
-    let entry = candidates
-        .into_iter()
-        .find(|item| item.get("platform").and_then(Value::as_str) == Some(platform.as_str()));
+    candidates.retain(|item| item.get("platform").and_then(Value::as_str) == Some(platform.as_str()));
     let Some(id) = post_id(post) else {
         return Err(AdapterError::message_text("Zernio did not return a post ID"));
     };
@@ -120,9 +120,10 @@ fn publication_of(post: &Value, platform: ZernioPlatform, expected: Option<&str>
         ));
     }
     let text = |key: &str| {
-        entry
-            .and_then(|entry| entry.get(key))
-            .and_then(Value::as_str)
+        candidates
+            .iter()
+            .filter_map(|entry| entry.get(key).and_then(Value::as_str))
+            .find(|value| !value.trim().is_empty())
             .map(str::to_owned)
     };
     Ok(ZernioPublication {
@@ -353,23 +354,40 @@ pub async fn zernio_post_outcome(
     fn status(entry: Option<&Value>) -> Option<&str> {
         entry.and_then(|entry| entry.get("status")).and_then(Value::as_str)
     }
-    let failed = post.get("status").and_then(Value::as_str) == Some("failed")
+    let post_status = post.get("status").and_then(Value::as_str);
+    let failed = post_status == Some("failed")
         || status(platform_result) == Some("failed")
         || status(platform_analytics) == Some("failed");
     let detail = |entry: Option<&Value>, key: &str| {
         entry.and_then(|entry| entry.get(key)).and_then(|detail| match detail {
             Value::Null => None,
-            Value::String(text) => Some(text.clone()),
+            Value::String(text) => (!text.trim().is_empty()).then(|| text.clone()),
             other => Some(other.to_string()),
         })
     };
+    let native_error = platform_result
+        .and_then(|entry| entry.get("platformError"))
+        .or_else(|| platform_analytics.and_then(|entry| entry.get("platformError")));
+    let platform_rejected = status(platform_result) == Some("failed")
+        && native_error
+            .and_then(|error| error.get("code"))
+            .is_some_and(|code| code.is_number())
+        && detail(platform_result, "errorCategory")
+            .is_some_and(|category| matches!(category.as_str(), "user_content" | "platform_rejected"));
     Ok(ZernioOutcome {
         publication: publication_of(post, platform, Some(provider_post_id))?,
+        status: status(platform_result)
+            .or_else(|| status(platform_analytics))
+            .or(post_status)
+            .map(str::to_owned),
         failure: failed.then(|| {
-            detail(platform_result, "error")
+            detail(native_error, "message")
+                .or_else(|| detail(platform_result, "errorMessage"))
+                .or_else(|| detail(platform_result, "error"))
                 .or_else(|| detail(platform_analytics, "errorMessage"))
                 .unwrap_or_else(|| "the provider reported this publication as failed".into())
         }),
+        platform_rejected,
     })
 }
 

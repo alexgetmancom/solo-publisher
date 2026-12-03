@@ -1517,6 +1517,7 @@ impl PublicationPipeline for PostService<'_> {
         Ok(PublicationRetrySummary {
             requeued: retry.requeued as u32,
             already_queued: retry.already_queued as u32,
+            settled: None,
         })
     }
 

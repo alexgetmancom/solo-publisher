@@ -52,6 +52,7 @@ impl VideoProvider for ProviderCalls {
             .map_err(refused)?;
         Ok(ProviderOutcome {
             provider_post_id: Some(outcome.publication.provider_post_id),
+            status: outcome.status,
             external_id: outcome.publication.external_id,
             url: outcome.publication.url,
             failure: outcome.failure,
@@ -80,6 +81,7 @@ impl VideoProvider for ProviderCalls {
         .map_err(refused)?;
         Ok(ProviderOutcome {
             provider_post_id: Some(published.provider_post_id),
+            status: None,
             external_id: published.external_id,
             url: published.url,
             failure: None,

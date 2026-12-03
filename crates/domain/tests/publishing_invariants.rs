@@ -1239,6 +1239,7 @@ fn a_provider_held_reel_is_asked_about_before_a_retry_repeats_it() {
     world.sql("UPDATE video_targets SET status = 'failed', provider_post_id = 'zp-1'");
     let live = Provider(
         ProviderOutcome {
+            status: None,
             provider_post_id: Some("zp-1".into()),
             external_id: Some("ig-1".into()),
             url: Some("https://instagram.com/reel/1".into()),
@@ -1256,6 +1257,7 @@ fn a_provider_held_reel_is_asked_about_before_a_retry_repeats_it() {
     world.sql("UPDATE video_targets SET status = 'verification_required', provider_post_id = NULL, external_id = NULL, external_url = NULL");
     let pending = Provider(
         ProviderOutcome {
+            status: None,
             provider_post_id: Some("zp-2".into()),
             external_id: None,
             url: None,

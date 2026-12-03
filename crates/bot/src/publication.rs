@@ -423,7 +423,11 @@ fn handle_retry<'a>(context: &'a ActionContext<'a>) -> Fut<'a, crate::Result<Vec
             ("requeued", &result.requeued),
             ("alreadyQueued", &result.already_queued),
         ];
-        let toast = Effect::toast(t(Key::ActionRetryResult, &params));
+        let toast = Effect::toast(match result.settled.as_deref() {
+            Some("published") => t(Key::VideoSettled, &[]),
+            Some("verification_required") => t(Key::VideoSettledUnconfirmed, &[]),
+            _ => t(Key::ActionRetryResult, &params),
+        });
         if context.arg("origin") != Some("card") {
             return Ok(vec![toast]);
         }

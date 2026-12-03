@@ -132,6 +132,7 @@ pub struct Boundaries<'a> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProviderOutcome {
     pub provider_post_id: Option<String>,
+    pub status: Option<String>,
     pub external_id: Option<String>,
     pub url: Option<String>,
     pub failure: Option<String>,

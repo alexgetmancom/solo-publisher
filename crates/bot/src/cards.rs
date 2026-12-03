@@ -126,6 +126,28 @@ pub fn video_card(sqlite: &Connection, draft_id: i64) -> domain::Result<Option<B
     Ok(get_binding(sqlite, "video_draft", draft_id)?.map(|(chat_id, message_id, _)| Binding { chat_id, message_id }))
 }
 
+pub fn video_completion_message(sqlite: &Connection, draft_id: i64, chat_id: i64) -> domain::Result<Option<i64>> {
+    Ok(get_binding(sqlite, &format!("video_completion:{chat_id}"), draft_id)?.map(|(_, message_id, _)| message_id))
+}
+
+pub fn set_video_completion_message(
+    sqlite: &Connection,
+    now: &str,
+    draft_id: i64,
+    chat_id: i64,
+    message_id: i64,
+) -> domain::Result<()> {
+    set_binding(
+        sqlite,
+        now,
+        &format!("video_completion:{chat_id}"),
+        draft_id,
+        chat_id,
+        message_id,
+        None,
+    )
+}
+
 /// `isSupersededCard`: the tap came from a message that is no longer the
 /// publication's card (an unbound publication counts as fresh).
 pub fn is_superseded_card(ctx: &Ctx, kind: PublicationKind, draft_id: i64) -> domain::Result<bool> {

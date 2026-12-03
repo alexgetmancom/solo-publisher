@@ -138,11 +138,12 @@ fn video_preview(
         // whether it landed -- but a provider route can be asked, because the
         // same fenced request returns the post it already has.
         if row.status == "verification_required" && row.delivery_provider == "zernio" {
-            keyboard = control(
-                keyboard,
-                t(Key::VpreviewSettle, &label),
-                video_callback("settle", &[&id, &target.as_str()])?,
-            );
+            let (button, callback) = if target == VideoTarget::InstagramReels && row.provider_post_id.is_some() {
+                (Key::VpreviewCheckRetry, video_callback("retry", &[&id, &target.as_str(), &"card"])?)
+            } else {
+                (Key::VpreviewSettle, video_callback("settle", &[&id, &target.as_str()])?)
+            };
+            keyboard = control(keyboard, t(button, &label), callback);
         }
         if controls > 0 {
             keyboard = keyboard.row();

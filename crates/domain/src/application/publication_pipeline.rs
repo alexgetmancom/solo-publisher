@@ -30,10 +30,11 @@ pub struct PublicationSchedule {
     pub immediate_key: Option<String>,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PublicationRetrySummary {
     pub requeued: u32,
     pub already_queued: u32,
+    pub settled: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

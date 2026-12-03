@@ -819,6 +819,7 @@ impl<A: MediaProbe + VideoProvider + YoutubeUploads> PublicationPipeline for Vid
         Ok(PublicationRetrySummary {
             requeued: retry.requeued,
             already_queued: retry.already_queued,
+            settled: retry.settled,
         })
     }
 

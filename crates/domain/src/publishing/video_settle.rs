@@ -20,7 +20,7 @@ use super::video_data::{VideoTargetRow, video_target};
 use super::video_fence::zernio_publish_fence;
 use super::video_types::VideoTarget;
 use crate::application::publication_ref::{PublicationRefKind, publication_ref};
-use crate::repositories::StudioSettingsStore;
+use crate::repositories::{StudioSettingsStore, transaction};
 use crate::{Error, Result};
 
 /// What the operator can see on the platform.
@@ -109,6 +109,7 @@ impl Publishing<'_> {
         }) {
             let observed = ProviderOutcome {
                 provider_post_id: known.provider_post_id.clone().or_else(|| row.provider_post_id.clone()),
+                status: None,
                 external_id: known.external_id.clone(),
                 url: known.url.clone(),
                 failure: None,
@@ -136,6 +137,17 @@ impl Publishing<'_> {
             "ref": reference, "target": target, "provider": "zernio", "requestId": request_id, "applied": false,
         }));
         if !input.apply {
+            if let Some(provider_post_id) = input.known.as_ref().and_then(|known| known.provider_post_id.as_deref()) {
+                if row.provider_post_id.as_deref() != Some(provider_post_id) {
+                    return Err(Error::message(
+                        "That provider post ID is not the one stored for this target",
+                    ));
+                }
+                let outcome = provider.post_outcome(provider_post_id, platform).await?;
+                let mut observed = outcome_json(&outcome);
+                observed["providerStatus"] = json!(outcome.status);
+                return Ok(merge(plan, object(json!({ "observed": observed }))));
+            }
             return Ok(plan);
         }
         // A publication whose id is known is asked about; one whose id is not
@@ -186,7 +198,8 @@ impl Publishing<'_> {
         // Fenced on the state this settlement was decided from: the checks
         // ran before a provider round-trip, and the reconciliation sweep
         // settles the same target under its own fence.
-        let settled = self
+        transaction(self.sqlite, || {
+            let settled = self
             .sqlite
             .query_row(
                 r#"update "video_targets" set "status" = ?, "provider_post_id" = ?, "external_id" = ?, "external_url" = ?, "published_at" = ?, "last_error" = ?, "confirmation_source" = ?, "verified_at" = ?, "updated_at" = ? where ("video_targets"."id" = ? and "video_targets"."status" = ? and "video_targets"."external_id" is null and "video_targets"."external_url" is null) returning "id""#,
@@ -211,26 +224,33 @@ impl Publishing<'_> {
                 |found| found.get::<_, i64>(0),
             )
             .optional()?;
-        if settled.is_none() {
-            return Err(Error::message(format!(
-                "{} was settled by something else while the provider was being asked; read its state again",
-                row.target
-            )));
-        }
-        let retention_hours = StudioSettingsStore::new(self.sqlite).profile()?.video_retention_hours;
-        self.refresh_video_draft_status(video_draft_id, retention_hours)?;
-        // An answer is an outcome, and an outcome is what the operator is
-        // waiting to hear.
-        self.boundaries
-            .video_completion
-            .record_if_final(self.sqlite, video_draft_id)?;
-        Ok(object(json!({
-            "applied": true,
-            "providerPostId": outcome.provider_post_id,
-            "externalId": outcome.external_id,
-            "url": outcome.url,
-            "failure": outcome.failure,
-            "status": status,
-        })))
+            if settled.is_none() {
+                return Err(Error::message(format!(
+                    "{} was settled by something else while the provider was being asked; read its state again",
+                    row.target
+                )));
+            }
+            if status != "verification_required" {
+                self.sqlite.execute(
+                r#"update "video_jobs" set "status" = ?, "last_error" = ?, "next_attempt_at" = null, "locked_by" = null, "locked_at" = null, "updated_at" = ? where "id" = (select max("id") from "video_jobs" where "video_target_id" = ? and "kind" = 'publish') and "status" = 'verification_required'"#,
+                params![if landed { "completed" } else { "failed" }, failure, now, row.id],
+            )?;
+            }
+            let retention_hours = StudioSettingsStore::new(self.sqlite).profile()?.video_retention_hours;
+            self.refresh_video_draft_status(video_draft_id, retention_hours)?;
+            // An answer is an outcome, and an outcome is what the operator is
+            // waiting to hear.
+            self.boundaries
+                .video_completion
+                .record_if_final(self.sqlite, video_draft_id)?;
+            Ok(object(json!({
+                "applied": true,
+                "providerPostId": outcome.provider_post_id,
+                "externalId": outcome.external_id,
+                "url": outcome.url,
+                "failure": outcome.failure,
+                "status": status,
+            })))
+        })
     }
 }
