@@ -1651,6 +1651,14 @@
       {
         "result": {
           "ok": true,
+          "apply": true,
+          "restored_dates": 1,
+          "removed_story_card_locales": 0
+        }
+      },
+      {
+        "result": {
+          "ok": true,
           "apply": false,
           "restored_dates": 2,
           "removed_story_card_locales": 1
@@ -1775,13 +1783,14 @@
         "1 integer:1 null:NULL text:'operations.command' text:'info' null:NULL text:'Operations site-display-repair executed' text:'{\"operation\":\"site-display-repair\",\"surface\":\"ops-cli\",\"status\":\"ok\"}' text:'2026-11-01T10:00:00.000Z' null:NULL",
         "2 integer:2 null:NULL text:'operations.command' text:'info' null:NULL text:'Operations site-display-repair executed' text:'{\"operation\":\"site-display-repair\",\"surface\":\"ops-cli\",\"status\":\"ok\"}' text:'2026-11-01T10:00:00.000Z' null:NULL",
         "3 integer:3 null:NULL text:'operations.command' text:'info' null:NULL text:'Operations site-display-repair executed' text:'{\"operation\":\"site-display-repair\",\"surface\":\"ops-cli\",\"status\":\"ok\"}' text:'2026-11-01T10:00:00.000Z' null:NULL",
-        "4 integer:4 null:NULL text:'operations.command' text:'info' null:NULL text:'Operations site-display-repair executed' text:'{\"operation\":\"site-display-repair\",\"surface\":\"ops-cli\",\"status\":\"ok\"}' text:'2026-11-01T10:00:00.000Z' null:NULL"
+        "4 integer:4 null:NULL text:'operations.command' text:'info' null:NULL text:'Operations site-display-repair executed' text:'{\"operation\":\"site-display-repair\",\"surface\":\"ops-cli\",\"status\":\"ok\"}' text:'2026-11-01T10:00:00.000Z' null:NULL",
+        "5 integer:5 null:NULL text:'operations.command' text:'info' null:NULL text:'Operations site-display-repair executed' text:'{\"operation\":\"site-display-repair\",\"surface\":\"ops-cli\",\"status\":\"ok\"}' text:'2026-11-01T10:00:00.000Z' null:NULL"
       ],
       "sqlite_sequence": [
         "1 text:'knowledge_entities' integer:12",
         "2 text:'drafts' integer:3",
         "3 text:'metric_samples' integer:0",
-        "4 text:'publication_events' integer:4",
+        "4 text:'publication_events' integer:5",
         "5 text:'publish_jobs' integer:0",
         "6 text:'site_jobs' integer:0",
         "7 text:'video_drafts' integer:0"
@@ -1813,6 +1822,10 @@
       "plans/twice.json": {
         "bytes": 397,
         "sha256": "df1966dfea844d6c7fdb20bb11de4887ad1ee1bd58d4c5d6d2d51bc656a457e7"
+      },
+      "plans/unset.json": {
+        "bytes": 234,
+        "sha256": "ecb0140a2d6b402dcf1764b1a56658f6e2c7b6e609231dfbf0ec27d76d726be9"
       }
     }
   },

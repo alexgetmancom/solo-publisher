@@ -640,7 +640,7 @@ fn definitions() -> Vec<OperationDef> {
                 ("apply", apply_option()),
             ]),
             media::site_display_repair)
-            .note("Without file, exports current content fingerprints and dates. A version-1 JSON plan restores only dates whose expected timestamp and editorial fingerprint still match. Removes generated Story cards from published site galleries; keeps their social delivery assets. Does not resend publications.")
+            .note("Without file, exports current content fingerprints and dates. A version-1 JSON plan restores only dates whose expected timestamp and editorial fingerprint still match. Use an explicit null expected_updated_at for an unset date, and keep_story_cards: true for a date-only repair. By default removes generated Story cards from published site galleries and keeps their social delivery assets. Does not resend publications.")
             .mutates(),
         op("site-media-backfill", Media, "Restore original proportions to published site galleries, newest posts first.",
             object(vec![

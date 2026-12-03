@@ -17,6 +17,8 @@ use crate::context::OpError;
 pub(crate) struct DisplayPlan {
     version: u64,
     pub(crate) dates: Vec<DateRestoration>,
+    #[serde(default)]
+    pub(crate) keep_story_cards: bool,
 }
 
 #[derive(Deserialize)]
@@ -25,7 +27,9 @@ pub(crate) struct DateRestoration {
     pub(crate) post_id: i64,
     #[serde(with = "domain::json::locale")]
     pub(crate) locale: Locale,
-    pub(crate) expected_updated_at: String,
+    /// Required, and `null` matches an edition whose modification date is unset.
+    #[serde(deserialize_with = "Option::deserialize")]
+    pub(crate) expected_updated_at: Option<String>,
     /// Required, and `null` clears the date.
     #[serde(deserialize_with = "Option::deserialize")]
     pub(crate) restore_updated_at: Option<String>,
@@ -75,7 +79,7 @@ impl DisplayPlan {
             let at = |field: &str| format!("dates[{index}].{field}");
             require(date.post_id > 0, &at("post_id"), "must be a positive integer")?;
             require(
-                is_iso_instant(&date.expected_updated_at),
+                date.expected_updated_at.as_deref().is_none_or(is_iso_instant),
                 &at("expected_updated_at"),
                 ISO,
             )?;

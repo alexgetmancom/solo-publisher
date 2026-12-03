@@ -192,10 +192,9 @@ pub fn site_display_repair<'a>(context: &'a OperationContext<'a>, input: &'a Inp
                 if !seen.insert(key.clone()) {
                     return Err(domain::Error::message(format!("Duplicate date restoration: {key}")));
                 }
-                let expected = item.expected_updated_at.as_str();
+                let expected = item.expected_updated_at.as_deref();
                 let row = by_key.get(&key).copied().filter(|row| {
-                    row.site_updated_at.as_deref() == Some(expected)
-                        && site_editorial_fingerprint(row) == item.content_sha256
+                    row.site_updated_at.as_deref() == expected && site_editorial_fingerprint(row) == item.content_sha256
                 });
                 let Some(row) = row else {
                     return Err(domain::Error::message(format!(
@@ -215,7 +214,7 @@ pub fn site_display_repair<'a>(context: &'a OperationContext<'a>, input: &'a Inp
                 }
                 if apply {
                     let changed = sqlite.execute(
-                        r#"update "post_locales" set "site_updated_at" = ? where ("post_locales"."draft_id" = ? and "post_locales"."locale" = ? and "post_locales"."site_enabled" = ? and "post_locales"."updated_at" = ? and "post_locales"."site_updated_at" = ?)"#,
+                        r#"update "post_locales" set "site_updated_at" = ? where ("post_locales"."draft_id" = ? and "post_locales"."locale" = ? and "post_locales"."site_enabled" = ? and "post_locales"."updated_at" = ? and "post_locales"."site_updated_at" IS ?)"#,
                         params![restore, row.draft_id, row.locale, 1, row.updated_at, expected],
                     )?;
                     if changed != 1 {
@@ -225,7 +224,7 @@ pub fn site_display_repair<'a>(context: &'a OperationContext<'a>, input: &'a Inp
                 restored += 1;
             }
             let mut cards = 0;
-            for row in &rows {
+            for row in rows.iter().filter(|_| !plan.keep_story_cards) {
                 let Some(stored) = media_list(&row.site_media) else {
                     continue;
                 };

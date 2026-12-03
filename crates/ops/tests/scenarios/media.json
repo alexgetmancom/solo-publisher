@@ -398,6 +398,21 @@
           "actor": "ops-cli"
         },
         {
+          "sql": "UPDATE post_locales SET site_updated_at=NULL WHERE draft_id=2 AND locale='en';"
+        },
+        {
+          "write": "plans/unset.json",
+          "text": "{\"version\":1,\"keep_story_cards\":true,\"dates\":[{\"post_id\":2,\"locale\":\"en\",\"expected_updated_at\":null,\"restore_updated_at\":\"2026-10-31T14:00:00.000Z\",\"content_sha256\":\"8056df6fc0413af658037f3e811fe396f30f6edaeda1e3331f4deefe3fe82ee3\"}]}"
+        },
+        {
+          "op": "site-display-repair",
+          "args": {
+            "file": "$CASE/plans/unset.json",
+            "apply": true
+          },
+          "actor": "ops-cli"
+        },
+        {
           "write": "plans/good.json",
           "text": "{\"version\":1,\"dates\":[{\"post_id\":1,\"locale\":\"ru\",\"expected_updated_at\":\"2026-10-31T13:00:00.000Z\",\"restore_updated_at\":\"2026-10-31T12:30:00+00:00\",\"content_sha256\":\"fc52177f96883cf85692babe3dcf7e2be56c1ead39d9ec5288378d60805e38f3\"},{\"post_id\":2,\"locale\":\"en\",\"expected_updated_at\":\"2026-10-31T14:00:00.000Z\",\"restore_updated_at\":null,\"content_sha256\":\"8056df6fc0413af658037f3e811fe396f30f6edaeda1e3331f4deefe3fe82ee3\"}]}"
         },

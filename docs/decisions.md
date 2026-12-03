@@ -55,6 +55,8 @@ tests rely on. A deliberate behaviour change edits its golden in the same commit
   differed between hosts and broke the ops golden on CI); the golden's plan is in sorted order.
 - Studio submits the public site's canonical `/posts/<id>/<slug>/` and `/ru/posts/<id>/<slug>/` URLs to IndexNow.
   The slug is shortened at word boundaries as on the public site. The old paths redirect and remain feed identities.
+- A `site-display-repair` plan can match an unset editorial date with `expected_updated_at: null`.
+  Set `keep_story_cards: true` for a date-only repair. The plan still requires the recorded editorial fingerprint.
 
 ## Telegram Stories (`crates/mtproto`)
 
