@@ -389,7 +389,9 @@ pub fn video_library<'a>(context: &'a OperationContext<'a>, _input: &'a Input) -
         let (targets, videos, mut games) = domain::repositories::transaction(sqlite, || {
             let targets = rows::all(
                 sqlite,
-                "SELECT id, video_draft_id, target, status, external_id, external_url, published_at
+                "SELECT id, video_draft_id, target, status, external_id, external_url, published_at,
+                        CASE WHEN json_valid(metadata_json) THEN
+                             NULLIF(TRIM(json_extract(metadata_json, '$.gameUrl')), '') END AS game_url
                    FROM video_targets ORDER BY id ASC",
                 [],
             )?;
@@ -420,7 +422,12 @@ pub fn video_library<'a>(context: &'a OperationContext<'a>, _input: &'a Input) -
                     .iter()
                     .filter(|target| target["video_draft_id"] == video["id"])
                     .cloned()
-                    .map(Value::Object)
+                    .map(|mut target| {
+                        if !target["game_url"].is_string() {
+                            target.remove("game_url");
+                        }
+                        Value::Object(target)
+                    })
                     .collect();
                 video.insert("targets".into(), Value::Array(copies));
                 Value::Object(video)
