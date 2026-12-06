@@ -499,17 +499,22 @@ impl Processor {
             }),
         };
         let blur = needs_vertical_blur(probe.width, probe.height);
+        let encoder = if probe.vaapi_decode {
+            Encoder::VaapiDecode
+        } else {
+            Encoder::Vaapi
+        };
         let standard = &files.outputs[0].0;
         let args = match (job.kind, job.transform) {
             (MediaKind::Video, Transform::Story) => story_ffmpeg_args(
-                Encoder::Vaapi,
+                encoder,
                 &files.input,
                 standard,
                 &files.outputs[1].0,
                 telegram_video_kbps(probe.duration, probe.audio_bitrate),
                 blur,
             ),
-            (MediaKind::Video, Transform::Site) => site_video_ffmpeg_args(Encoder::Vaapi, &files.input, standard, blur),
+            (MediaKind::Video, Transform::Site) => site_video_ffmpeg_args(encoder, &files.input, standard, blur),
             (MediaKind::Image, _) => vertical_image_ffmpeg_args(&files.input, standard, blur),
         };
         // Includes the probe, as it always has.

@@ -5,8 +5,7 @@
 //! There is one recipe and two executors: the Studio's local one encodes on
 //! the CPU, the remote media processor (`crates/media_processor`) on a VAAPI
 //! render node. [`Encoder`] is that capability, and it is the only thing the
-//! argv branches on; the cadence, the blur, the overlay and the rate ladder
-//! are the same for both.
+//! argv branches on; the cadence, framing and rate ladder are shared.
 
 use std::path::Path;
 
@@ -23,6 +22,15 @@ const VERTICAL_FOREGROUND_FILTER: &str = "scale=1080:1920:force_original_aspect_
 /// The backdrop is blurred at 540×960 and only then scaled up: the ten-pass
 /// blur over every full-resolution frame cost four times the encode.
 const VERTICAL_VIDEO_BACKGROUND_FILTER: &str = "scale=540:960:force_original_aspect_ratio=increase:force_divisible_by=2,crop=540:960,boxblur=10:4,eq=brightness=-0.10:saturation=0.82,scale=1080:1920";
+// Crop on the source surface so wide inputs never need a full-width upscale
+// just to throw most of it away. Blur a quarter-size backdrop before enlarging it.
+const VAAPI_VIDEO_BACKGROUND_FILTER: &str = concat!(
+    "crop=w='min(iw,trunc(ih*9/32)*2)':h='min(ih,trunc(iw*8/9)*2)',",
+    "scale_vaapi=w=270:h=480:format=nv12,hwdownload,format=nv12,format=yuv420p,",
+    "boxblur=5:4,eq=brightness=-0.10:saturation=0.82,format=nv12,hwupload,",
+    "scale_vaapi=w=1080:h=1920:format=nv12,hwdownload,format=nv12"
+);
+const VAAPI_FOREGROUND_FILTER: &str = "scale_vaapi=w=1080:h=1920:force_original_aspect_ratio=decrease:force_divisible_by=2:format=nv12,hwdownload,format=nv12";
 const VERTICAL_IMAGE_BACKGROUND_FILTER: &str = "scale=1080:1920:force_original_aspect_ratio=increase:force_divisible_by=2,crop=1080:1920,boxblur=20:10,eq=brightness=-0.10:saturation=0.82";
 /// The site and Story standard renders share one ladder; Telegram gets its
 /// own ceiling and rides it flat, because the cap is the delivery limit rather
@@ -44,14 +52,23 @@ pub enum Encoder {
     /// `h264_vaapi` on the Intel render node, which needs the device opened
     /// before the input and the frames uploaded to it before the split.
     Vaapi,
+    /// Also decode and scale suitable inputs on the same render node.
+    VaapiDecode,
 }
 
 impl Encoder {
+    fn for_backdrop(self, blur: bool) -> Self {
+        if self == Self::VaapiDecode && !blur {
+            return Self::Vaapi;
+        }
+        self
+    }
+
     /// Everything before `-i`.
     fn device_args(self) -> Vec<String> {
         match self {
             Self::Software => vec!["-y".to_owned()],
-            Self::Vaapi => vec![
+            Self::Vaapi | Self::VaapiDecode => vec![
                 "-init_hw_device".to_owned(),
                 format!("vaapi=va:{VAAPI_DEVICE}"),
                 "-filter_hw_device".to_owned(),
@@ -65,7 +82,7 @@ impl Encoder {
     fn upload_filter(self) -> &'static str {
         match self {
             Self::Software => "",
-            Self::Vaapi => "format=nv12,hwupload,",
+            Self::Vaapi | Self::VaapiDecode => "format=nv12,hwupload,",
         }
     }
 
@@ -74,7 +91,7 @@ impl Encoder {
     fn codec_args(self) -> &'static [&'static str] {
         match self {
             Self::Software => &["-c:v", "libx264", "-preset", "medium", "-pix_fmt", "yuv420p"],
-            Self::Vaapi => &["-c:v", "h264_vaapi"],
+            Self::Vaapi | Self::VaapiDecode => &["-c:v", "h264_vaapi"],
         }
     }
 }
@@ -114,6 +131,7 @@ pub fn story_ffmpeg_args(
     telegram_kbps: u64,
     blur: bool,
 ) -> Vec<String> {
+    let encoder = encoder.for_backdrop(blur);
     let mut args = video_input(encoder, input, vertical_video_filter(encoder, true, blur, 2));
     let story = Some(STORY_MAX_DURATION_SECONDS);
     args.extend(output_leg(encoder, "[out0]", STANDARD_RATE, story, standard_output));
@@ -127,6 +145,7 @@ pub fn story_ffmpeg_args(
 
 /// The site's one standard render: the whole source, no keyframe interval.
 pub fn site_video_ffmpeg_args(encoder: Encoder, input: &Path, output: &Path, blur: bool) -> Vec<String> {
+    let encoder = encoder.for_backdrop(blur);
     let mut args = video_input(encoder, input, vertical_video_filter(encoder, false, blur, 1));
     args.extend(output_leg(encoder, "[out0]", STANDARD_RATE, None, output));
     args
@@ -144,6 +163,19 @@ pub fn vertical_image_ffmpeg_args(input: &Path, output: &Path, blur: bool) -> Ve
 
 fn video_input(encoder: Encoder, input: &Path, filter: String) -> Vec<String> {
     let mut args = encoder.device_args();
+    if encoder == Encoder::VaapiDecode {
+        args.extend(
+            [
+                "-hwaccel",
+                "vaapi",
+                "-hwaccel_device",
+                "va",
+                "-hwaccel_output_format",
+                "vaapi",
+            ]
+            .map(str::to_owned),
+        );
+    }
     args.extend(["-i".to_owned(), path(input), "-filter_complex".to_owned(), filter]);
     args
 }
@@ -161,8 +193,15 @@ fn vertical_video_filter(encoder: Encoder, story: bool, blur: bool, split_output
     if !blur {
         return format!("[0:v:0]{trim}{VERTICAL_SCALE_FILTER},{split}");
     }
+    let (background, foreground, normalize_sar) = if encoder == Encoder::VaapiDecode {
+        // The hardware overlay can show pixels outside an unaligned surface.
+        // The software overlay respects the exact foreground size.
+        (VAAPI_VIDEO_BACKGROUND_FILTER, VAAPI_FOREGROUND_FILTER, "setsar=1,")
+    } else {
+        (VERTICAL_VIDEO_BACKGROUND_FILTER, VERTICAL_FOREGROUND_FILTER, "")
+    };
     format!(
-        "[0:v:0]{trim}split=2[background-source][foreground-source];[background-source]{VERTICAL_VIDEO_BACKGROUND_FILTER}[background];[foreground-source]{VERTICAL_FOREGROUND_FILTER}[foreground];[background][foreground]overlay=(W-w)/2:(H-h)/2,{split}"
+        "[0:v:0]{trim}split=2[background-source][foreground-source];[background-source]{background}[background];[foreground-source]{foreground}[foreground];[background][foreground]overlay=(W-w)/2:(H-h)/2,{normalize_sar}{split}"
     )
 }
 

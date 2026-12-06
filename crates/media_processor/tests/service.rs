@@ -279,7 +279,7 @@ async fn renders_a_story_video_into_both_variants_and_reports_their_sizes() {
             "-v",
             "error",
             "-show_entries",
-            "format=duration:stream=codec_type,bit_rate,width,height",
+            "format=duration:stream=codec_type,bit_rate,width,height,codec_name,pix_fmt,sample_aspect_ratio:stream_side_data=side_data_type",
             "-of",
             "json",
             source
@@ -369,6 +369,26 @@ async fn blurs_a_backdrop_for_a_source_that_is_not_already_vertical() {
         assert!(args.contains(expected), "{expected} in {args}");
     }
     assert!(!args.contains("boxblur=20:10"));
+}
+
+#[tokio::test]
+async fn scales_square_pixel_h264_on_vaapi_without_distorting_the_story() {
+    let fake = Fake {
+        probe: r#"{"streams":[{"codec_type":"video","codec_name":"h264","pix_fmt":"yuv420p","sample_aspect_ratio":"1:1","width":1920,"height":1080}]}"#.into(),
+        ..Fake::default()
+    };
+    let (processor, _work) = fake.processor("vaapi-scale");
+    let response = processor.handle(transform("video-bytes", &[])).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let args = fake.ffmpeg_args().join(" ");
+    for expected in [
+        "-hwaccel vaapi -hwaccel_device va -hwaccel_output_format vaapi -i",
+        "scale_vaapi=w=270:h=480",
+        "scale_vaapi=w=1080:h=1920:force_original_aspect_ratio=decrease:force_divisible_by=2",
+        "overlay=(W-w)/2:(H-h)/2,setsar=1,format=nv12,hwupload,split=2[out0][out1]",
+    ] {
+        assert!(args.contains(expected), "{expected} in {args}");
+    }
 }
 
 #[tokio::test]

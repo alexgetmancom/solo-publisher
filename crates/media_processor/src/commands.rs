@@ -59,6 +59,8 @@ pub(crate) struct Probe {
     /// Zero when there is no video stream.
     pub width: f64,
     pub height: f64,
+    /// Square-pixel H.264 frames suitable for the Intel scaling path.
+    pub vaapi_decode: bool,
 }
 
 /// A source ffprobe cannot read still renders, at the conservative Telegram
@@ -68,6 +70,7 @@ const UNREADABLE: Probe = Probe {
     audio_bitrate: 128_000.0,
     width: 0.0,
     height: 0.0,
+    vaapi_decode: false,
 };
 
 pub fn probe_args(input: &Path) -> Vec<String> {
@@ -75,7 +78,7 @@ pub fn probe_args(input: &Path) -> Vec<String> {
         "-v",
         "error",
         "-show_entries",
-        "format=duration:stream=codec_type,bit_rate,width,height",
+        "format=duration:stream=codec_type,bit_rate,width,height,codec_name,pix_fmt,sample_aspect_ratio:stream_side_data=side_data_type",
         "-of",
         "json",
     ]
@@ -105,6 +108,23 @@ pub(crate) fn parse_probe(finished: &Finished) -> Probe {
     let field = |stream: Option<&Value>, name: &str| or(number(stream.and_then(|stream| stream.get(name))), 0.0);
     let audio = stream("audio");
     let video = stream("video");
+    let width = field(video, "width");
+    let height = field(video, "height");
+    let vaapi_decode = video.is_some_and(|video| {
+        let value = |key| video.get(key).and_then(Value::as_str);
+        value("codec_name") == Some("h264")
+            && value("pix_fmt") == Some("yuv420p")
+            && value("sample_aspect_ratio") == Some("1:1")
+            && [width, height].iter().all(|side| (64.0..=4096.0).contains(side))
+            && !video
+                .get("side_data_list")
+                .and_then(Value::as_array)
+                .is_some_and(|entries| {
+                    entries
+                        .iter()
+                        .any(|entry| entry.get("side_data_type").and_then(Value::as_str) == Some("Display Matrix"))
+                })
+    });
     let duration = or(
         number(parsed.get("format").and_then(|format| format.get("duration"))),
         59.0,
@@ -112,8 +132,9 @@ pub(crate) fn parse_probe(finished: &Finished) -> Probe {
     Probe {
         duration: duration.clamp(1.0, 59.0),
         audio_bitrate: or(number(audio.and_then(|audio| audio.get("bit_rate"))), 128_000.0).max(0.0),
-        width: field(video, "width"),
-        height: field(video, "height"),
+        width,
+        height,
+        vaapi_decode,
     }
 }
 
@@ -249,7 +270,8 @@ mod tests {
                 duration: 12.5,
                 audio_bitrate: 96_000.0,
                 width: 1920.0,
-                height: 1080.0
+                height: 1080.0,
+                vaapi_decode: false,
             }
         );
         // Over a minute is capped, no audio stream budgets for ordinary audio.
@@ -269,5 +291,38 @@ mod tests {
             }),
             UNREADABLE
         );
+    }
+
+    #[test]
+    fn keeps_display_transforms_and_non_square_pixels_off_vaapi_decode() {
+        let frame = serde_json::json!({
+            "codec_type": "video",
+            "codec_name": "h264",
+            "pix_fmt": "yuv420p",
+            "sample_aspect_ratio": "1:1",
+            "width": 1920,
+            "height": 1080
+        });
+        let eligible = |frame: Value| {
+            parse_probe(&Finished {
+                stdout: serde_json::to_vec(&serde_json::json!({"streams": [frame]})).unwrap(),
+                ..Finished::default()
+            })
+            .vaapi_decode
+        };
+        assert!(eligible(frame.clone()));
+
+        for (field, value) in [
+            ("sample_aspect_ratio", serde_json::json!("4:3")),
+            (
+                "side_data_list",
+                serde_json::json!([{"side_data_type": "Display Matrix"}]),
+            ),
+            ("pix_fmt", serde_json::json!("yuv420p10le")),
+        ] {
+            let mut exceptional_frame = frame.clone();
+            exceptional_frame[field] = value;
+            assert!(!eligible(exceptional_frame));
+        }
     }
 }
