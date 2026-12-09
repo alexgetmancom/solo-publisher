@@ -1954,7 +1954,7 @@
           "11 integer:9 text:'GPT 5.6 Sol' text:'1970-01-01T00:00:00.000Z'"
         ],
         "publication_events": [
-          "1 integer:1 null:NULL text:'studio.notification.publication_verification_required' text:'warn' null:NULL text:'1 publication(s) still require verification; oldest since 2026-03-01T10:00:00.000Z' text:'{\"count\":1,\"oldest_at\":\"2026-03-01T10:00:00.000Z\"}' text:'2026-03-01T10:00:00.000Z' null:NULL"
+          "1 integer:1 null:NULL text:'studio.notification.publication_verification_required' text:'warn' null:NULL text:'Check these publications on their platforms before retrying:\npost:12 (x, since 2026-03-01T10:00:00.000Z)' text:'{\"targets\":[{\"publication_ref\":\"post:12\",\"target\":\"x\",\"updated_at\":\"2026-03-01T10:00:00.000Z\"}]}' text:'2026-03-01T10:00:00.000Z' null:NULL"
         ],
         "publication_targets": [
           "1 text:'post:12' text:'x' text:'verification_required' null:NULL null:NULL null:NULL null:NULL integer:0 null:NULL null:NULL null:NULL text:'2026-03-01T10:00:00.000Z' null:NULL"
@@ -2081,7 +2081,7 @@
           "11 integer:9 text:'GPT 5.6 Sol' text:'1970-01-01T00:00:00.000Z'"
         ],
         "publication_events": [
-          "1 integer:1 null:NULL text:'studio.notification.publication_verification_required' text:'warn' null:NULL text:'1 publication(s) still require verification; oldest since 2026-03-01T10:00:00.000Z' text:'{\"count\":1,\"oldest_at\":\"2026-03-01T10:00:00.000Z\"}' text:'2026-03-01T10:00:00.000Z' null:NULL"
+          "1 integer:1 null:NULL text:'studio.notification.publication_verification_required' text:'warn' null:NULL text:'Check these publications on their platforms before retrying:\npost:12 (discord, since 2026-03-01T10:00:00.000Z)' text:'{\"targets\":[{\"publication_ref\":\"post:12\",\"target\":\"discord\",\"updated_at\":\"2026-03-01T10:00:00.000Z\"}]}' text:'2026-03-01T10:00:00.000Z' null:NULL"
         ],
         "publication_targets": [
           "1 text:'post:12' text:'discord' text:'verification_required' text:'d9' null:NULL null:NULL null:NULL integer:0 null:NULL null:NULL null:NULL text:'2026-03-01T10:00:00.000Z' null:NULL"
@@ -2211,7 +2211,7 @@
           "11 integer:9 text:'GPT 5.6 Sol' text:'1970-01-01T00:00:00.000Z'"
         ],
         "publication_events": [
-          "1 integer:1 null:NULL text:'studio.notification.publication_verification_required' text:'warn' null:NULL text:'1 publication(s) still require verification; oldest since 2026-03-01T10:00:00.000Z' text:'{\"count\":1,\"oldest_at\":\"2026-03-01T10:00:00.000Z\"}' text:'2026-03-01T10:00:00.000Z' null:NULL"
+          "1 integer:1 null:NULL text:'studio.notification.publication_verification_required' text:'warn' null:NULL text:'Check these publications on their platforms before retrying:\npost:12 (x, since 2026-03-01T10:00:00.000Z)' text:'{\"targets\":[{\"publication_ref\":\"post:12\",\"target\":\"x\",\"updated_at\":\"2026-03-01T10:00:00.000Z\"}]}' text:'2026-03-01T10:00:00.000Z' null:NULL"
         ],
         "publication_targets": [
           "1 text:'post:12' text:'x' text:'verification_required' text:'556' null:NULL null:NULL null:NULL integer:0 null:NULL null:NULL null:NULL text:'2026-03-01T10:00:00.000Z' null:NULL"
@@ -2329,7 +2329,7 @@
           "11 integer:9 text:'GPT 5.6 Sol' text:'1970-01-01T00:00:00.000Z'"
         ],
         "publication_events": [
-          "1 integer:1 null:NULL text:'studio.notification.publication_verification_required' text:'warn' null:NULL text:'1 publication(s) still require verification; oldest since 2026-03-01T10:00:00.000Z' text:'{\"count\":1,\"oldest_at\":\"2026-03-01T10:00:00.000Z\"}' text:'2026-03-01T10:00:00.000Z' null:NULL"
+          "1 integer:1 null:NULL text:'studio.notification.publication_verification_required' text:'warn' null:NULL text:'Check these publications on their platforms before retrying:\npost:12 (x, since 2026-03-01T10:00:00.000Z)' text:'{\"targets\":[{\"publication_ref\":\"post:12\",\"target\":\"x\",\"updated_at\":\"2026-03-01T10:00:00.000Z\"}]}' text:'2026-03-01T10:00:00.000Z' null:NULL"
         ],
         "publication_targets": [
           "1 text:'post:12' text:'x' text:'verification_required' text:'557' null:NULL null:NULL null:NULL integer:0 null:NULL null:NULL null:NULL text:'2026-03-01T10:00:00.000Z' null:NULL"
@@ -2456,8 +2456,7 @@
           "11 integer:9 text:'GPT 5.6 Sol' text:'1970-01-01T00:00:00.000Z'"
         ],
         "publication_events": [
-          "1 integer:1 null:NULL text:'studio.notification.publication_verification_required' text:'warn' null:NULL text:'1 publication(s) still require verification; oldest since 2026-03-01T10:00:00.000Z' text:'{\"count\":1,\"oldest_at\":\"2026-03-01T10:00:00.000Z\"}' text:'2026-03-01T10:00:00.000Z' null:NULL",
-          "2 integer:2 null:NULL text:'studio.notification.publication_verification_required' text:'warn' null:NULL text:'1 publication(s) still require verification; oldest since 2026-03-01T10:00:00.000Z' text:'{\"count\":1,\"oldest_at\":\"2026-03-01T10:00:00.000Z\"}' text:'2026-03-01T12:00:00.000Z' null:NULL"
+          "1 integer:1 null:NULL text:'studio.notification.publication_verification_required' text:'warn' null:NULL text:'Check these publications on their platforms before retrying:\npost:12 (x, since 2026-03-01T10:00:00.000Z)' text:'{\"targets\":[{\"publication_ref\":\"post:12\",\"target\":\"x\",\"updated_at\":\"2026-03-01T10:00:00.000Z\"}]}' text:'2026-03-01T10:00:00.000Z' null:NULL"
         ],
         "publication_targets": [
           "1 text:'post:12' text:'x' text:'verification_required' null:NULL null:NULL null:NULL null:NULL integer:0 null:NULL null:NULL null:NULL text:'2026-03-01T10:00:00.000Z' null:NULL"
@@ -2469,7 +2468,7 @@
           "1 text:'knowledge_entities' integer:12",
           "2 text:'drafts' integer:1",
           "3 text:'metric_samples' integer:0",
-          "4 text:'publication_events' integer:2",
+          "4 text:'publication_events' integer:1",
           "5 text:'publish_jobs' integer:1",
           "6 text:'site_jobs' integer:0",
           "7 text:'video_drafts' integer:0"
@@ -2855,7 +2854,7 @@
           "11 integer:9 text:'GPT 5.6 Sol' text:'1970-01-01T00:00:00.000Z'"
         ],
         "publication_events": [
-          "1 integer:1 null:NULL text:'studio.notification.publication_verification_required' text:'warn' null:NULL text:'1 publication(s) still require verification; oldest since 2026-03-01T10:00:00.000Z' text:'{\"count\":1,\"oldest_at\":\"2026-03-01T10:00:00.000Z\"}' text:'2026-03-01T10:00:00.000Z' null:NULL"
+          "1 integer:1 null:NULL text:'studio.notification.publication_verification_required' text:'warn' null:NULL text:'Check these publications on their platforms before retrying:\nvideo:1 (youtube_shorts, since 2026-03-01T10:00:00.000Z)' text:'{\"targets\":[{\"publication_ref\":\"video:1\",\"target\":\"youtube_shorts\",\"updated_at\":\"2026-03-01T10:00:00.000Z\"}]}' text:'2026-03-01T10:00:00.000Z' null:NULL"
         ],
         "sqlite_sequence": [
           "1 text:'knowledge_entities' integer:12",
@@ -3236,7 +3235,7 @@
         ],
         "publication_events": [
           "1 integer:1 text:'video:1' text:'delivery.video.completed' text:'warn' null:NULL text:'Video #1 completed with 1 unconfirmed target(s)' text:'{\"videoDraftId\":1,\"total\":1,\"failed\":0,\"awaiting\":1,\"published\":0}' text:'2026-03-01T10:00:00.000Z' null:NULL",
-          "2 integer:2 null:NULL text:'studio.notification.publication_verification_required' text:'warn' null:NULL text:'1 publication(s) still require verification; oldest since 2026-03-01T09:00:00.000Z' text:'{\"count\":1,\"oldest_at\":\"2026-03-01T09:00:00.000Z\"}' text:'2026-03-01T10:00:00.000Z' null:NULL"
+          "2 integer:2 null:NULL text:'studio.notification.publication_verification_required' text:'warn' null:NULL text:'Check these publications on their platforms before retrying:\nvideo:1 (instagram_reels, since 2026-03-01T09:00:00.000Z)' text:'{\"targets\":[{\"publication_ref\":\"video:1\",\"target\":\"instagram_reels\",\"updated_at\":\"2026-03-01T09:00:00.000Z\"}]}' text:'2026-03-01T10:00:00.000Z' null:NULL"
         ],
         "sqlite_sequence": [
           "1 text:'knowledge_entities' integer:12",

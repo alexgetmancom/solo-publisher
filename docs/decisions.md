@@ -209,3 +209,7 @@ When an operator explicitly accepts the risk of a duplicate, `resend --ref video
 ## Shorter Telegram video publishing
 
 A standalone video starts intake. A Studio with accounts in one language starts the download immediately with every eligible platform selected. The first metadata prompt accepts a script or skips to the title. Its platform picker can change the initial selection. The draft edit menu can update the script later. The final metadata screen separates one-tap publishing from picking a future time. The calendar suggests the next weekday and weekend slots from the median local times in the owner's recent video history, with preset slots when that history is sparse.
+
+## Publication verification alerts
+
+Reconciliation bundles newly reported verification states into a single Telegram warning that names the publication references and targets. The event journal records each reported target timestamp so later polls and restarts keep unchanged targets quiet. A video with a provider post ID still gets its confirmation grace period.

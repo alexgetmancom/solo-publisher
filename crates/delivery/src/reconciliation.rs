@@ -8,13 +8,12 @@ use db::rusqlite::{OptionalExtension as _, Row, params};
 use domain::application::ports::{DomainEventInput, Severity};
 use domain::application::publication_ref::{PublicationRefKind, publication_ref};
 use domain::delivery::PROVIDER_CONFIRMATION_GRACE_MS;
-use domain::observability::alerts::ALERT_COOLDOWN_SECONDS;
 use domain::observability::auth_circuit::is_target_auth_blocked;
 use domain::publishing::errors::{PublishErrorClass, classify_message, next_retry_at};
 use domain::publishing::publication_owner::refresh_publication_owner;
 use domain::publishing::queue::{PUBLISH_CLAIM_LIMIT, worker_id};
 use domain::publishing::video_types::VideoTarget;
-use domain::repositories::{StudioSettingsStore, random_uuid, record_event, transaction};
+use domain::repositories::{StudioSettingsStore, immediate_transaction, random_uuid, record_event, transaction};
 use domain::targets::{INSTAGRAM_STORY_TARGETS, THREADS_TARGETS};
 use foundation::config::{PUBLISH_BACKOFF_BASE_SECONDS, PUBLISH_BACKOFF_MAX_SECONDS, PUBLISH_LOCK_TIMEOUT_SECONDS};
 use foundation::time::iso_at;
@@ -427,66 +426,102 @@ pub async fn run_publication_reconciliation(delivery: &Delivery<'_>) -> Result<R
         resolved += 1;
     }
 
-    // Age is read from the targets, never the jobs: deferring a poll touches
-    // the job row, and an inbox that never ages is one nobody escalates.
-    let publications: Vec<Option<String>> = sqlite
-        .prepare(r#"select "updated_at" from "publication_targets" where "publication_targets"."status" = ?"#)?
-        .query_map(["verification_required"], |row| row.get(0))?
-        .collect::<db::rusqlite::Result<_>>()?;
-    let videos: Vec<(Option<String>, Option<String>)> = sqlite
-        .prepare(r#"select "updated_at", "provider_post_id" from "video_targets" where "video_targets"."status" = ?"#)?
-        .query_map(["verification_required"], |row| Ok((row.get(0)?, row.get(1)?)))?
-        .collect::<db::rusqlite::Result<_>>()?;
-    let present = |times: Vec<Option<String>>| -> Vec<String> {
-        let mut times: Vec<String> = times.into_iter().flatten().filter(|at| !at.is_empty()).collect();
-        times.sort();
-        times
-    };
-    let unresolved = present(
-        publications
-            .iter()
-            .cloned()
-            .chain(videos.iter().map(|(at, _)| at.clone()))
-            .collect(),
-    );
-    let alertable = present(
-        publications
-            .iter()
-            .cloned()
-            .chain(
-                videos
-                    .iter()
-                    .filter(|(at, provider_post_id)| {
-                        truthy(provider_post_id).is_none()
-                            || at.as_deref().unwrap_or_default() < unanswered_before.as_str()
-                    })
-                    .map(|(at, _)| at.clone()),
-            )
-            .collect(),
-    );
-    if let Some(oldest) = alertable.first() {
-        record_event(
-            sqlite,
-            delivery.clock(),
-            &DomainEventInput {
-                publication_ref: None,
-                event_type: "studio.notification.publication_verification_required".into(),
-                severity: Severity::Warn,
-                target: None,
-                message: format!(
-                    "{} publication(s) still require verification; oldest since {oldest}",
-                    alertable.len()
-                ),
-                details: Some(object(json!({"count": alertable.len(), "oldest_at": oldest}))),
-                cooldown_seconds: Some(ALERT_COOLDOWN_SECONDS as u64),
-            },
-        )?;
-    }
+    let (unresolved, oldest_at) = report_unresolved(delivery, &unanswered_before)?;
     Ok(ReconciliationResult {
         checked,
         resolved,
-        oldest_at: unresolved.first().cloned(),
-        unresolved: unresolved.len(),
+        oldest_at,
+        unresolved,
+    })
+}
+
+#[derive(Serialize)]
+struct UnresolvedTarget {
+    publication_ref: String,
+    target: String,
+    updated_at: String,
+}
+
+fn report_unresolved(delivery: &Delivery<'_>, unanswered_before: &str) -> Result<(usize, Option<String>)> {
+    const EVENT_TYPE: &str = "studio.notification.publication_verification_required";
+    let sqlite = delivery.sqlite();
+    immediate_transaction(sqlite, || {
+        // Job polls update their own timestamps. The target's timestamp is
+        // stable across those polls and identifies the state we reported.
+        let targets = sqlite
+            .prepare(
+                r#"
+                WITH unresolved(publication_ref, target, updated_at, alertable) AS (
+                    SELECT publication_key, target, updated_at, 1
+                    FROM publication_targets
+                    WHERE status = 'verification_required'
+                    UNION ALL
+                    SELECT ?1 || ':' || video_draft_id, target, updated_at,
+                           COALESCE(provider_post_id, '') = '' OR updated_at < ?2
+                    FROM video_targets
+                    WHERE status = 'verification_required'
+                )
+                SELECT publication_ref, target, updated_at, alertable AND NOT EXISTS (
+                    SELECT 1
+                    FROM publication_events AS event, json_each(event.details_json, '$.targets') AS reported
+                    WHERE event.publication_key IS NULL AND event.target IS NULL
+                      AND event.event_type = ?3
+                      AND reported.value ->> 'publication_ref' = unresolved.publication_ref
+                      AND reported.value ->> 'target' = unresolved.target
+                      AND reported.value ->> 'updated_at' = unresolved.updated_at
+                )
+                FROM unresolved
+                ORDER BY updated_at, publication_ref, target
+                "#,
+            )?
+            .query_map(
+                params![PublicationRefKind::Video.as_str(), unanswered_before, EVENT_TYPE],
+                |row| {
+                    Ok((
+                        UnresolvedTarget {
+                            publication_ref: row.get(0)?,
+                            target: row.get(1)?,
+                            updated_at: row.get(2)?,
+                        },
+                        row.get::<_, bool>(3)?,
+                    ))
+                },
+            )?
+            .collect::<db::rusqlite::Result<Vec<_>>>()?;
+        let unresolved = targets.len();
+        let oldest_at = targets.first().map(|(target, _)| target.updated_at.clone());
+        let unreported: Vec<_> = targets
+            .into_iter()
+            .filter_map(|(target, unreported)| unreported.then_some(target))
+            // Keep the list within the Telegram alert length.
+            .take(40)
+            .collect();
+        if !unreported.is_empty() {
+            let listing = unreported
+                .iter()
+                .map(|target| {
+                    format!(
+                        "{} ({}, since {})",
+                        target.publication_ref, target.target, target.updated_at
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            record_event(
+                sqlite,
+                delivery.clock(),
+                &DomainEventInput {
+                    publication_ref: None,
+                    event_type: EVENT_TYPE.into(),
+                    severity: Severity::Warn,
+                    target: None,
+                    message: format!("Check these publications on their platforms before retrying:\n{listing}"),
+                    details: Some(object(json!({"targets": unreported}))),
+                    cooldown_seconds: None,
+                },
+            )?;
+        }
+        Ok((unresolved, oldest_at))
     })
 }
 

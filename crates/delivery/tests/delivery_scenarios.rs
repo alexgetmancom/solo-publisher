@@ -310,3 +310,30 @@ fn reconciliation_leaves_a_target_settled_while_it_asked() {
         "the job is released with one poll counted: {job}"
     );
 }
+
+#[test]
+fn reconciliation_alerts_only_for_new_verification_states() {
+    let steps = json!([
+        {"sql": "INSERT INTO publication_targets (publication_key, target, status, updated_at) VALUES ('post:12', 'x', 'verification_required', '2026-03-01T10:00:00.000Z'), ('post:12', 'discord', 'verification_required', '2026-03-01T10:00:00.000Z')"},
+        {"call": "reconcile"},
+        {"clock": "2026-03-01T12:00:00.000Z"},
+        {"sql": "UPDATE publication_targets SET status = 'published', updated_at = '2026-03-01T12:00:00.000Z' WHERE target = 'discord'"},
+        {"call": "reconcile"},
+        {"sql": "INSERT INTO publication_targets (publication_key, target, status, updated_at) VALUES ('post:13', 'x', 'verification_required', '2026-03-01T12:00:00.000Z')"},
+        {"call": "reconcile"},
+        {"clock": "2026-03-01T12:05:00.000Z"},
+        {"sql": "UPDATE publication_targets SET status = 'verification_required', updated_at = '2026-03-01T12:05:00.000Z' WHERE target = 'discord'"},
+        {"call": "reconcile"},
+        {"clock": "2026-03-02T12:05:00.000Z"},
+        {"call": "reconcile"},
+    ]);
+    let spec = rust_only(json!([{"name": "new verification states", "responses": [], "steps": steps}]));
+    let outcome = &support::rust_side(&spec, call, &format!("rust-only-warning-{}", std::process::id()))[0];
+    let events = rows(outcome, "publication_events");
+    assert_eq!(events.len(), 3, "{events:#?}");
+    assert!(events[0].contains("post:12 (discord,") && events[0].contains("post:12 (x,"));
+    assert!(events[1].contains("post:13 (x,") && !events[1].contains("post:12"));
+    assert!(events[2].contains("post:12 (discord, since 2026-03-01T12:05:00.000Z)"));
+    assert!(!events[2].contains("post:12 (x,") && !events[2].contains("post:13"));
+    assert_eq!(outcome["results"][4]["result"]["unresolved"], 3);
+}
