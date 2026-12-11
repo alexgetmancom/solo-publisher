@@ -481,6 +481,11 @@ fn definitions() -> Vec<OperationDef> {
             .note("Nothing already delivered is touched; use `delete` for that. `apply` performs it.")
             .mutates()
             .agent(),
+        op("reel-from-post", Delivery, "Preview the selected language's video and caption from a published post.",
+            object(vec![("ref",ref_option()), ("locale",enumeration(LOCALES)), ("apply",apply_option())]), lifecycle::reel_from_post)
+            .note("Apply queues one Instagram Reel for that language without sharing it to the feed.")
+            .mutates()
+            .agent(),
         op("video-publish", Delivery, "Send a video draft to every platform it has chosen, now.",
             object(vec![("draft", draft_option()), ("apply", apply_option())]), lifecycle::video_publish)
             .mutates()

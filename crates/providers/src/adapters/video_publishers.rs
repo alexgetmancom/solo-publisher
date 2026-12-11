@@ -349,13 +349,14 @@ pub async fn prepare_instagram_reel(
     credentials: InstagramCredentials<'_>,
     public_url: &str,
     caption: &str,
+    share_to_feed: bool,
 ) -> Result<Option<String>> {
     let (token, user_id) = account(credentials)?;
     let request = HttpRequest::post(format!("{}/{user_id}/media", graph_base(ctx, token))).form(&[
         ("media_type", Some("REELS")),
         ("video_url", Some(public_url)),
         ("caption", Some(caption.trim_text())),
-        ("share_to_feed", Some("true")),
+        ("share_to_feed", Some(if share_to_feed { "true" } else { "false" })),
         ("access_token", Some(token)),
     ]);
     let response = ctx.client.request_json(request).await?;

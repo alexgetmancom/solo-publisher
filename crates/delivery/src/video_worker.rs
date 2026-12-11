@@ -488,6 +488,11 @@ async fn prepare_instagram(
         credentials,
         &public_url,
         metadata_text(target, "caption"),
+        target
+            .metadata
+            .get("share_to_feed")
+            .and_then(Value::as_bool)
+            .unwrap_or(true),
     )
     .await?;
     let mut patch: Patch = vec![("status", text("prepared"))];
@@ -538,7 +543,19 @@ async fn publish_zernio(
     let result = if target.target == "tiktok" {
         publish_zernio_tiktok_video(&delivery.adapters, account_id, &public_url, caption, &request_id).await?
     } else {
-        publish_zernio_instagram_reel(&delivery.adapters, account_id, &public_url, caption, &request_id).await?
+        publish_zernio_instagram_reel(
+            &delivery.adapters,
+            account_id,
+            &public_url,
+            caption,
+            target
+                .metadata
+                .get("share_to_feed")
+                .and_then(Value::as_bool)
+                .unwrap_or(true),
+            &request_id,
+        )
+        .await?
     };
     if !owns_video_job(delivery, job).map_err(local)? {
         return Ok(false);

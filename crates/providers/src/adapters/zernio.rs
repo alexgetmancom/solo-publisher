@@ -260,6 +260,7 @@ pub async fn publish_zernio_instagram_reel(
     account_id: &str,
     public_url: &str,
     caption: &str,
+    share_to_feed: bool,
     request_id: &str,
 ) -> Result<ZernioPublication> {
     publish_publication(
@@ -269,7 +270,7 @@ pub async fn publish_zernio_instagram_reel(
             platform: ZernioPlatform::Instagram,
             content: caption.trim_text(),
             media_items: vec![json!({"type": "video", "url": public_url})],
-            platform_specific_data: Some(json!({"contentType": "reels", "shareToFeed": true})),
+            platform_specific_data: Some(json!({"contentType": "reels", "shareToFeed": share_to_feed})),
             request_id,
         },
     )

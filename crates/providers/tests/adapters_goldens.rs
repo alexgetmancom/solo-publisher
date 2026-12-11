@@ -465,6 +465,7 @@ async fn run(operation: &str, inputs: &Value, ctx: AdapterContext, files: &Path)
                 input["accountId"].as_str().unwrap(),
                 input["publicUrl"].as_str().unwrap(),
                 input["metadata"]["caption"].as_str().unwrap(),
+                true,
                 input["requestId"].as_str().unwrap(),
             )
             .await?;
@@ -526,6 +527,7 @@ async fn run(operation: &str, inputs: &Value, ctx: AdapterContext, files: &Path)
                 credentials,
                 inputs["publicUrl"].as_str().unwrap(),
                 inputs["metadata"]["caption"].as_str().unwrap(),
+                true,
             )
             .await?;
             id.map_or_else(|| json!({}), |id| json!({"id": id}))

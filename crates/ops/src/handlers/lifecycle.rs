@@ -340,6 +340,86 @@ pub fn draft_cancel<'a>(context: &'a OperationContext<'a>, input: &'a Input) -> 
     })
 }
 
+pub fn reel_from_post<'a>(context: &'a OperationContext<'a>, input: &'a Input) -> Fut<'a, OpResult> {
+    Box::pin(async move {
+        let post = parse_publication_ref(input.opt_str("ref"))
+            .filter(|r| r.kind == PublicationRefKind::Post)
+            .ok_or_else(|| OpError::failed("expected a post reference"))?;
+        let language = input.str("locale");
+        let target = VideoTarget::InstagramReels;
+        let sqlite = context.sqlite()?;
+        let config = context.config()?;
+        let videos = context.services(&config)?.videos;
+        let source = || -> domain::Result<_> {
+            let (actor, media, caption): (i64, String, String) = sqlite.query_row(
+                "SELECT d.actor_id, coalesce(p.media_json,'[]'), coalesce(p.approved_text,p.source_text,'')
+                 FROM drafts d JOIN post_locales p ON p.draft_id=d.id
+                 WHERE d.post_id=? AND p.locale=? AND EXISTS (
+                    SELECT 1 FROM publication_targets WHERE publication_key=? AND status='published')",
+                db::rusqlite::params![post.id, language, post.to_string()],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )?;
+            let items = foundation::json::json_record_array(Some(&media));
+            let [item] = items.as_slice() else {
+                return Err(domain::Error::message(
+                    "expected exactly one attachment in the selected language",
+                ));
+            };
+            let asset = content::message::media_asset_id(item);
+            let path = item
+                .get("local_path")
+                .or_else(|| item.get("localPath"))
+                .and_then(Value::as_str);
+            let (id, filename, hash): (i64, String, String) = sqlite
+                .query_row(
+                    "SELECT id,filename,sha256 FROM studio_media_assets WHERE kind='video'
+                 AND (id=?1 OR (?1 IS NULL AND local_path=?2 AND actor_id=?3))",
+                    db::rusqlite::params![asset, path, actor],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )
+                .optional()?
+                .ok_or_else(|| domain::Error::message("attachment has no stored Studio video"))?;
+            let existing = sqlite
+                .query_row(
+                    "SELECT v.id FROM video_drafts v JOIN video_targets t ON t.video_draft_id=v.id
+                 WHERE v.studio_media_asset_id=? AND v.locale=? AND t.target=? AND v.status!='cancelled' LIMIT 1",
+                    db::rusqlite::params![id, language, target.as_str()],
+                    |r| r.get::<_, i64>(0),
+                )
+                .optional()?;
+            if let Some(id) = existing {
+                return Err(domain::Error::message(format!("already assigned to video:{id}")));
+            }
+            Ok((actor, id, filename, hash, caption))
+        };
+        let original = source()?;
+        let (actor, asset, filename, hash, caption) = &original;
+        let check = videos.asset_technical_check(*actor, *asset).await?;
+        let metadata = fields(json!({"caption":caption,"share_to_feed":false}));
+        let mut result = json!({"ref":post.to_string(),"locale":language,"asset":asset,"filename":filename,"sha256":hash,
+            "seconds":check.seconds,"width":check.width,"height":check.height,"target":target.as_str(),"metadata":metadata,"applied":false});
+        if input.bool("apply") {
+            let draft = immediate_transaction(sqlite, || {
+                if source()? != original {
+                    return Err(domain::Error::message("source changed during validation"));
+                }
+                let id = videos.create(*actor, *asset, Some(locale(language)))?;
+                videos.replace_targets(*actor, id, &[target])?;
+                videos.update_metadata(*actor, id, target, &metadata)?;
+                Ok(id)
+            })?;
+            videos
+                .publish(*actor, draft, false)
+                .await
+                .map_err(|e| OpError::failed(format!("check video:{draft} before retrying: {e}")))?;
+            result["draft_id"] = json!(draft);
+            result["queued"] = json!(true);
+            result["applied"] = json!(true);
+        }
+        Ok(result)
+    })
+}
+
 /// `publishVideoDraft`.
 pub fn video_publish<'a>(context: &'a OperationContext<'a>, input: &'a Input) -> Fut<'a, OpResult> {
     Box::pin(async move {

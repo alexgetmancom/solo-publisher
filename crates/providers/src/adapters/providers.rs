@@ -75,6 +75,7 @@ impl VideoProvider for ProviderCalls {
             account_id,
             public_url,
             caption,
+            metadata.get("share_to_feed").and_then(Value::as_bool).unwrap_or(true),
             request_id,
         )
         .await
