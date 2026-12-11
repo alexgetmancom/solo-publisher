@@ -2615,7 +2615,7 @@
       },
       {
         "stdout": "",
-        "stderr": "credential-set: target: Invalid option: expected one of \"zernio\"|\"discord\"\n",
+        "stderr": "credential-set: target: Invalid option: expected one of \"zernio\"|\"discord\"|\"youtube\"\n",
         "code": 1
       },
       {
