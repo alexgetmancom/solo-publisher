@@ -405,6 +405,17 @@ pub fn channel_disable<'a>(context: &'a OperationContext<'a>, input: &'a Input) 
 /// The key arrives on standard input, so it never appears in a command line.
 pub fn credential_set<'a>(context: &'a OperationContext<'a>, input: &'a Input) -> Fut<'a, OpResult> {
     Box::pin(async move {
+        if input.str("target") == "youtube" {
+            let config = context.config()?;
+            providers::channels::youtube::store_youtube_client(
+                &config,
+                context.sqlite()?,
+                &context.terminal()?.read_stdin()?,
+                context.now(),
+            )
+            .map_err(channel_error)?;
+            return Ok(json!({"target":"youtube","account":"Google OAuth web client"}));
+        }
         let target = ApiKeyTarget::parse(input.str("target"))
             .ok_or_else(|| OpError::failed(format!("unknown API key target: {}", input.str("target"))))?;
         let config = SharedConfig::new(Config::clone(&*context.config()?));

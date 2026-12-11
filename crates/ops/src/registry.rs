@@ -134,8 +134,7 @@ pub const POST_TARGETS: &[&str] = &[
 ];
 /// `CONNECT_PLATFORMS`.
 pub const CONNECT_PLATFORMS: &[&str] = &["threads", "instagram", "x", "youtube"];
-/// `API_KEY_TARGETS`.
-pub const API_KEY_TARGETS: &[&str] = &["zernio", "discord"];
+const CREDENTIAL_TARGETS: &[&str] = &["zernio", "discord", "youtube"];
 
 fn ref_option() -> Field {
     string()
@@ -515,10 +514,11 @@ fn definitions() -> Vec<OperationDef> {
             object(vec![
                 ("ref", ref_option()),
                 ("target", string().trim().min(1.0).example("x").describe("the target to send it to now")),
+                ("title", string().trim().min(1.0).optional()),
                 ("apply", apply_option()),
             ]),
             commands::resend)
-            .note("For a retained video, `--target tiktok` adds TikTok to a published Reel and confirms public publishing on `apply`. `--target instagram_reels` with `--apply` explicitly accepts the risk of a duplicate and queues one separate copy of an unresolved Zernio Reel. The preview shows the caption variation.")
+            .note("Use `--target youtube_shorts` with `--title` for a published Reel. For a retained video, `--target tiktok` adds TikTok to a published Reel and confirms public publishing on `apply`. `--target instagram_reels` with `--apply` explicitly accepts the risk of a duplicate and queues one separate copy of an unresolved Zernio Reel. The preview shows the caption variation.")
             .start_here("The post should have gone to one more platform.")
             .mutates()
             .agent(),
@@ -699,9 +699,9 @@ fn definitions() -> Vec<OperationDef> {
             object(vec![("channel", string().min(1.0).example("youtube_ru").describe("channel id"))]), admin::channel_disable)
             .mutates()
             .agent(),
-        op("credential-set", Channels, "Store an API key this Studio is handed rather than negotiates.",
-            object(vec![("target", enumeration(API_KEY_TARGETS).describe("service the key belongs to"))]), admin::credential_set)
-            .note("Reads the key from standard input, so it never appears in a command line or a shell history: `printf %s \"$KEY\" | ops credential-set --target zernio`. The key is checked against the service before it is stored, and .env is not consulted for it afterwards.")
+        op("credential-set", Channels, "Store a service key or Google OAuth web client.",
+            object(vec![("target", enumeration(CREDENTIAL_TARGETS).describe("service the key belongs to"))]), admin::credential_set)
+            .note("Read from standard input. For youtube supply Google web client JSON with this Studio’s /oauth/youtube redirect, then run connect-link for each channel. Zernio and Discord keys are checked against the service.")
             .mutates()
             .format(admin::format_credential_set),
         op("telegram-stories-login", Channels, "Sign this Studio's Stories account in and store its session.",

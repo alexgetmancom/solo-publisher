@@ -31,7 +31,7 @@ use domain::publishing::state::{
     is_audience_mutation_retryable, is_post_target_retryable, is_video_target_editable, is_video_target_schedulable,
     publication_status, video_draft_status,
 };
-use domain::publishing::video_service::validate_video_source;
+use domain::publishing::video_service::{ReelDestination, validate_video_source};
 use domain::publishing::video_settle::SettleVideoInput;
 use domain::publishing::video_types::VideoTarget;
 use domain::publishing::{Publishing, abandon::AbandonOutcome};
@@ -1395,7 +1395,7 @@ fn tiktok_scheduling_requires_consent_and_snapshots_the_zernio_account() {
 }
 
 #[test]
-fn resending_a_reel_queues_only_one_tiktok_delivery() {
+fn resending_a_reel_queues_one_delivery_per_destination() {
     let world = World::new();
     let source = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
     world.sql(&format!(
@@ -1416,17 +1416,40 @@ fn resending_a_reel_queues_only_one_tiktok_delivery() {
     let mut config = foundation::config::load_config([("PUBLIC_BASE_URL", "https://studio.example/")]).unwrap();
     config.zernio_api_key = Some("test-zernio".into());
 
-    let plan = publishing.resend_video_to_tiktok(&config, 1, 15, false).unwrap();
+    let plan = publishing
+        .resend_reel(&config, 1, 15, ReelDestination::TikTok, false)
+        .unwrap();
     assert_eq!(plan["caption"], "Episode #game");
     assert_eq!(publishing.list_video_targets(1).unwrap().len(), 1);
-    publishing.resend_video_to_tiktok(&config, 1, 15, true).unwrap();
-    assert!(publishing.resend_video_to_tiktok(&config, 1, 15, true).is_err());
+    publishing
+        .resend_reel(&config, 1, 15, ReelDestination::TikTok, true)
+        .unwrap();
+    assert!(
+        publishing
+            .resend_reel(&config, 1, 15, ReelDestination::TikTok, true)
+            .is_err()
+    );
     let targets = publishing.list_video_targets(1).unwrap();
     assert_eq!(targets.len(), 2);
     assert_eq!(targets[0].status, "published");
     assert_eq!(targets[1].target, "tiktok");
     assert_eq!(targets[1].status, "scheduled");
     assert_eq!(targets[1].metadata["caption"], "Episode #game");
+    world.sql(
+        "UPDATE channel_connections SET platform='youtube',provider='native',id='youtube_ru' WHERE id='tiktok_ru'",
+    );
+    let shorts = ReelDestination::YoutubeShorts { title: "Episode" };
+    assert!(publishing.resend_reel(&config, 1, 15, shorts, true).is_err());
+    config.youtube_ru_client_id = Some("id".into());
+    config.youtube_ru_client_secret = Some("secret".into());
+    config.youtube_ru_refresh_token = Some("token".into());
+    publishing.resend_reel(&config, 1, 15, shorts, true).unwrap();
+    assert!(publishing.resend_reel(&config, 1, 15, shorts, true).is_err());
+    let targets = publishing.list_video_targets(1).unwrap();
+    assert_eq!(targets.len(), 3);
+    assert_eq!(targets[0].status, "published");
+    assert_eq!(targets[2].metadata["description"], "Episode #game");
+    assert_eq!(targets[2].metadata["title"], "Episode");
 }
 
 #[test]

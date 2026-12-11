@@ -43,6 +43,87 @@ fn redirect_uri(config: &Config) -> String {
     format!("{}/oauth/youtube", base_url(config))
 }
 
+const CLIENT_TARGET: &str = "youtube_client";
+
+/// Google issues one web client for the Studio callback. Each channel still
+/// grants its own refresh token, independently of the other language.
+pub fn store_youtube_client(config: &Config, sqlite: &Connection, input: &str, now: Timestamp) -> Result<()> {
+    let key = required_key(config)?;
+    let document: Value = serde_json::from_str(input).map_err(|_| Error::message("Expected Google OAuth JSON"))?;
+    let web = &document["web"];
+    let id = web["client_id"].as_str().unwrap_or_default();
+    let secret = web["client_secret"].as_str().unwrap_or_default();
+    let redirect = redirect_uri(config);
+    if !id.ends_with(".apps.googleusercontent.com")
+        || secret.trim().is_empty()
+        || !web["redirect_uris"]
+            .as_array()
+            .is_some_and(|uris| uris.iter().any(|uri| uri == &redirect))
+    {
+        return Err(Error::message(format!(
+            "Expected a Google web client with redirect URI {redirect}"
+        )));
+    }
+    for locale in [Locale::Ru, Locale::En] {
+        let credentials = youtube_credentials(config, locale);
+        if credentials.client_id.is_some_and(|current| current != id)
+            || (credentials.refresh_token.is_some() && credentials.client_id.is_none())
+        {
+            return Err(Error::message("Cannot replace another YouTube client's credentials"));
+        }
+    }
+    let stamp = to_iso_string(now);
+    let read = platform_token(sqlite, CLIENT_TARGET)?;
+    if read.as_ref().is_some_and(|row| row.account_id.as_deref() != Some(id)) {
+        return Err(Error::message("YouTube client changed"));
+    }
+    let saved = crate::channels::token_store::store_platform_token_unless_changed(
+        sqlite,
+        CLIENT_TARGET,
+        &TokenWrite {
+            sealed_token: seal(secret, &key),
+            account_id: Some(id.to_owned()),
+            seed_fingerprint: None,
+            sealed_refresh_token: None,
+            expires_at: None,
+            refreshed_at: stamp.clone(),
+            updated_at: stamp,
+            upload_limit_bytes: None,
+        },
+        read.as_ref(),
+    )?;
+    if !saved {
+        return Err(Error::message("YouTube client changed"));
+    }
+    Ok(())
+}
+
+pub(super) fn load_youtube_client(config: &SharedConfig, sqlite: &Connection) -> Result<()> {
+    let Some(row) = platform_token(sqlite, CLIENT_TARGET)? else {
+        return Ok(());
+    };
+    let id = row
+        .account_id
+        .ok_or_else(|| Error::message("Missing stored Google client ID"))?;
+    let current = config.load();
+    let secret = open(&row.sealed_token, &required_key(&current)?)?;
+    if [Locale::Ru, Locale::En].iter().all(|l| {
+        let c = youtube_credentials(&current, *l);
+        c.client_id == Some(id.as_str()) && c.client_secret == Some(secret.as_str())
+    }) {
+        return Ok(());
+    }
+    config.update(|old| {
+        let mut next = old.clone();
+        next.youtube_ru_client_id = Some(id.clone());
+        next.youtube_en_client_id = Some(id.clone());
+        next.youtube_ru_client_secret = Some(secret.clone());
+        next.youtube_en_client_secret = Some(secret.clone());
+        next
+    });
+    Ok(())
+}
+
 fn required_key(config: &Config) -> Result<SecretKey> {
     encryption_key(config)?.ok_or_else(|| Error::message("TOKEN_ENCRYPTION_KEY is required to connect an account"))
 }

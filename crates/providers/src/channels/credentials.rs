@@ -145,6 +145,7 @@ pub(crate) fn assign(config: &SharedConfig, assignments: &[(Setting, &str)]) {
 /// the stored API keys, the connected YouTube channels — in that order. A
 /// store that fails stops the rest, and what was applied before it stays applied.
 pub fn apply_stored_credentials(config: &SharedConfig, sqlite: &Connection) -> Result<()> {
+    youtube::load_youtube_client(config, sqlite)?;
     let current = config.load();
     let mut patch = ConfigPatch::default();
     let applied = stored_credentials(&current, sqlite, &mut patch);

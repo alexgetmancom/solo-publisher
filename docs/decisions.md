@@ -217,3 +217,7 @@ Reconciliation bundles newly reported verification states into a single Telegram
 ## Reels from published posts
 
 `reel-from-post` previews one language's stored video and caption. Applying it queues a Reel without feed sharing through the existing video worker. The operations catalog, delivery count and usage fixtures include the new command. Other video drafts retain their feed sharing default.
+
+## YouTube client and Shorts
+
+The operations catalog now accepts a Google web client through credential-set on standard input. The encrypted client secret belongs to the Studio, while each language keeps its own channel grant. A retained Reel can be sent to youtube_shorts with an explicit title. The original caption becomes the description and existing deliveries stay settled.

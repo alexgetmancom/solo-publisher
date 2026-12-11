@@ -47,3 +47,34 @@ async fn ticks_run_over_an_empty_studio() {
         "the first cycle adopts the boot identity, the second sees itself"
     );
 }
+
+#[tokio::test(flavor = "current_thread")]
+async fn a_web_client_is_shared_but_does_not_authorize_either_youtube_channel() {
+    use providers::channels::youtube::store_youtube_client;
+    let db = BackendDb::open(":memory:").unwrap();
+    let config = SharedConfig::new(
+        load_config([
+            ("TOKEN_ENCRYPTION_KEY".to_owned(), "22".repeat(32)),
+            ("PUBLIC_BASE_URL".to_owned(), "https://studio.example".to_owned()),
+        ])
+        .unwrap(),
+    );
+    let json = r#"{"web":{"client_id":"test.apps.googleusercontent.com","client_secret":"example-value","redirect_uris":["https://studio.example/oauth/youtube"]}}"#;
+    let now = jiff::Timestamp::now();
+    assert!(
+        store_youtube_client(
+            &config.load(),
+            unsafe_db(&db),
+            &json.replace("studio.example", "wrong.example"),
+            now
+        )
+        .is_err()
+    );
+    store_youtube_client(&config.load(), unsafe_db(&db), json, now).unwrap();
+    credentials_tick(&config, &db).await.unwrap();
+    let current = config.load();
+    assert_eq!(current.youtube_en_client_secret.as_deref(), Some("example-value"));
+    assert_eq!(current.youtube_ru_client_id, current.youtube_en_client_id);
+    assert!(current.youtube_en_refresh_token.is_none() && current.youtube_ru_refresh_token.is_none());
+    assert!(store_youtube_client(&current, unsafe_db(&db), &json.replace("test.apps", "other.apps"), now).is_err());
+}

@@ -95,6 +95,12 @@ fn locked(code: &str) -> Error {
     StudioError::new(code).into()
 }
 
+#[derive(Clone, Copy)]
+pub enum ReelDestination<'a> {
+    TikTok,
+    YoutubeShorts { title: &'a str },
+}
+
 impl Publishing<'_> {
     fn retention_until(&self, retention_hours: i64) -> String {
         iso_at(self.now_ms() + retention_hours * 60 * 60_000)
@@ -562,40 +568,78 @@ impl Publishing<'_> {
         }
     }
 
-    /// Deliver an existing Reel to TikTok while its original video is still retained.
-    pub fn resend_video_to_tiktok(
+    /// Deliver an existing Reel while its original video is still retained.
+    pub fn resend_reel(
         &self,
         config: &Config,
         draft_id: i64,
         prepare_lead_minutes: i64,
+        destination: ReelDestination<'_>,
         apply: bool,
     ) -> Result<Value> {
+        let target = match destination {
+            ReelDestination::TikTok => VideoTarget::TikTok,
+            ReelDestination::YoutubeShorts { .. } => VideoTarget::YoutubeShorts,
+        };
         let plan = || {
             let draft = self.get_video_draft(draft_id)?;
             if video_source_path(self.sqlite, draft.studio_media_asset_id)?.is_none() {
                 return Err(locked("err.source-missing"));
             }
-            if video_target(self.sqlite, draft_id, VideoTarget::TikTok.as_str())?.is_some() {
-                return Err(Error::message("This video already has a TikTok target"));
+            if video_target(self.sqlite, draft_id, target.as_str())?.is_some() {
+                return Err(Error::message(format!(
+                    "This video already has a {} target",
+                    target.label()
+                )));
             }
             let reel = video_target(self.sqlite, draft_id, VideoTarget::InstagramReels.as_str())?
                 .filter(|target| target.status == "published")
                 .ok_or_else(|| Error::message("This video has no published Instagram Reel"))?;
-            let route = self.video_delivery_route(VideoTarget::TikTok, &draft.locale)?;
-            if config.zernio_api_key.as_deref().is_none_or(str::is_empty) {
-                return Err(locked("err.tiktok-not-configured"));
-            }
+            let route = self.video_delivery_route(target, &draft.locale)?;
             let caption = reel.metadata.get("caption").and_then(Value::as_str).unwrap_or_default();
-            let metadata = object(json!({"caption": caption}));
-            assert_video_metadata(VideoTarget::TikTok, &metadata)?;
+            let metadata = match destination {
+                ReelDestination::TikTok => {
+                    if config.zernio_api_key.as_deref().is_none_or(str::is_empty) {
+                        return Err(locked("err.tiktok-not-configured"));
+                    }
+                    object(json!({"caption":caption}))
+                }
+                ReelDestination::YoutubeShorts { title } => {
+                    let tokens = if draft.locale == "en" {
+                        [
+                            &config.youtube_en_client_id,
+                            &config.youtube_en_client_secret,
+                            &config.youtube_en_refresh_token,
+                        ]
+                    } else {
+                        [
+                            &config.youtube_ru_client_id,
+                            &config.youtube_ru_client_secret,
+                            &config.youtube_ru_refresh_token,
+                        ]
+                    };
+                    if tokens.iter().any(|token| token.as_deref().is_none_or(str::is_empty)) {
+                        return Err(locked("err.youtube-not-configured"));
+                    }
+                    if title.trim().is_empty() {
+                        return Err(Error::message("YouTube Shorts needs a title"));
+                    }
+                    object(json!({"title":title,"description":caption,"tags":[]}))
+                }
+            };
+            assert_video_metadata(target, &metadata)?;
             let mut answer = json!({
                 "ref": publication_ref(PublicationRefKind::Video, draft_id),
                 "label": draft.label,
-                "target": VideoTarget::TikTok.as_str(),
+                "target": target.as_str(),
                 "provider": route.provider,
                 "caption": caption,
                 "applied": apply,
             });
+            if let ReelDestination::YoutubeShorts { title } = destination {
+                answer["title"] = json!(title);
+                answer["locale"] = json!(draft.locale);
+            }
             if apply {
                 let now = self.now();
                 let inserted = self.sqlite.execute(
@@ -603,11 +647,11 @@ impl Publishing<'_> {
                        select ?, ?, ?, 'editing', ?, ?
                        where exists (select 1 from "video_targets" where "id" = ? and "status" = 'published')
                        on conflict ("video_draft_id", "target") do nothing"#,
-                    params![draft_id, VideoTarget::TikTok.as_str(), crate::json::stringify_object(&metadata), now, now, reel.id],
+                    params![draft_id, target.as_str(), crate::json::stringify_object(&metadata), now, now, reel.id],
                 )?;
                 if inserted == 0 {
                     return Err(Error::message(
-                        "The video delivery state changed before TikTok could be queued",
+                        "The video delivery state changed before the new target could be queued",
                     ));
                 }
                 let scheduled_at = immediate_schedule_time(self.clock.now());
@@ -618,10 +662,10 @@ impl Publishing<'_> {
                     .map(|ms| ms / 1_000.0);
                 self.schedule_video(
                     draft_id,
-                    &[(VideoTarget::TikTok, scheduled_at)],
+                    &[(target, scheduled_at)],
                     prepare_lead_minutes,
                     duration,
-                    true,
+                    target == VideoTarget::TikTok,
                 )?;
                 answer["scheduledAt"] = json!(foundation::time::to_iso_string(scheduled_at));
             }

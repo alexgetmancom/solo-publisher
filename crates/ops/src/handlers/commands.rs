@@ -576,13 +576,21 @@ pub fn skip<'a>(context: &'a OperationContext<'a>, input: &'a Input) -> Fut<'a, 
 
 pub fn resend<'a>(context: &'a OperationContext<'a>, input: &'a Input) -> Fut<'a, OpResult> {
     Box::pin(async move {
+        use domain::publishing::video_service::ReelDestination;
+        if input.opt_str("title").is_some()
+            && !(input.str("ref").starts_with("video:") && input.str("target") == "youtube_shorts")
+        {
+            return Err(OpError::failed("A title is only valid for a YouTube Short"));
+        }
         if let Some(video) = input.str("ref").strip_prefix("video:") {
             let draft_id = video
                 .parse::<i64>()
                 .map_err(|_| OpError::failed("Invalid video reference"))?;
             let target = input.str("target");
-            if !matches!(target, "tiktok" | "instagram_reels") {
-                return Err(OpError::failed("A video can be resent to TikTok or Instagram Reels"));
+            if !matches!(target, "tiktok" | "instagram_reels" | "youtube_shorts") {
+                return Err(OpError::failed(
+                    "A video can be resent to TikTok, YouTube Shorts or Instagram Reels",
+                ));
             }
             let config = context.config()?;
             let video = context.services(&config)?.settings.studio_profile()?.video;
@@ -596,10 +604,20 @@ pub fn resend<'a>(context: &'a OperationContext<'a>, input: &'a Input) -> Fut<'a
                         input.bool("apply"),
                     )?);
                 }
-                Ok(handle.publishing.resend_video_to_tiktok(
+                let destination = if target == "youtube_shorts" {
+                    ReelDestination::YoutubeShorts {
+                        title: input
+                            .opt_str("title")
+                            .ok_or_else(|| OpError::failed("YouTube Shorts needs a title"))?,
+                    }
+                } else {
+                    ReelDestination::TikTok
+                };
+                Ok(handle.publishing.resend_reel(
                     &config,
                     draft_id,
                     video.prepare_lead_minutes,
+                    destination,
                     input.bool("apply"),
                 )?)
             })
