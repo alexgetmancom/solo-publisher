@@ -39,6 +39,7 @@ services:
       PUBLIC_MEDIA_BASE_URL: ${STUDIO_PUBLIC_BASE_URL:?set this Studio's public base URL}/media/staging
       # Empty means this Studio publishes to no Telegram channel.
       TELEGRAM_CHANNEL_USERNAME: ${TELEGRAM_CHANNEL_USERNAME:-}
+      INSTAGRAM_TRIAL_WEEK_START: ${INSTAGRAM_TRIAL_WEEK_START:-}
       # The host's single Bot API server, reached by its network alias. The
       # alias is the name every Studio uses; the container name carries the
       # compose project it happens to have been created under and is not it.

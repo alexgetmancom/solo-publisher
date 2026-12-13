@@ -391,7 +391,10 @@ pub fn video_library<'a>(context: &'a OperationContext<'a>, _input: &'a Input) -
                 sqlite,
                 "SELECT id, video_draft_id, target, status, external_id, external_url, published_at,
                         CASE WHEN json_valid(metadata_json) THEN
-                             NULLIF(TRIM(json_extract(metadata_json, '$.gameUrl')), '') END AS game_url
+                             NULLIF(TRIM(json_extract(metadata_json, '$.gameUrl')), '') END AS game_url,
+                        CASE WHEN target = 'instagram_reels' AND delivery_provider = 'zernio'
+                                  AND status = 'published' AND json_valid(metadata_json) THEN
+                             json_extract(metadata_json, '$.trialWeekStart') END AS trial_week_start
                    FROM video_targets ORDER BY id ASC",
                 [],
             )?;
@@ -423,8 +426,10 @@ pub fn video_library<'a>(context: &'a OperationContext<'a>, _input: &'a Input) -
                     .filter(|target| target["video_draft_id"] == video["id"])
                     .cloned()
                     .map(|mut target| {
-                        if !target["game_url"].is_string() {
-                            target.remove("game_url");
+                        for key in ["game_url", "trial_week_start"] {
+                            if !target[key].is_string() {
+                                target.remove(key);
+                            }
                         }
                         Value::Object(target)
                     })
@@ -433,7 +438,11 @@ pub fn video_library<'a>(context: &'a OperationContext<'a>, _input: &'a Input) -
                 Value::Object(video)
             })
             .collect();
-        Ok(json!({"exported_at": exported_at, "videos": videos, "games": games}))
+        let mut library = json!({"exported_at": exported_at, "videos": videos, "games": games});
+        if let Some(start) = context.config()?.instagram_trial_week_start {
+            library["instagram_trial_week_start"] = json!(foundation::time::iso_at(start));
+        }
+        Ok(library)
     })
 }
 

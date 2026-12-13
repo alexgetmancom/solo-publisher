@@ -143,6 +143,8 @@ pub struct Config {
     pub instagram_app_id: Option<String>,
     pub instagram_app_secret: Option<String>,
     pub instagram_graph_api_version: String,
+    /// UTC milliseconds. A fixed start keeps restarts from extending the trial week.
+    pub instagram_trial_week_start: Option<i64>,
     pub youtube_ru_client_id: Option<String>,
     pub youtube_ru_client_secret: Option<String>,
     pub youtube_ru_refresh_token: Option<String>,
@@ -329,6 +331,19 @@ pub fn load_config<K: AsRef<str>, V: AsRef<str>>(
     let instagram_app_id = s.string("INSTAGRAM_APP_ID");
     let instagram_app_secret = s.string("INSTAGRAM_APP_SECRET");
     let instagram_graph_api_version = s.string_or("INSTAGRAM_GRAPH_API_VERSION", "v23.0");
+    let instagram_trial_week_start =
+        s.string("INSTAGRAM_TRIAL_WEEK_START")
+            .and_then(|value| match value.parse::<jiff::Timestamp>() {
+                Ok(start) => Some(start.as_millisecond()),
+                Err(_) => {
+                    s.issue(
+                        "INSTAGRAM_TRIAL_WEEK_START",
+                        "Expected an ISO instant with an explicit offset".into(),
+                        true,
+                    );
+                    None
+                }
+            });
     let youtube_ru_client_id = s.string("YOUTUBE_RU_CLIENT_ID");
     let youtube_ru_client_secret = s.string("YOUTUBE_RU_CLIENT_SECRET");
     let youtube_ru_refresh_token = s.string("YOUTUBE_RU_REFRESH_TOKEN");
@@ -473,6 +488,7 @@ pub fn load_config<K: AsRef<str>, V: AsRef<str>>(
         instagram_app_id,
         instagram_app_secret,
         instagram_graph_api_version,
+        instagram_trial_week_start,
         youtube_ru_client_id,
         youtube_ru_client_secret,
         youtube_ru_refresh_token,

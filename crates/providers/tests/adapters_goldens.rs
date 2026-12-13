@@ -464,8 +464,7 @@ async fn run(operation: &str, inputs: &Value, ctx: AdapterContext, files: &Path)
                 &ctx,
                 input["accountId"].as_str().unwrap(),
                 input["publicUrl"].as_str().unwrap(),
-                input["metadata"]["caption"].as_str().unwrap(),
-                true,
+                input["metadata"].as_object().unwrap(),
                 input["requestId"].as_str().unwrap(),
             )
             .await?;

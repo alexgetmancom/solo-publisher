@@ -259,10 +259,17 @@ pub async fn publish_zernio_instagram_reel(
     ctx: &AdapterContext,
     account_id: &str,
     public_url: &str,
-    caption: &str,
-    share_to_feed: bool,
+    metadata: &Map<String, Value>,
     request_id: &str,
 ) -> Result<ZernioPublication> {
+    let caption = metadata.get("caption").and_then(Value::as_str).unwrap_or_default();
+    let share_to_feed = metadata.get("share_to_feed").and_then(Value::as_bool).unwrap_or(true);
+    let data = if metadata.get("trialWeekStart").is_some_and(Value::is_string) {
+        // A single video is a Reel. Zernio only documents contentType for Stories.
+        json!({"trialParams": {"graduationStrategy": "SS_PERFORMANCE"}, "shareToFeed": share_to_feed})
+    } else {
+        json!({"contentType": "reels", "shareToFeed": share_to_feed})
+    };
     publish_publication(
         ctx,
         PublicationInput {
@@ -270,7 +277,7 @@ pub async fn publish_zernio_instagram_reel(
             platform: ZernioPlatform::Instagram,
             content: caption.trim_text(),
             media_items: vec![json!({"type": "video", "url": public_url})],
-            platform_specific_data: Some(json!({"contentType": "reels", "shareToFeed": share_to_feed})),
+            platform_specific_data: Some(data),
             request_id,
         },
     )

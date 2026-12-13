@@ -66,16 +66,15 @@ impl VideoProvider for ProviderCalls {
         metadata: &Value,
         request_id: &str,
     ) -> domain::Result<ProviderOutcome> {
-        let caption = metadata
-            .get("caption")
-            .and_then(Value::as_str)
+        let metadata = metadata
+            .as_object()
+            .filter(|fields| fields.get("caption").is_some_and(Value::is_string))
             .ok_or_else(|| domain::Error::message("Instagram metadata has no caption"))?;
         let published = publish_zernio_instagram_reel(
             &self.context(self.config.load()),
             account_id,
             public_url,
-            caption,
-            metadata.get("share_to_feed").and_then(Value::as_bool).unwrap_or(true),
+            metadata,
             request_id,
         )
         .await

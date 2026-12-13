@@ -97,6 +97,74 @@ fn rows<'a>(outcome: &'a Value, table: &str) -> Vec<&'a str> {
 }
 
 #[test]
+fn zernio_freezes_a_trial_only_for_first_publications_inside_the_week() {
+    let base = rust_only(Value::Null);
+    let scenario = base["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["name"] == "zernio prepare is a checkpoint and the linked publication is published")
+        .unwrap();
+    for (index, (start, trial)) in [
+        ("", false),
+        ("2026-03-01T10:00:00.001Z", false),
+        ("2026-03-01T13:00:00+03:00", true),
+        ("2026-02-22T10:00:00.001Z", true),
+        ("2026-02-22T10:00:00.000Z", false),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut spec = rust_only(json!([scenario]));
+        spec["env"]["INSTAGRAM_TRIAL_WEEK_START"] = start.into();
+        if !trial {
+            let steps = spec["scenarios"][0]["steps"].as_array_mut().unwrap();
+            steps.insert(steps.len() - 1, json!({"sql":
+                "UPDATE video_targets SET metadata_json = json_set(metadata_json, '$.trialWeekStart', '2025-01-01T10:00:00.000Z') WHERE id = 1"
+            }));
+        }
+        let outcome = &support::rust_side(&spec, call, &format!("trial-week-{}-{index}", std::process::id()))[0];
+        let requests = outcome["requests"].as_array().unwrap();
+        assert_eq!(requests.len(), 1);
+        let body: Value = serde_json::from_str(requests[0]["body"]["text"].as_str().unwrap()).unwrap();
+        let options = &body["platforms"][0]["platformSpecificData"];
+        assert_eq!(body["content"], "Cap");
+        assert_eq!(options["shareToFeed"], true);
+        assert_eq!(
+            options["trialParams"],
+            if trial {
+                json!({"graduationStrategy":"SS_PERFORMANCE"})
+            } else {
+                Value::Null
+            }
+        );
+        let target = rows(outcome, "video_targets")[0];
+        assert_eq!(target.contains("trialWeekStart"), trial, "{target}");
+        assert!(target.contains("text:'published'"), "{target}");
+    }
+}
+
+#[test]
+fn an_unconfirmed_trial_stays_in_verification_after_the_week() {
+    let base = rust_only(Value::Null);
+    let scenario = base["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["name"] == "zernio publication without a platform link waits and is never sent again")
+        .unwrap();
+    let mut spec = rust_only(json!([scenario]));
+    spec["env"]["INSTAGRAM_TRIAL_WEEK_START"] = "2026-02-22T10:01:00Z".into();
+    let outcome = &support::rust_side(&spec, call, &format!("trial-verify-{}", std::process::id()))[0];
+    assert_eq!(outcome["requests"].as_array().unwrap().len(), 1);
+    let target = rows(outcome, "video_targets")[0];
+    assert!(
+        target.contains("trialWeekStart") && target.contains("text:'verification_required'"),
+        "{target}"
+    );
+}
+
+#[test]
 fn abandoned_family_uploads_expire_after_seven_days() {
     let paths = json!([
         "video-media/orphan.jpg",
