@@ -349,18 +349,24 @@ pub fn reel_from_post<'a>(context: &'a OperationContext<'a>, input: &'a Input) -
         let target = VideoTarget::InstagramReels;
         let sqlite = context.sqlite()?;
         let config = context.config()?;
-        let videos = context.services(&config)?.videos;
+        let services = context.services(&config)?;
+        let videos = services.videos;
         let source = || -> domain::Result<_> {
-            let (actor, media, caption): (i64, String, String) = sqlite.query_row(
-                "SELECT d.actor_id, coalesce(p.media_json,'[]'), coalesce(p.approved_text,p.source_text,'')
-                 FROM drafts d JOIN post_locales p ON p.draft_id=d.id
-                 WHERE d.post_id=? AND p.locale=? AND EXISTS (
+            let (actor, draft): (i64, i64) = sqlite.query_row(
+                "SELECT actor_id, id FROM drafts
+                 WHERE post_id=? AND EXISTS (
                     SELECT 1 FROM publication_targets WHERE publication_key=? AND status='published')",
-                db::rusqlite::params![post.id, language, post.to_string()],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                db::rusqlite::params![post.id, post.to_string()],
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )?;
-            let items = foundation::json::json_record_array(Some(&media));
-            let [item] = items.as_slice() else {
+            let preview = services.posts.preview(actor, draft)?;
+            let selected = preview
+                .locales
+                .into_iter()
+                .find(|entry| entry.locale == locale(language))
+                .filter(|entry| !entry.own_media.is_empty() || !entry.text.trim().is_empty())
+                .ok_or_else(|| domain::Error::message("post has no content in the selected language"))?;
+            let [item] = selected.media.as_slice() else {
                 return Err(domain::Error::message(
                     "expected exactly one attachment in the selected language",
                 ));
@@ -390,7 +396,7 @@ pub fn reel_from_post<'a>(context: &'a OperationContext<'a>, input: &'a Input) -
             if let Some(id) = existing {
                 return Err(domain::Error::message(format!("already assigned to video:{id}")));
             }
-            Ok((actor, id, filename, hash, caption))
+            Ok((actor, id, filename, hash, selected.text))
         };
         let original = source()?;
         let (actor, asset, filename, hash, caption) = &original;

@@ -561,6 +561,73 @@ fn lifecycle() {
     replay("lifecycle");
 }
 
+#[tokio::test]
+async fn localized_reel_uses_the_shared_clip_only_with_local_content() {
+    let posts: Value = serde_json::from_str(include_str!("scenarios/reads.json")).unwrap();
+    let videos: Value = serde_json::from_str(include_str!("scenarios/lifecycle.json")).unwrap();
+    let dir = repo().join(format!("_trash-rust/tmp/ops-reel-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("data")).unwrap();
+    let case = Case {
+        dir: dir.clone(),
+        vars: vec![
+            ("DATA_DIR".into(), dir.join("data").display().to_string()),
+            ("STUDIO_ACTOR_IDS".into(), "42".into()),
+        ],
+        clock: Rc::new(FixedClock(Cell::new(instant(posts["clock"].as_str().unwrap())))),
+        http: HttpClient::new(Rc::new(Canned {
+            responses: RefCell::default(),
+            requests: RefCell::default(),
+        })),
+        cwd: repo(),
+        _spec: &posts,
+    };
+    case.step(&posts["cases"][1]["steps"][0]).await;
+    let clip = &videos["cases"][4]["steps"];
+    case.step(&clip[0]).await;
+    case.step(&json!({"sql": clip[2]["sql"].as_str().unwrap().replace("$CASE", &dir.display().to_string())}))
+        .await;
+    case.sqlite(|db| {
+        db.execute(
+            r#"UPDATE post_locales SET media_json='[{"type":"video","asset_id":1}]' WHERE draft_id=1 AND locale='ru'"#,
+            [],
+        )
+        .unwrap();
+    });
+    let preview = json!({"op":"reel-from-post","args":{"ref":"post:101","locale":"en"}});
+    let result = case.step(&preview).await.unwrap();
+    assert_eq!(result["result"]["asset"], 1, "{result}");
+    assert_eq!(
+        result["result"]["metadata"]["caption"],
+        "Astra launch day in English\nBody"
+    );
+    assert_eq!(result["result"]["applied"], false);
+    case.sqlite(|db| {
+        db.execute(
+            "UPDATE post_locales SET source_text='' WHERE draft_id=1 AND locale='en'",
+            [],
+        )
+        .unwrap();
+    });
+    let empty = case.step(&preview).await.unwrap();
+    assert_eq!(
+        empty["error"]["message"],
+        "post has no content in the selected language"
+    );
+    // A missing dubbed clip must not silently turn into the original.
+    case.sqlite(|db| {
+        db.execute(
+            r#"UPDATE post_locales SET approved_text='English', media_json='[{"type":"video","asset_id":99}]'
+               WHERE draft_id=1 AND locale='en'"#,
+            [],
+        )
+        .unwrap();
+    });
+    let missing = case.step(&preview).await.unwrap();
+    assert_eq!(missing["error"]["message"], "attachment has no stored Studio video");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 #[test]
 fn mcp() {
     replay("mcp");
