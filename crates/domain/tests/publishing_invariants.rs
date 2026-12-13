@@ -1142,6 +1142,49 @@ fn a_platform_that_already_published_is_never_rescheduled() {
 }
 
 #[test]
+fn an_instagram_trial_belongs_to_one_draft_and_freezes_at_scheduling() {
+    let world = video_world();
+    world.sql(&format!(
+        "INSERT INTO channel_connections (id, platform, locale, provider, provider_account_id, label, created_at, updated_at) VALUES ('instagram:ru', 'instagram', 'ru', 'zernio', 'acc-ig', 'IG', '{T0}', '{T0}')"
+    ));
+    let publishing = world.publishing();
+    let instagram = VideoTarget::InstagramReels;
+    publishing.replace_video_targets(1, &[instagram.as_str()]).unwrap();
+    publishing.set_instagram_trial(1, true).unwrap();
+    publishing.set_instagram_trial(1, true).unwrap();
+    publishing
+        .save_video_metadata(1, instagram, json!({"caption": "Updated"}).as_object().unwrap())
+        .unwrap();
+    let schedule = [(instagram, in_an_hour()[0].1)];
+    world.sql("UPDATE channel_connections SET provider = 'native' WHERE platform = 'instagram'");
+    assert_eq!(
+        publishing
+            .schedule_video(1, &schedule, 10, None, false)
+            .unwrap_err()
+            .to_string(),
+        "err.video-trial-unavailable"
+    );
+    assert_eq!(world.int("SELECT count(*) FROM video_jobs"), 0);
+    world.sql("UPDATE channel_connections SET provider = 'zernio' WHERE platform = 'instagram'");
+    publishing.schedule_video(1, &schedule, 10, None, false).unwrap();
+    assert_eq!(
+        publishing.set_instagram_trial(1, false).unwrap_err().to_string(),
+        "err.video-metadata-locked"
+    );
+    let queued = &publishing.list_video_targets(1).unwrap()[0];
+    assert_eq!(queued.metadata["instagramTrial"], true);
+    assert_eq!(queued.metadata["caption"], "Updated");
+    assert_eq!(queued.status, "scheduled");
+    let next = publishing.create_video_draft(42, 1, 24, content::Locale::Ru).unwrap();
+    publishing.replace_video_targets(next, &[instagram.as_str()]).unwrap();
+    assert!(
+        !publishing.list_video_targets(next).unwrap()[0]
+            .metadata
+            .contains_key("instagramTrial")
+    );
+}
+
+#[test]
 fn an_undelivered_platform_is_scheduled_with_a_prepare_and_publish_pair() {
     let world = video_world();
     world

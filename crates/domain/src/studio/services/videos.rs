@@ -527,6 +527,13 @@ impl<'a, A: MediaProbe + VideoProvider + YoutubeUploads> VideoService<'a, A> {
             .history(&video_ref(publication_id), limit.unwrap_or(50))
     }
 
+    pub fn set_instagram_trial(&self, actor_id: i64, publication_id: i64, trial: bool) -> Result<()> {
+        self.studio.track("studio.video.edit", || {
+            self.owned(actor_id, publication_id)?;
+            self.studio.publishing.set_instagram_trial(publication_id, trial)
+        })
+    }
+
     pub fn update_metadata(
         &self,
         actor_id: i64,

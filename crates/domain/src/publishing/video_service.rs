@@ -25,7 +25,7 @@ use super::video_audio::background_music_likely_missing;
 use super::video_data::{VideoJobKind, video_target};
 use super::video_metadata_limits::assert_video_metadata;
 use super::video_settle::SettleVideoInput;
-use super::video_types::{VideoTarget, VideoTechnicalCheck};
+use super::video_types::{VideoTarget, VideoTechnicalCheck, is_trial_reel};
 use crate::application::ports::{DomainEventInput, Severity};
 use crate::application::publication_ref::{PublicationRefKind, publication_ref};
 use crate::channels::channel_for_video;
@@ -248,6 +248,40 @@ impl Publishing<'_> {
         Ok(remaining == 0)
     }
 
+    /// Set the audience on the final review, before any delivery is queued.
+    /// No toggle: replaying a Telegram callback must repeat the same choice.
+    pub fn set_instagram_trial(&self, video_draft_id: i64, trial: bool) -> Result<()> {
+        immediate_transaction(self.sqlite, || {
+            let draft = self.get_video_draft(video_draft_id)?;
+            if trial
+                && self
+                    .video_delivery_route(VideoTarget::InstagramReels, &draft.locale)?
+                    .provider
+                    != "zernio"
+            {
+                return Err(locked("err.video-trial-unavailable"));
+            }
+            let changed = self.sqlite.execute(
+                "UPDATE video_targets
+                    SET metadata_json = json_patch(metadata_json, ?1), updated_at = ?2
+                  WHERE video_draft_id = ?3 AND target = 'instagram_reels'
+                    AND status IN ('draft', 'editing')
+                    AND provider_post_id IS NULL AND external_id IS NULL AND published_at IS NULL
+                    AND EXISTS (SELECT 1 FROM video_drafts WHERE id = ?3 AND status IN ('draft','editing'))
+                    AND NOT EXISTS (SELECT 1 FROM video_jobs WHERE video_target_id = video_targets.id AND status = 'running')",
+                params![
+                    if trial { r#"{"instagramTrial":true}"# } else { r#"{"instagramTrial":null}"# },
+                    self.now(),
+                    video_draft_id,
+                ],
+            )?;
+            if changed != 1 {
+                return Err(locked("err.video-metadata-locked"));
+            }
+            Ok(())
+        })
+    }
+
     /// Every interface writes metadata through here, so this is where the
     /// platform's limits are enforced. A partial publication is half-finished,
     /// not locked: a refused target usually needs exactly the details it was
@@ -271,14 +305,25 @@ impl Publishing<'_> {
         if self.running_video_job(r#""video_jobs"."video_target_id" = ?"#, existing.id)? {
             return Err(locked("err.video-job-running"));
         }
+        // A shared Instagram/TikTok caption never owns the Reel's audience.
+        let mut metadata = metadata.clone();
+        metadata.remove("instagramTrial");
+        let trial = target == VideoTarget::InstagramReels && is_trial_reel(&existing.metadata);
+        if trial {
+            metadata.insert("instagramTrial".into(), Value::Bool(true));
+        }
         // Fenced on the status the checks above read: a prepare job can claim
         // this target in that window, and the platform would then receive the
         // old title while Studio shows the new one.
         let updated = self
             .sqlite
             .query_row(
-                r#"update "video_targets" set "metadata_json" = ?, "updated_at" = ? where ("video_targets"."id" = ? and "video_targets"."status" = ?) returning "id""#,
-                params![crate::json::stringify_object(metadata), self.now(), existing.id, existing.status],
+                "UPDATE video_targets SET metadata_json = ?, updated_at = ?
+                   WHERE id = ? AND status = ?
+                     AND (target <> 'instagram_reels' OR (json_type(metadata_json, '$.instagramTrial') IS 'true') = ?)
+                     AND NOT EXISTS (SELECT 1 FROM video_jobs WHERE video_target_id = video_targets.id AND status = 'running')
+                   RETURNING id",
+                params![crate::json::stringify_object(&metadata), self.now(), existing.id, existing.status, trial],
                 |row| row.get::<_, i64>(0),
             )
             .optional()?;
@@ -396,6 +441,10 @@ impl Publishing<'_> {
                 let draft = self.get_video_draft(video_draft_id)?;
                 let kind = VideoTarget::parse(&target.target).expect("stored targets are video targets");
                 let route = self.video_delivery_route(kind, if draft.locale == "en" { "en" } else { "ru" })?;
+                let trial = kind == VideoTarget::InstagramReels && is_trial_reel(&target.metadata);
+                if trial && route.provider != "zernio" {
+                    return Err(locked("err.video-trial-unavailable"));
+                }
                 let mut metadata = target.metadata.clone();
                 if kind == VideoTarget::TikTok {
                     if !tiktok_consent {
@@ -412,7 +461,11 @@ impl Publishing<'_> {
                 // target published in that window is armed a second time.
                 let scheduled = sqlite
                     .query_row(
-                        r#"update "video_targets" set "scheduled_at" = ?, "status" = ?, "metadata_json" = ?, "last_error" = null, "delivery_provider" = ?, "provider_account_id" = ?, "updated_at" = ? where ("video_targets"."id" = ? and "video_targets"."status" = ?) returning "id""#,
+                        "UPDATE video_targets SET scheduled_at = ?, status = ?, metadata_json = ?, last_error = NULL,
+                                delivery_provider = ?, provider_account_id = ?, updated_at = ?
+                           WHERE id = ? AND status = ?
+                             AND (target <> 'instagram_reels' OR (json_type(metadata_json, '$.instagramTrial') IS 'true') = ?)
+                           RETURNING id",
                         params![
                             publish_at,
                             "scheduled",
@@ -421,7 +474,8 @@ impl Publishing<'_> {
                             route.account_id,
                             now_iso,
                             target.id,
-                            target.status
+                            target.status,
+                            trial
                         ],
                         |row| row.get::<_, i64>(0),
                     )

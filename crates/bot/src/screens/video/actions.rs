@@ -127,6 +127,7 @@ pub(super) fn register(registry: &mut Registry) {
     define(r, "target_toggle", handle_targets, Session, &["target"], false, true);
     define(r, "targets_done", handle_targets_done, Session, &[], false, true);
     define(r, "meta_back", handle_meta_back, Session, &[], false, true);
+    define(r, "ig_mode", handle_instagram_mode, Draft, &["mode"], true, true);
     define(r, "schedule", handle_schedule_start, Draft, &[], true, false);
     define(r, "individual", handle_schedule_individual, Draft, &[], true, true);
     define(r, "publish_now", handle_publish_now, Draft, &[], true, false);
@@ -406,6 +407,29 @@ fn handle_schedule_confirm<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effect
             })
             .collect::<crate::Result<Vec<_>>>()?;
         finish_video_schedule(ctx, actor, &session, &schedule).await
+    })
+}
+
+fn handle_instagram_mode<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
+    Box::pin(async move {
+        let (ctx, actor, id) = (context.ctx, context.actor_id, context.draft_id());
+        let session = require_video_session(ctx, actor, id, &["review"], "err.video-reopen-publish")?;
+        if !session.selected.contains(&domain::publishing::video_types::VideoTarget::InstagramReels) {
+            return Err(studio_error("err.video-reopen-publish"));
+        }
+        let trial = match context.arg("mode") {
+            Some("regular") => false,
+            Some("trial") => true,
+            _ => return Err(studio_error("action.invalid-callback-argument")),
+        };
+        // A mode change invalidates both publish buttons on the previous review.
+        let mut input = session.input();
+        input.data.insert("instagramTrial".into(), Value::Bool(trial));
+        let saved = domain::repositories::immediate_transaction(ctx.db(), || {
+            ctx.services().videos.set_instagram_trial(actor, id, trial)?;
+            save_video_state(ctx, actor, input)
+        })?;
+        video_step_effects(ctx, actor, &saved)
     })
 }
 

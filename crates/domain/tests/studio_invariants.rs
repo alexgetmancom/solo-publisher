@@ -381,6 +381,7 @@ fn every_video_capability_that_takes_a_draft_refuses_a_stranger() {
         ("preview", drop_ok(videos.preview(s, draft))),
         ("status", drop_ok(videos.status(s, draft))),
         ("history", drop_ok(videos.history(s, draft, None))),
+        ("set_instagram_trial", videos.set_instagram_trial(s, draft, true)),
         ("update_metadata", videos.update_metadata(s, draft, shorts, &empty)),
         (
             "edit_metadata_field",

@@ -148,91 +148,201 @@ fn a_command_addressed_to_this_bot_runs() {
     });
 }
 
-#[test]
-fn a_bare_video_asks_for_a_script_and_defaults_to_all_russian_platforms() {
+async fn instagram_review() -> (Harness, Value) {
     use domain::application::ports::ChannelConnection;
     use domain::repositories::ChannelStore;
 
+    let scratch = Scratch::new("bare-video");
+    let db = scratch.seed_database("video", "video-intake-single-platform.db");
+    let at = foundation::time::parse_iso_instant("2026-08-20T09:00:00.000Z").unwrap();
+    let channels = ChannelStore::new(db::unsafe_db(&db));
+    for platform in ["instagram", "tiktok"] {
+        channels
+            .upsert(
+                &ChannelConnection {
+                    id: format!("{platform}_ru"),
+                    platform: platform.into(),
+                    locale: "ru".into(),
+                    provider: "zernio".into(),
+                    provider_account_id: Some(format!("test-{platform}")),
+                    target_id: None,
+                    label: platform.into(),
+                    enabled: 1,
+                    source: "fixture".into(),
+                },
+                &foundation::time::to_iso_string(at),
+            )
+            .unwrap();
+    }
+    let harness = Harness::new(scratch, db, &json!({}), at).await.unwrap();
+    harness.telegram.prepare(
+        &json!({"files": { "clip": support::recorder_tmp().join("fixtures/clip.mp4"), "script": support::recorder_tmp().join("fixtures/article.md") }}),
+        at.as_second(),
+    );
+    let mut upload = text(1, 1, "");
+    let message = upload["message"].as_object_mut().unwrap();
+    message.remove("text");
+    message.insert(
+        "video".into(),
+        json!({"file_id": "clip", "width": 270, "height": 480, "duration": 5}),
+    );
+    let calls = harness.feed(&[upload]).await.unwrap();
+    let script_prompt = "Пришлите сценарий — вставьте текст или прикрепите файл .txt или .md, в котором он написан.";
+    assert_eq!(texts(&calls), ["⏳ Скачиваю видео из Telegram…", script_prompt]);
+    let prompt = &calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"];
+    assert_eq!(prompt[0][0]["text"], "⏭ Пропустить");
+    assert_eq!(prompt[0][1]["text"], "Выбрать площадки");
+    let choose = prompt[0][1]["callback_data"].as_str().unwrap();
+    let calls = harness.feed(&[tap(2, "targets", 3, choose)]).await.unwrap();
+    let options = &calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"];
+    assert_eq!(options[0][0]["text"], "✅ YouTube Shorts");
+    assert_eq!(options[1][0]["text"], "✅ Instagram Reels");
+    assert_eq!(options[2][0]["text"], "✅ TikTok");
+
+    let toggle = options[0][0]["callback_data"].as_str().unwrap();
+    let calls = harness.feed(&[tap(3, "toggle", 3, toggle)]).await.unwrap();
+    let options = &calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"];
+    assert_eq!(options[0][0]["text"], "⬜ YouTube Shorts");
+    let done = options[3][0]["callback_data"].as_str().unwrap();
+    let calls = harness.feed(&[tap(4, "continue", 3, done)]).await.unwrap();
+    assert_eq!(texts(&calls), [script_prompt]);
+    let mut upload = text(5, 4, "");
+    let message = upload["message"].as_object_mut().unwrap();
+    message.remove("text");
+    message.insert(
+        "document".into(),
+        json!({"file_id": "script", "file_name": "script.md", "mime_type": "text/markdown"}),
+    );
+    let calls = harness.feed(&[upload]).await.unwrap();
+    assert_eq!(
+        texts(&calls),
+        ["⌨ Подпись для Instagram Reels и TikTok вместе с хэштегами (или `-`)?"]
+    );
+    let script: String = db::unsafe_db(&harness.bot.deps().db)
+        .query_row("select script from video_drafts where id = 1", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(
+        script,
+        include_str!("../../../parity/bot-goldens/fixtures/article.md").trim()
+    );
+    let calls = harness.feed(&[text(6, 6, "New video #shorts")]).await.unwrap();
+    let review = calls.last().unwrap();
+    let buttons = &review["payload"]["reply_markup"]["inline_keyboard"];
+    assert!(
+        review["payload"]["text"]
+            .as_str()
+            .unwrap()
+            .ends_with("Когда опубликовать видео?\n\n📸 *Instagram Reels*")
+    );
+    assert_eq!(buttons[0][0]["text"], "🔘 Обычный");
+    assert_eq!(buttons[0][1]["text"], "⚪ Пробный");
+    assert_eq!(buttons[1][0]["text"], "✅ Опубликовать сейчас");
+    assert_eq!(buttons[2][0]["text"], "📅 Запланировать");
+    assert_eq!(buttons[3][0]["text"], "← Отмена");
+    harness.zernio.script(
+        &json!(["ZERNIO_API_KEY is set on the config"]),
+        &harness.bot.deps().config,
+    );
+    (harness, buttons.clone())
+}
+
+#[test]
+fn a_bare_video_asks_for_a_script_and_defaults_to_all_russian_platforms() {
     ensure_seeds();
     on_bot_thread(async {
-        let scratch = Scratch::new("bare-video");
-        let db = scratch.seed_database("video", "video-intake-single-platform.db");
-        let at = foundation::time::parse_iso_instant("2026-08-20T09:00:00.000Z").unwrap();
-        let channels = ChannelStore::new(db::unsafe_db(&db));
-        for platform in ["instagram", "tiktok"] {
-            channels
-                .upsert(
-                    &ChannelConnection {
-                        id: format!("{platform}_ru"),
-                        platform: platform.into(),
-                        locale: "ru".into(),
-                        provider: "zernio".into(),
-                        provider_account_id: Some(format!("test-{platform}")),
-                        target_id: None,
-                        label: platform.into(),
-                        enabled: 1,
-                        source: "fixture".into(),
-                    },
-                    &foundation::time::to_iso_string(at),
+        let (harness, buttons) = instagram_review().await;
+        let sqlite = db::unsafe_db(&harness.bot.deps().db);
+        let card = bot::cards::video_card(sqlite, 1).unwrap().unwrap().message_id;
+        let metadata = |target: &str| {
+            let raw: String = sqlite
+                .query_row(
+                    "SELECT metadata_json FROM video_targets WHERE video_draft_id = 1 AND target = ?",
+                    [target],
+                    |row| row.get(0),
                 )
                 .unwrap();
-        }
-        let harness = Harness::new(scratch, db, &json!({}), at).await.unwrap();
-        harness.telegram.prepare(
-            &json!({"files": { "clip": support::recorder_tmp().join("fixtures/clip.mp4"), "script": support::recorder_tmp().join("fixtures/article.md") }}),
-            at.as_second(),
+            serde_json::from_str::<Value>(&raw).unwrap()
+        };
+        let caption = json!({"caption": "New video #shorts"});
+        assert_eq!(metadata("instagram_reels"), caption);
+        let trial = buttons[0][1]["callback_data"].as_str().unwrap();
+        let stale_publish = buttons[1][0]["callback_data"].as_str().unwrap();
+        let calls = harness.feed(&[tap(7, "trial", card, trial)]).await.unwrap();
+        assert_eq!(methods(&calls), ["answerCallbackQuery", "editMessageText"]);
+        let edited = &calls.last().unwrap()["payload"];
+        assert_eq!(edited["message_id"], card);
+        let buttons = &edited["reply_markup"]["inline_keyboard"];
+        assert_eq!(buttons[0][0]["text"], "⚪ Обычный");
+        assert_eq!(buttons[0][1]["text"], "🔘 Пробный");
+        assert_eq!(
+            metadata("instagram_reels"),
+            json!({"caption":"New video #shorts", "instagramTrial":true})
         );
-        let mut upload = text(1, 1, "");
-        let message = upload["message"].as_object_mut().unwrap();
-        message.remove("text");
-        message.insert(
-            "video".into(),
-            json!({"file_id": "clip", "width": 270, "height": 480, "duration": 5}),
+        assert_eq!(metadata("tiktok"), caption);
+        let stale = harness.feed(&[tap(8, "old", card, stale_publish)]).await.unwrap();
+        assert!(
+            texts(&stale).iter().any(|text| text.contains("диалог устарел")),
+            "{stale:?}"
         );
-        let calls = harness.feed(&[upload]).await.unwrap();
-        let script_prompt =
-            "Пришлите сценарий — вставьте текст или прикрепите файл .txt или .md, в котором он написан.";
-        assert_eq!(texts(&calls), ["⏳ Скачиваю видео из Telegram…", script_prompt]);
-        let prompt = &calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"];
-        assert_eq!(prompt[0][0]["text"], "⏭ Пропустить");
-        assert_eq!(prompt[0][1]["text"], "Выбрать площадки");
-        let choose = prompt[0][1]["callback_data"].as_str().unwrap();
-        let calls = harness.feed(&[tap(2, "targets", 3, choose)]).await.unwrap();
-        let options = &calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"];
-        assert_eq!(options[0][0]["text"], "✅ YouTube Shorts");
-        assert_eq!(options[1][0]["text"], "✅ Instagram Reels");
-        assert_eq!(options[2][0]["text"], "✅ TikTok");
+        let regular = buttons[0][0]["callback_data"].as_str().unwrap();
+        let calls = harness.feed(&[tap(9, "regular", card, regular)]).await.unwrap();
+        let buttons = &calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"];
+        assert_eq!(buttons[0][0]["text"], "🔘 Обычный");
+        assert_eq!(metadata("instagram_reels"), caption);
+        let trial = buttons[0][1]["callback_data"].as_str().unwrap();
+        let calls = harness.feed(&[tap(10, "trial-again", card, trial)]).await.unwrap();
+        let buttons = &calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"];
+        let publish = buttons[1][0]["callback_data"].as_str().unwrap();
+        let sent = harness.feed(&[tap(11, "publish", card, publish)]).await.unwrap();
+        assert!(
+            texts(&sent)
+                .iter()
+                .any(|text| text.contains("Видео в очереди на публикацию.")),
+            "{sent:?}"
+        );
+        assert_eq!(metadata("instagram_reels")["instagramTrial"], true);
+        assert!(metadata("tiktok").get("instagramTrial").is_none());
+        let stale = harness.feed(&[tap(12, "too-late", card, regular)]).await.unwrap();
+        assert!(
+            texts(&stale).iter().any(|text| text.contains("диалог устарел")),
+            "{stale:?}"
+        );
+        assert_eq!(metadata("instagram_reels")["instagramTrial"], true);
+    });
+}
 
-        let toggle = options[0][0]["callback_data"].as_str().unwrap();
-        let calls = harness.feed(&[tap(3, "toggle", 3, toggle)]).await.unwrap();
-        let options = &calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"];
-        assert_eq!(options[0][0]["text"], "⬜ YouTube Shorts");
-        let done = options[3][0]["callback_data"].as_str().unwrap();
-        let calls = harness.feed(&[tap(4, "continue", 3, done)]).await.unwrap();
-        assert_eq!(texts(&calls), [script_prompt]);
-        let mut upload = text(5, 4, "");
-        let message = upload["message"].as_object_mut().unwrap();
-        message.remove("text");
-        message.insert(
-            "document".into(),
-            json!({"file_id": "script", "file_name": "script.md", "mime_type": "text/markdown"}),
-        );
-        let calls = harness.feed(&[upload]).await.unwrap();
-        assert_eq!(
-            texts(&calls),
-            ["⌨ Подпись для Instagram Reels и TikTok вместе с хэштегами (или `-`)?"]
-        );
-        let script: String = db::unsafe_db(&harness.bot.deps().db)
-            .query_row("select script from video_drafts where id = 1", [], |row| row.get(0))
-            .unwrap();
-        assert_eq!(
-            script,
-            include_str!("../../../parity/bot-goldens/fixtures/article.md").trim()
-        );
-        let calls = harness.feed(&[text(6, 6, "New video #shorts")]).await.unwrap();
-        let review = calls.last().unwrap();
-        let buttons = &review["payload"]["reply_markup"]["inline_keyboard"];
-        assert_eq!(buttons[0][0]["callback_data"], "p:video:publish_now:1");
-        assert_eq!(buttons[1][0]["callback_data"], "p:video:schedule:1");
+#[test]
+fn scheduling_keeps_the_reviewed_reel_mode_without_an_extra_prompt() {
+    ensure_seeds();
+    on_bot_thread(async {
+        for trial in [false, true] {
+            let (harness, mut buttons) = instagram_review().await;
+            let sqlite = db::unsafe_db(&harness.bot.deps().db);
+            let card = || bot::cards::video_card(sqlite, 1).unwrap().unwrap().message_id;
+            if trial {
+                let mode = buttons[0][1]["callback_data"].as_str().unwrap();
+                let calls = harness.feed(&[tap(7, "trial", card(), mode)]).await.unwrap();
+                buttons = calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"].clone();
+            }
+            let schedule = buttons[2][0]["callback_data"].as_str().unwrap();
+            let calls = harness.feed(&[tap(8, "schedule", card(), schedule)]).await.unwrap();
+            let slots = &calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"];
+            let slot = slots[0][0]["callback_data"].as_str().unwrap();
+            assert!(slot.contains("p:video:sched_pick:1:"));
+            let calls = harness.feed(&[tap(9, "pick", card(), slot)]).await.unwrap();
+            let confirmation = &calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"];
+            let confirm = confirmation[1][0]["callback_data"].as_str().unwrap();
+            assert!(confirm.ends_with("p:video:sched_confirm:1"));
+            let result = harness.feed(&[tap(10, "confirm", card(), confirm)]).await.unwrap();
+            let queued: i64 = sqlite
+                .query_row(
+                    "SELECT count(*) FROM video_targets WHERE video_draft_id = 1 AND status = 'scheduled'
+                 AND (json_type(metadata_json,'$.instagramTrial') IS 'true') = (target = 'instagram_reels' AND ?)",
+                    [trial],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert_eq!(queued, 2, "{result:?}");
+        }
     });
 }

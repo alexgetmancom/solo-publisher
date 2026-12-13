@@ -1,6 +1,12 @@
 //! Video-target vocabulary, independent of any interface.
 
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+
+/// A trial is an explicit choice on one Instagram destination.
+pub fn is_trial_reel(metadata: &Map<String, Value>) -> bool {
+    metadata.get("instagramTrial") == Some(&Value::Bool(true))
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

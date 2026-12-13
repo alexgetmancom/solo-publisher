@@ -97,7 +97,7 @@ fn rows<'a>(outcome: &'a Value, table: &str) -> Vec<&'a str> {
 }
 
 #[test]
-fn zernio_freezes_a_trial_only_for_first_publications_inside_the_week() {
+fn zernio_sends_trial_params_only_for_an_explicit_trial() {
     let base = rust_only(Value::Null);
     let scenario = base["scenarios"]
         .as_array()
@@ -105,25 +105,19 @@ fn zernio_freezes_a_trial_only_for_first_publications_inside_the_week() {
         .iter()
         .find(|row| row["name"] == "zernio prepare is a checkpoint and the linked publication is published")
         .unwrap();
-    for (index, (start, trial)) in [
-        ("", false),
-        ("2026-03-01T10:00:00.001Z", false),
-        ("2026-03-01T13:00:00+03:00", true),
-        ("2026-02-22T10:00:00.001Z", true),
-        ("2026-02-22T10:00:00.000Z", false),
-    ]
-    .into_iter()
-    .enumerate()
+    for (index, choice) in [None, Some("false"), Some("true"), Some("\"true\"")]
+        .into_iter()
+        .enumerate()
     {
+        let trial = choice == Some("true");
         let mut spec = rust_only(json!([scenario]));
-        spec["env"]["INSTAGRAM_TRIAL_WEEK_START"] = start.into();
-        if !trial {
+        if let Some(choice) = choice {
             let steps = spec["scenarios"][0]["steps"].as_array_mut().unwrap();
-            steps.insert(steps.len() - 1, json!({"sql":
-                "UPDATE video_targets SET metadata_json = json_set(metadata_json, '$.trialWeekStart', '2025-01-01T10:00:00.000Z') WHERE id = 1"
-            }));
+            steps.insert(steps.len() - 1, json!({"sql":format!(
+                "UPDATE video_targets SET metadata_json = json_set(metadata_json, '$.instagramTrial', json('{choice}')) WHERE id = 1"
+            )}));
         }
-        let outcome = &support::rust_side(&spec, call, &format!("trial-week-{}-{index}", std::process::id()))[0];
+        let outcome = &support::rust_side(&spec, call, &format!("trial-mode-{}-{index}", std::process::id()))[0];
         let requests = outcome["requests"].as_array().unwrap();
         assert_eq!(requests.len(), 1);
         let body: Value = serde_json::from_str(requests[0]["body"]["text"].as_str().unwrap()).unwrap();
@@ -139,13 +133,14 @@ fn zernio_freezes_a_trial_only_for_first_publications_inside_the_week() {
             }
         );
         let target = rows(outcome, "video_targets")[0];
-        assert_eq!(target.contains("trialWeekStart"), trial, "{target}");
+        assert_eq!(options.get("trialParams").is_some(), trial);
+        assert_eq!(target.contains("instagramTrial"), choice.is_some(), "{target}");
         assert!(target.contains("text:'published'"), "{target}");
     }
 }
 
 #[test]
-fn an_unconfirmed_trial_stays_in_verification_after_the_week() {
+fn an_unconfirmed_trial_stays_in_verification_without_a_second_send() {
     let base = rust_only(Value::Null);
     let scenario = base["scenarios"]
         .as_array()
@@ -154,12 +149,16 @@ fn an_unconfirmed_trial_stays_in_verification_after_the_week() {
         .find(|row| row["name"] == "zernio publication without a platform link waits and is never sent again")
         .unwrap();
     let mut spec = rust_only(json!([scenario]));
-    spec["env"]["INSTAGRAM_TRIAL_WEEK_START"] = "2026-02-22T10:01:00Z".into();
+    let steps = spec["scenarios"][0]["steps"].as_array_mut().unwrap();
+    let first_cycle = steps.iter().position(|step| step["call"] == "cycle").unwrap();
+    steps.insert(first_cycle, json!({"sql":
+        "UPDATE video_targets SET metadata_json = json_set(metadata_json,'$.instagramTrial',json('true')) WHERE id = 1"
+    }));
     let outcome = &support::rust_side(&spec, call, &format!("trial-verify-{}", std::process::id()))[0];
     assert_eq!(outcome["requests"].as_array().unwrap().len(), 1);
     let target = rows(outcome, "video_targets")[0];
     assert!(
-        target.contains("trialWeekStart") && target.contains("text:'verification_required'"),
+        target.contains("instagramTrial") && target.contains("text:'verification_required'"),
         "{target}"
     );
 }

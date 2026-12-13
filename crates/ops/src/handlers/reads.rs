@@ -387,6 +387,7 @@ pub fn video_library<'a>(context: &'a OperationContext<'a>, _input: &'a Input) -
         let sqlite = context.sqlite()?;
         let exported_at = to_iso_string(context.now());
         let (targets, videos, mut games) = domain::repositories::transaction(sqlite, || {
+            // The first published trials recorded a cohort timestamp instead of an explicit choice.
             let targets = rows::all(
                 sqlite,
                 "SELECT id, video_draft_id, target, status, external_id, external_url, published_at,
@@ -394,7 +395,8 @@ pub fn video_library<'a>(context: &'a OperationContext<'a>, _input: &'a Input) -
                              NULLIF(TRIM(json_extract(metadata_json, '$.gameUrl')), '') END AS game_url,
                         CASE WHEN target = 'instagram_reels' AND delivery_provider = 'zernio'
                                   AND status = 'published' AND json_valid(metadata_json) THEN
-                             json_extract(metadata_json, '$.trialWeekStart') END AS trial_week_start
+                             json_type(metadata_json, '$.instagramTrial') IS 'true'
+                             OR json_type(metadata_json, '$.trialWeekStart') IS 'text' END AS is_trial
                    FROM video_targets ORDER BY id ASC",
                 [],
             )?;
@@ -426,10 +428,13 @@ pub fn video_library<'a>(context: &'a OperationContext<'a>, _input: &'a Input) -
                     .filter(|target| target["video_draft_id"] == video["id"])
                     .cloned()
                     .map(|mut target| {
-                        for key in ["game_url", "trial_week_start"] {
-                            if !target[key].is_string() {
-                                target.remove(key);
-                            }
+                        if !target["game_url"].is_string() {
+                            target.remove("game_url");
+                        }
+                        if target["is_trial"] == 1 {
+                            target.insert("is_trial".into(), Value::Bool(true));
+                        } else {
+                            target.remove("is_trial");
                         }
                         Value::Object(target)
                     })
@@ -438,11 +443,7 @@ pub fn video_library<'a>(context: &'a OperationContext<'a>, _input: &'a Input) -
                 Value::Object(video)
             })
             .collect();
-        let mut library = json!({"exported_at": exported_at, "videos": videos, "games": games});
-        if let Some(start) = context.config()?.instagram_trial_week_start {
-            library["instagram_trial_week_start"] = json!(foundation::time::iso_at(start));
-        }
-        Ok(library)
+        Ok(json!({"exported_at": exported_at, "videos": videos, "games": games}))
     })
 }
 

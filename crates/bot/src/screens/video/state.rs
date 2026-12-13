@@ -7,7 +7,7 @@ use content::Locale;
 use domain::application::conversation_flow::{PublicationKind, accept_flow, back_flow};
 use domain::application::ports::{ConversationSessionKind, JsonObject};
 use domain::publishing::schedule::VideoScheduleDay;
-use domain::publishing::video_types::VideoTarget;
+use domain::publishing::video_types::{VideoTarget, is_trial_reel};
 use domain::studio::video_fsm::{VIDEO_FLOW, VideoWizardStep, first_video_metadata_step, is_video_wizard_step};
 use foundation::errors::StudioError;
 use foundation::i18n::{Key, t};
@@ -164,7 +164,7 @@ pub(super) fn get_video_state(ctx: &Ctx, actor_id: i64) -> crate::Result<Option<
 }
 
 /// `saveVideoState`.
-pub(super) fn save_video_state(ctx: &Ctx, actor_id: i64, input: VideoStateInput) -> crate::Result<VideoState> {
+pub(super) fn save_video_state(ctx: &Ctx, actor_id: i64, input: VideoStateInput) -> domain::Result<VideoState> {
     let data = with_selected(&input.data, &input.selected);
     let saved = ctx.sessions().save(
         actor_id,
@@ -263,16 +263,42 @@ pub(super) fn video_step_effects(ctx: &Ctx, actor_id: i64, session: &VideoState)
     match session.step.as_str() {
         "review" => {
             let draft_id = session.draft_id.ok_or_else(|| StudioError::new("err.video-missing"))?;
-            let keyboard = InlineKeyboard::new()
-                .text(t(Key::VideoPublishNowBtn, &[]), video_callback("publish_now", &[&draft_id], None)?)
-                .row()
-                .text(t(Key::PostScheduleBtn, &[]), video_callback("schedule", &[&draft_id], None)?)
-                .row();
             let mut text = t(Key::VideoReady, &[]);
-            if session.selected.contains(&VideoTarget::TikTok) {
-                text.push_str("\n\n");
-                text.push_str(&t(Key::VideoTiktokPublishNow, &[]));
+            let mut keyboard = InlineKeyboard::new();
+            let instagram = VideoTarget::InstagramReels;
+            let mut revision = None;
+            if session.selected.contains(&instagram) {
+                let video = ctx.services().videos.get(actor_id, draft_id)?;
+                if let Some(row) = video.targets.iter().find(|row| row.target == instagram.as_str())
+                    && domain::channels::channel_for_video(ctx.db(), instagram, &video.draft.locale)?
+                        .is_some_and(|channel| channel.connection.provider == "zernio")
+                {
+                    revision = Some(session.revision);
+                    text.push_str("\n\n📸 *Instagram Reels*");
+                    let trial = is_trial_reel(&row.metadata_json);
+                    for (mode, label, active) in [("regular", Key::VideoIgRegular, !trial), ("trial", Key::VideoIgTrial, trial)] {
+                        let mark = if active { "🔘" } else { "⚪" };
+                        keyboard = keyboard.text(
+                            format!("{mark} {}", t(label, &[])),
+                            video_callback("ig_mode", &[&draft_id, &mode], revision)?,
+                        );
+                    }
+                    keyboard = keyboard.row();
+                }
             }
+            if session.selected.contains(&VideoTarget::TikTok) {
+                let consent = t(Key::VideoTiktokPublishNow, &[]);
+                text = if revision.is_some() {
+                    format!("{consent}\n\n{text}")
+                } else {
+                    format!("{text}\n\n{consent}")
+                };
+            }
+            let keyboard = keyboard
+                .text(t(Key::VideoPublishNowBtn, &[]), video_callback("publish_now", &[&draft_id], revision)?)
+                .row()
+                .text(t(Key::PostScheduleBtn, &[]), video_callback("schedule", &[&draft_id], revision)?)
+                .row();
             Ok(video_control_effects(
                 session,
                 text,

@@ -266,7 +266,7 @@ fn claim_video_job(delivery: &Delivery<'_>) -> Result<Option<VideoJob>> {
     };
     let lock = format!("{}:{}", std::process::id(), random_uuid());
     transaction(sqlite, || {
-        let job = sqlite
+        Ok(sqlite
             .query_row(
                 &format!(
                     r#"update "video_jobs" set "status" = 'running', "locked_by" = ?, "locked_at" = ?, "updated_at" = ? where ("video_jobs"."id" = ? and {DUE}) returning "id", "video_draft_id", "video_target_id", "kind", "run_at", "attempt_count", "locked_by""#
@@ -284,33 +284,7 @@ fn claim_video_job(delivery: &Delivery<'_>) -> Result<Option<VideoJob>> {
                     })
                 },
             )
-            .optional()?;
-        // Freeze the mode with the first publish lease. Reconciliation can replay
-        // the very same request after the week ends, even if its answer was lost.
-        if let Some(job) = &job
-            && job.kind == "publish"
-            && job.attempt_count == 0
-            && let Some(target_id) = job.video_target_id
-        {
-            let start = delivery
-                .config()
-                .instagram_trial_week_start
-                .filter(|start| (0..7 * 86_400_000).contains(&(delivery.now_ms() - start)))
-                .map(iso_at);
-            // JSON merge-patch also clears a marker inherited from a copied
-            // draft or an earlier, definitively failed publication.
-            sqlite.execute(
-                &format!(
-                    "UPDATE video_targets SET metadata_json = json_patch(metadata_json, json_object('trialWeekStart', ?1)), updated_at = ?
-                     WHERE id = ? AND video_draft_id = ? AND target = 'instagram_reels' AND delivery_provider = 'zernio'
-                       AND status IN ('scheduled','prepared') AND json_valid(metadata_json)
-                       AND json_extract(metadata_json, '$.trialWeekStart') IS NOT ?1
-                       AND EXISTS (SELECT 1 FROM video_jobs WHERE {ACTIVE_JOB} AND video_target_id = video_targets.id)"
-                ),
-                params![start, now, target_id, job.video_draft_id, job.id, job.lock],
-            )?;
-        }
-        Ok(job)
+            .optional()?)
     })
 }
 
