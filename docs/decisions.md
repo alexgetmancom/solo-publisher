@@ -216,6 +216,8 @@ Reconciliation bundles newly reported verification states into a single Telegram
 
 ## Reels from published posts
 
+The CLI-only `video-submit` adds a reviewed local MP4 to the delivery catalog. The preview binds the file hash, accounts, language and copy. A new Reel includes the feed. Upload, review and public TikTok consent are unavailable to MCP agents.
+
 `reel-from-post` previews one language's stored video and caption. Applying it queues a Reel without feed sharing through the existing video worker. The operations catalog, delivery count and usage fixtures include the new command. Other video drafts retain their feed sharing default.
 
 ## YouTube client and Shorts

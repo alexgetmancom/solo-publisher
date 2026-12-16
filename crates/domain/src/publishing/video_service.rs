@@ -878,12 +878,23 @@ impl Publishing<'_> {
         video_draft_id: i64,
     ) -> Result<VideoTechnicalCheck> {
         let draft = self.get_video_draft(video_draft_id)?;
-        let english = draft.locale == "en";
         let source =
             video_source_path(self.sqlite, draft.studio_media_asset_id)?.ok_or_else(|| locked("err.source-missing"))?;
+        let targets = self.list_video_targets(video_draft_id)?;
+        self.validate_video_channels(config, &draft.locale, targets.iter().map(|row| row.target.as_str()))?;
+        validate_video_source(probe, &source).await
+    }
+
+    pub fn validate_video_channels<'a>(
+        &self,
+        config: &Config,
+        locale: &str,
+        targets: impl IntoIterator<Item = &'a str>,
+    ) -> Result<()> {
+        let english = locale == "en";
         let set = |value: &Option<String>| value.as_deref().is_some_and(|value| !value.is_empty());
-        for target in self.list_video_targets(video_draft_id)? {
-            if target.target == "youtube_shorts" {
+        for target in targets {
+            if target == "youtube_shorts" {
                 let (id, secret, refresh) = if english {
                     (
                         &config.youtube_en_client_id,
@@ -901,13 +912,13 @@ impl Publishing<'_> {
                     return Err(locked("err.youtube-not-configured"));
                 }
             }
-            if target.target == "tiktok" {
+            if target == "tiktok" {
                 let route = self.video_delivery_route(VideoTarget::TikTok, if english { "en" } else { "ru" })?;
                 if !set(&config.zernio_api_key) || !set(&route.account_id) {
                     return Err(locked("err.tiktok-not-configured"));
                 }
             }
-            if target.target == "instagram_reels" {
+            if target == "instagram_reels" {
                 let route =
                     self.video_delivery_route(VideoTarget::InstagramReels, if english { "en" } else { "ru" })?;
                 if route.provider == "zernio" && (!set(&config.zernio_api_key) || !set(&route.account_id)) {
@@ -923,7 +934,7 @@ impl Publishing<'_> {
                 }
             }
         }
-        validate_video_source(probe, &source).await
+        Ok(())
     }
 
     pub fn video_delivery_route(&self, target: VideoTarget, locale: &str) -> Result<VideoRoute> {

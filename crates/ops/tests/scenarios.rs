@@ -562,6 +562,169 @@ fn lifecycle() {
 }
 
 #[tokio::test]
+async fn reviewed_mp4_is_queued_once_per_account_only_after_approval() {
+    use domain::studio::services::channels::register_channel;
+    use ops::context::Surface;
+
+    let videos: Value = serde_json::from_str(include_str!("scenarios/lifecycle.json")).unwrap();
+    let admin: Value = serde_json::from_str(include_str!("scenarios/admin.json")).unwrap();
+    let keys = admin["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["steps"][0]["cli"] == json!(["credential-set", "--target", "zernio"]))
+        .unwrap();
+    let dir = repo().join(format!("_trash-rust/tmp/ops-submit-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("data")).unwrap();
+    let mut case = Case {
+        dir: dir.clone(),
+        vars: vec![
+            ("DATA_DIR".into(), dir.join("data").display().to_string()),
+            ("STUDIO_ACTOR_IDS".into(), "42".into()),
+            (
+                "TOKEN_ENCRYPTION_KEY".into(),
+                keys["env"]["TOKEN_ENCRYPTION_KEY"].as_str().unwrap().into(),
+            ),
+            ("INSTAGRAM_RU_USER_ID".into(), "ru-ig".into()),
+            ("INSTAGRAM_RU_ACCESS_TOKEN".into(), "test-ru".into()),
+            ("INSTAGRAM_EN_USER_ID".into(), "en-ig".into()),
+            ("INSTAGRAM_EN_ACCESS_TOKEN".into(), "test-en".into()),
+            ("YOUTUBE_EN_CLIENT_ID".into(), "test-id".into()),
+            ("YOUTUBE_EN_CLIENT_SECRET".into(), "test-secret".into()),
+            ("YOUTUBE_EN_REFRESH_TOKEN".into(), "test-grant".into()),
+        ],
+        clock: Rc::new(FixedClock(Cell::new(instant(videos["clock"].as_str().unwrap())))),
+        http: HttpClient::new(Rc::new(Canned {
+            responses: RefCell::new(vec![keys["responses"][0].clone()]),
+            requests: RefCell::default(),
+        })),
+        cwd: dir.clone(),
+        _spec: &videos,
+    };
+    case.step(&keys["steps"][0]).await;
+    let register = |case: &Case<'_>, account: &str| {
+        let surface = Box::new(case.surface());
+        let config = surface.config().unwrap();
+        let studio = surface.studio(&config).unwrap();
+        for (locale, platform, provider, id) in [
+            ("ru", "instagram", "native", Some("ru-ig")),
+            ("ru", "tiktok", "zernio", Some(account)),
+            ("en", "instagram", "native", Some("en-ig")),
+            ("en", "youtube", "native", None),
+        ] {
+            let input = json!({"locale":locale,"platform":platform,"provider":provider,"providerAccountId":id});
+            register_channel(&studio, &serde_json::from_value(input).unwrap()).unwrap();
+        }
+        surface.finish();
+    };
+    register(&case, "a1");
+    let clip = &videos["cases"][4]["steps"][0];
+    case.step(clip).await;
+    let path = clip["write"].as_str().unwrap();
+    let hash = delivery::site_media_storage::sha256_file(&dir.join(path))
+        .await
+        .unwrap();
+    let mut ru = json!({"op":"video-submit","actor":"ops-cli","args":{
+        "sha256":hash,"locale":"ru","instagram_caption":"My reel","tiktok_caption":"Public clip"}});
+    let preview = case.step(&ru).await.unwrap();
+    let review = preview["result"]["review"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{preview}"));
+    assert_eq!(preview["result"]["targets"][0]["metadata"]["share_to_feed"], true);
+    assert_eq!(preview["result"]["targets"][1]["account"], "a1");
+    ru["args"]["apply"] = json!(true);
+    ru["args"]["file"] = json!(path);
+    assert!(case.step(&ru).await.unwrap()["error"].is_object());
+    ru["args"]["review"] = json!(review);
+    assert!(case.step(&ru).await.unwrap()["error"].is_object());
+    ru["args"]["tiktok_public_consent"] = json!(true);
+    let mut changed = ru.clone();
+    changed["args"]["instagram_caption"] = json!("Edited");
+    assert!(case.step(&changed).await.unwrap()["error"].is_object());
+    register(&case, "a2");
+    assert!(case.step(&ru).await.unwrap()["error"].is_object());
+    register(&case, "a1");
+    std::fs::write(dir.join(path), b"replaced").unwrap();
+    assert!(case.step(&ru).await.unwrap()["error"].is_object());
+    let count = |case: &Case<'_>, table: &str| {
+        case.sqlite(|db| {
+            db.query_row(&format!("SELECT count(*) FROM {table}"), [], |row| row.get::<_, i64>(0))
+                .unwrap()
+        })
+    };
+    assert_eq!(count(&case, "studio_media_assets"), 0);
+    assert_eq!(count(&case, "video_drafts"), 0);
+    case.step(clip).await;
+    let first = case.step(&ru).await.unwrap();
+    assert_eq!(first["result"]["queued"], true, "{first}");
+    assert!(
+        case.step(&ru).await.unwrap()["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("video:")
+    );
+    let mut en = json!({"op":"video-submit","actor":"ops-cli","args":{
+        "sha256":hash,"locale":"en","instagram_caption":"English reel","youtube_title":"Shorts"}});
+    let second = case.step(&en).await.unwrap();
+    en["args"]["apply"] = json!(true);
+    en["args"]["file"] = json!(path);
+    en["args"]["review"] = second["result"]["review"].clone();
+    let grant = &mut case
+        .vars
+        .iter_mut()
+        .find(|(key, _)| key == "YOUTUBE_EN_REFRESH_TOKEN")
+        .unwrap()
+        .1;
+    grant.push('2');
+    assert!(case.step(&en).await.unwrap()["error"].is_object());
+    case.vars
+        .iter_mut()
+        .find(|(key, _)| key == "YOUTUBE_EN_REFRESH_TOKEN")
+        .unwrap()
+        .1
+        .pop();
+    let second = case.step(&en).await.unwrap();
+    assert_eq!(second["result"]["queued"], true, "{second}");
+    assert_eq!(count(&case, "studio_media_assets"), 1);
+    assert_eq!(count(&case, "video_drafts"), 2);
+    assert_eq!(count(&case, "video_targets"), 4);
+    assert_eq!(count(&case, "video_jobs"), 8);
+    case.sqlite(|db| {
+        let mut query = db
+            .prepare(
+                "SELECT v.locale,t.target,t.provider_account_id,t.metadata_json FROM video_targets t
+            JOIN video_drafts v ON v.id=t.video_draft_id WHERE t.status='scheduled' ORDER BY t.id",
+            )
+            .unwrap();
+        let rows: Vec<_> = query
+            .query_map([], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, Option<String>>(2)?,
+                    serde_json::from_str::<Value>(&row.get::<_, String>(3)?).unwrap(),
+                ))
+            })
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(rows.len(), 4);
+        for (locale, target, account, metadata) in rows {
+            match (locale.as_str(), target.as_str(), account.as_deref()) {
+                ("ru", "instagram_reels", Some("ru-ig")) | ("en", "instagram_reels", Some("en-ig")) => {
+                    assert_eq!(metadata["share_to_feed"], true)
+                }
+                ("ru", "tiktok", Some("a1")) => assert_eq!(metadata["tiktokPublicConsent"], true),
+                ("en", "youtube_shorts", None) => assert_eq!(metadata["title"], "Shorts"),
+                other => panic!("unexpected route {other:?}"),
+            }
+        }
+    });
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[tokio::test]
 async fn localized_reel_uses_the_shared_clip_only_with_local_content() {
     let posts: Value = serde_json::from_str(include_str!("scenarios/reads.json")).unwrap();
     let videos: Value = serde_json::from_str(include_str!("scenarios/lifecycle.json")).unwrap();

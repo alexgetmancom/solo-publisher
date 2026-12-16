@@ -485,6 +485,21 @@ fn definitions() -> Vec<OperationDef> {
             .note("Apply queues one Instagram Reel for that language without sharing it to the feed.")
             .mutates()
             .agent(),
+        op("video-submit", Delivery, "Review one MP4 by SHA-256, then queue it for the reviewed video accounts.",
+            object(vec![
+                ("locale", enumeration(LOCALES)),
+                ("sha256", string().regex("^[a-f0-9]{64}$").describe("digest of the reviewed MP4")),
+                ("instagram_caption", string().trim().min(1.0).optional().describe("Instagram Reel shared to the feed")),
+                ("tiktok_caption", string().trim().min(1.0).optional().describe("public TikTok video")),
+                ("youtube_title", string().trim().min(1.0).optional().describe("YouTube Shorts title")),
+                ("youtube_description", string().trim().optional().describe("YouTube Shorts description before the Studio signature")),
+                ("review", string().regex("^[a-f0-9]{64}$").optional().describe("review digest returned by the preview")),
+                ("file", string().min(1.0).optional().describe("reviewed MP4 for apply")),
+                ("tiktok_public_consent", boolean().default(json!(false)).describe("the owner approved public posting on TikTok")),
+                ("apply", apply_option()),
+            ]), lifecycle::video_submit)
+            .note("Each caption or title selects that platform. Preview without a file. After owner approval, pass the same fields, review, file and apply. TikTok also requires tiktok-public-consent. A duplicate target is refused.")
+            .mutates(),
         op("video-publish", Delivery, "Send a video draft to every platform it has chosen, now.",
             object(vec![("draft", draft_option()), ("apply", apply_option())]), lifecycle::video_publish)
             .mutates()

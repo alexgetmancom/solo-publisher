@@ -42,6 +42,14 @@ pub struct VideoView {
     pub targets: Vec<StudioVideoTargetRecord>,
 }
 
+/// Probe outside the writer transaction. The result belongs to one immutable
+/// Studio asset, never to a draft whose source could change during the probe.
+pub struct CheckedUpload {
+    actor_id: i64,
+    asset_id: i64,
+    technical: VideoTechnicalCheck,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct VideoPreview {
     pub id: i64,
@@ -280,6 +288,52 @@ impl<'a, A: MediaProbe + VideoProvider + YoutubeUploads> VideoService<'a, A> {
     ) -> Result<VideoTechnicalCheck> {
         let path = self.video_asset_path(actor_id, studio_media_asset_id)?;
         validate_video_source(self.adapters, &path).await
+    }
+
+    pub async fn check_upload(&self, actor_id: i64, asset_id: i64) -> Result<CheckedUpload> {
+        let technical = self.asset_technical_check(actor_id, asset_id).await?;
+        Ok(CheckedUpload {
+            actor_id,
+            asset_id,
+            technical,
+        })
+    }
+
+    /// The caller holds the transaction that checked the reviewed routes and
+    /// excluded earlier submissions. No editable draft exists between steps.
+    pub fn publish_upload(
+        &self,
+        upload: CheckedUpload,
+        locale: Locale,
+        metadata: &[(VideoTarget, JsonObject)],
+        tiktok_consent: bool,
+    ) -> Result<i64> {
+        self.studio.track("studio.video.publish", || {
+            let actor = upload.actor_id;
+            let targets: Vec<_> = metadata.iter().map(|(target, _)| *target).collect();
+            if targets.is_empty() {
+                return Err(StudioError::new("err.video-choose-platforms").into());
+            }
+            self.studio.publishing.validate_video_channels(
+                self.studio.config,
+                locale.as_str(),
+                targets.iter().map(|target| target.as_str()),
+            )?;
+            let id = self.create(actor, upload.asset_id, Some(locale))?;
+            self.replace_targets(actor, id, &targets)?;
+            let label = labelling_video_target(&targets);
+            for (target, fields) in metadata {
+                self.update_metadata(actor, id, *target, fields)?;
+                if *target == label {
+                    self.rename(actor, id, &wizard_label(*target, fields))?;
+                }
+            }
+            let draft = self.owned(actor, id)?;
+            let at = immediate_schedule_time(self.studio.now());
+            let schedule: Vec<_> = targets.iter().map(|target| (*target, at)).collect();
+            self.schedule_checked_video(&draft, &schedule, tiktok_consent, &upload.technical)?;
+            Ok(id)
+        })
     }
 
     pub fn source_replaceable(&self, actor_id: i64, publication_id: i64) -> Result<bool> {
@@ -722,16 +776,26 @@ impl<'a, A: MediaProbe + VideoProvider + YoutubeUploads> VideoService<'a, A> {
             .publishing
             .validate_video_draft(self.studio.config, self.adapters, publication_id)
             .await?;
+        self.schedule_checked_video(&draft, schedule, tiktok_consent, &technical)?;
+        Ok(technical)
+    }
+
+    fn schedule_checked_video(
+        &self,
+        draft: &StudioVideoDraftRecord,
+        schedule: &[(VideoTarget, Timestamp)],
+        tiktok_consent: bool,
+        technical: &VideoTechnicalCheck,
+    ) -> Result<()> {
         let prepare_lead_minutes = studio_config(self.studio.ports()).video()?.prepare_lead_minutes;
         self.studio.publishing.schedule_video(
-            publication_id,
+            draft.id,
             schedule,
             prepare_lead_minutes,
             Some(technical.seconds),
             tiktok_consent,
         )?;
-        self.schedule_video_reminders(draft.actor_id, publication_id, &draft.label)?;
-        Ok(technical)
+        self.schedule_video_reminders(draft.actor_id, draft.id, &draft.label)
     }
 
     fn schedule_video_reminders(&self, owner_id: i64, publication_id: i64, label: &str) -> Result<()> {

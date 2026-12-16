@@ -29,6 +29,9 @@ use serde_json::{Map, Value, json};
 
 use crate::context::{Fut, Input, OpError, OpResult, OperationContext, to_value};
 
+mod submit;
+pub use submit::video_submit;
+
 fn locale(value: &str) -> Locale {
     if value == "en" { Locale::En } else { Locale::Ru }
 }

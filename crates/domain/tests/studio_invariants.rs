@@ -238,7 +238,7 @@ const POST_ACTOR_SCOPED: [&str; 10] = [
     "replan_scheduled_post_after_story_cards",
     "replan_scheduled_post_after_story_card_failure",
 ];
-const VIDEO_ACTOR_SCOPED: [&str; 9] = [
+const VIDEO_ACTOR_SCOPED: [&str; 11] = [
     "new",
     "kind",
     "capabilities",
@@ -248,6 +248,8 @@ const VIDEO_ACTOR_SCOPED: [&str; 9] = [
     "immediate_time",
     "is_immediate",
     "asset_technical_check",
+    "check_upload",
+    "publish_upload",
 ];
 
 #[test]
@@ -357,6 +359,7 @@ fn every_video_capability_that_takes_a_draft_refuses_a_stranger() {
     let services = create_studio_services(fixture.studio(), &fixture.recorder);
     let videos = services.videos;
     let draft = videos.create(OWNER, 1, None).unwrap();
+    assert!(ready(videos.check_upload(STRANGER, 1)).is_err());
     let (s, shorts, empty) = (STRANGER, VideoTarget::YoutubeShorts, Map::new());
     let calls = answers(vec![
         ("get", drop_ok(videos.get(s, draft))),
