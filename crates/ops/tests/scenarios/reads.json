@@ -421,6 +421,7 @@
           "op": "studio-profile-set",
           "args": {
             "timezone": " Europe/Berlin ",
+            "default_targets": "telegram,site_ru,site_en,threads_ru,threads_en,telegram_stories,instagram_stories_ru",
             "timezone_label": "CET",
             "site_enabled": true,
             "prepare_lead_minutes": "30",
@@ -438,7 +439,7 @@
           "op": "settings"
         },
         {
-          "cli": ["studio-profile-set", "--timezone-label", "UTC+1", "--about", "{\"en\":\"About\",\"ru\":\"О себе\"}"]
+          "cli": ["studio-profile-set", "--default-targets", "telegram,site_ru,site_en,threads_ru,threads_en,telegram_stories,instagram_stories_ru,instagram_stories", "--timezone-label", "UTC+1", "--about", "{\"en\":\"About\",\"ru\":\"О себе\"}"]
         },
         {
           "op": "studio-profile-set",

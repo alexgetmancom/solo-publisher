@@ -3316,8 +3316,7 @@
             "threads_ru",
             "threads_en",
             "telegram_stories",
-            "instagram_stories_ru",
-            "instagram_stories"
+            "instagram_stories_ru"
           ],
           "video": {
             "prepareLeadMinutes": 30,
@@ -3366,8 +3365,7 @@
             "threads_ru",
             "threads_en",
             "telegram_stories",
-            "instagram_stories_ru",
-            "instagram_stories"
+            "instagram_stories_ru"
           ],
           "video": {
             "prepareLeadMinutes": 30,

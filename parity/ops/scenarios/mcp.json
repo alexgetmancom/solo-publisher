@@ -1402,12 +1402,12 @@
             },
             {
               "name": "studio-profile-set",
-              "usage": "studio-profile-set [--timezone Europe/Moscow] [--timezone-label MSK] [--site-enabled] [--prepare-lead-minutes VALUE] [--retention-hours VALUE] [--name {\"en\":\"Alex Getman\",\"ru\":\"Алекс Гетман\"}] [--tagline {\"en\":\"Alex Getman\",\"ru\":\"Алекс Гетман\"}] [--about {\"en\":\"Alex Getman\",\"ru\":\"Алекс Гетман\"}] [--bio {\"en\":\"Alex Getman\",\"ru\":\"Алекс Гетман\"}] [--site-timezone {\"en\":\"Alex Getman\",\"ru\":\"Алекс Гетман\"}] [--profiles {\"en\":[{\"label\":\"Telegram\",\"url\":\"https://t.me/example\"}],\"ru\":[]}]",
+              "usage": "studio-profile-set [--default-targets threads_ru] [--timezone Europe/Moscow] [--timezone-label MSK] [--site-enabled] [--prepare-lead-minutes VALUE] [--retention-hours VALUE] [--name {\"en\":\"Alex Getman\",\"ru\":\"Алекс Гетман\"}] [--tagline {\"en\":\"Alex Getman\",\"ru\":\"Алекс Гетман\"}] [--about {\"en\":\"Alex Getman\",\"ru\":\"Алекс Гетман\"}] [--bio {\"en\":\"Alex Getman\",\"ru\":\"Алекс Гетман\"}] [--site-timezone {\"en\":\"Alex Getman\",\"ru\":\"Алекс Гетман\"}] [--profiles {\"en\":[{\"label\":\"Telegram\",\"url\":\"https://t.me/example\"}],\"ru\":[]}]",
               "mutates": true,
               "agent": false,
               "section": "studio",
-              "summary": "Change this Studio's identity, time zone, public site switch or video timing.",
-              "note": "Takes effect on the next request; no restart. Only the options given are changed, and each locale-keyed option replaces both languages at once."
+              "summary": "Change this Studio's identity, default post targets, time zone, public site switch or video timing.",
+              "note": "Takes effect on the next request; no restart. --default-targets replaces the complete list with comma-separated post target IDs. Only the options given are changed, and each locale-keyed option replaces both languages at once."
             }
           ]
         }

@@ -258,8 +258,9 @@ fn definitions() -> Vec<OperationDef> {
         op("studio-profile", Studio, "What this Studio publishes as, where it publishes by default, its time zone, public site switch and video timing.",
             object(vec![]), reads::studio_profile)
             .agent(),
-        op("studio-profile-set", Studio, "Change this Studio's identity, time zone, public site switch or video timing.",
+        op("studio-profile-set", Studio, "Change this Studio's identity, default post targets, time zone, public site switch or video timing.",
             object(vec![
+                ("default_targets", target_list().optional()),
                 ("timezone", string().trim().min(1.0).example("Europe/Moscow").optional().describe("IANA zone for every displayed schedule time")),
                 ("timezone_label", string().trim().min(1.0).example("MSK").optional().describe("short suffix shown next to a time")),
                 ("site_enabled", boolean().optional().describe("serve the public website, its feeds and sitemap")),
@@ -274,7 +275,7 @@ fn definitions() -> Vec<OperationDef> {
                     .describe("social profiles listed in llms.txt and as sameAs, per language").transform(Transform::JsonParse)),
             ]),
             reads::studio_profile_set)
-            .note("Takes effect on the next request; no restart. Only the options given are changed, and each locale-keyed option replaces both languages at once.")
+            .note("Takes effect on the next request; no restart. --default-targets replaces the complete list with comma-separated post target IDs. Only the options given are changed, and each locale-keyed option replaces both languages at once.")
             .mutates()
             .journal_ref(Some("studio:profile")),
         op("analytics-export", Channels, "Export existing social read credentials into a private statistics collector.",

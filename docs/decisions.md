@@ -223,3 +223,7 @@ The CLI-only `video-submit` adds a reviewed local MP4 to the delivery catalog. T
 ## YouTube client and Shorts
 
 The operations catalog now accepts a Google web client through credential-set on standard input. The encrypted client secret belongs to the Studio, while each language keeps its own channel grant. A retained Reel can be sent to youtube_shorts with an explicit title. The original caption becomes the description and existing deliveries stay settled.
+
+## Default post targets
+
+The operations catalog exposes the complete default post target list through studio-profile-set. Omitted lists stay unchanged. Empty lists, duplicates and unsupported post targets are rejected.

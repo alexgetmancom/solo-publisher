@@ -66,6 +66,7 @@ pub struct StudioProfileView {
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct StudioProfileInput {
+    pub default_targets: Option<Vec<String>>,
     pub timezone: Option<String>,
     pub timezone_label: Option<String>,
     pub site_enabled: Option<bool>,
@@ -127,6 +128,12 @@ impl<'a> SettingsService<'a> {
     }
 
     pub fn set_studio_profile(&self, input: &StudioProfileInput) -> Result<StudioProfileView> {
+        if let Some(targets) = &input.default_targets {
+            let ids = targets.iter().map(String::as_str).collect::<Vec<_>>();
+            if ids.is_empty() || targets_record(&ids, PublicationForm::Post).enabled().count() != ids.len() {
+                return Err(StudioError::new("err.unknown-target").into());
+            }
+        }
         let invalid_zone = || StudioError::new("err.timezone-invalid");
         if let Some(zone) = &input.timezone
             && !is_valid_time_zone(zone.trim())
@@ -164,7 +171,7 @@ impl<'a> SettingsService<'a> {
             bio_json: input.bio.clone(),
             site_timezone_json: input.site_timezone.clone(),
             profiles_json: input.profiles.clone(),
-            default_targets_json: None,
+            default_targets_json: input.default_targets.clone(),
             updated_at: self.now(),
         })?;
         self.studio_profile()

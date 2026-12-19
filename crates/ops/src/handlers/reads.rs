@@ -67,6 +67,7 @@ fn localized<T: serde::de::DeserializeOwned>(input: &Input, name: &str) -> Resul
 pub fn studio_profile_set<'a>(context: &'a OperationContext<'a>, input: &'a Input) -> Fut<'a, OpResult> {
     Box::pin(async move {
         let profile = StudioProfileInput {
+            default_targets: input.get("default_targets").map(|_| input.strings("default_targets")),
             timezone: input.opt_str("timezone").map(str::to_owned),
             timezone_label: input.opt_str("timezone_label").map(str::to_owned),
             site_enabled: input.opt_bool("site_enabled"),
