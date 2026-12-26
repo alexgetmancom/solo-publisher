@@ -2051,6 +2051,7 @@
                   "video_draft_id": 1,
                   "target": "youtube_shorts",
                   "status": "published",
+                  "provider_post_id": null,
                   "external_id": "yt-1",
                   "external_url": "https://youtube.com/shorts/yt-1",
                   "published_at": "2026-10-30T12:01:00.000Z"
@@ -2060,6 +2061,7 @@
                   "video_draft_id": 1,
                   "target": "instagram_reels",
                   "status": "failed",
+                  "provider_post_id": "z-9",
                   "external_id": null,
                   "external_url": null,
                   "published_at": null
@@ -2082,6 +2084,7 @@
                   "video_draft_id": 2,
                   "target": "youtube_shorts",
                   "status": "draft",
+                  "provider_post_id": null,
                   "external_id": null,
                   "external_url": null,
                   "published_at": null

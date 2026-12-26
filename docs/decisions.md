@@ -200,6 +200,8 @@ tests rely on. A deliberate behaviour change edits its golden in the same commit
 
 ## TikTok videos through Zernio
 
+`video-library` includes each target's `provider_post_id` (a string or `null`) alongside its platform `external_id`. Family matches TikTok statistics to a Studio video by the Zernio post ID, even when the platform ID is missing.
+
 Connected TikTok accounts can receive scheduled and immediate video publications. The video wizard uses one caption for Reels and TikTok when both are selected. Each platform’s caption can be edited in the draft. The operator confirms public delivery with comments, duets and stitches off. The video worker holds an uncertain create for verification and checks any known Zernio post ID before considering another delivery.
 
 Telegram updates the existing completion message when a Zernio video reaches a new outcome. A published Reel shows its link. A confirmed platform rejection shows the error and the target's retry button. An unresolved Reel with a known Zernio post shows two actions on the card and in the notice. Ordinary retry looks up the original provider post and queues another attempt only after a failure. The separate copy action warns that both Reels can appear, requires an explicit confirmation, and links to the copy for tracking. `video-settle --provider-post-id` without `--apply` reads the stored provider post without changing the target.

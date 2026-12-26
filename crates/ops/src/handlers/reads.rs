@@ -391,7 +391,7 @@ pub fn video_library<'a>(context: &'a OperationContext<'a>, _input: &'a Input) -
             // The first published trials recorded a cohort timestamp instead of an explicit choice.
             let targets = rows::all(
                 sqlite,
-                "SELECT id, video_draft_id, target, status, external_id, external_url, published_at,
+                "SELECT id, video_draft_id, target, status, provider_post_id, external_id, external_url, published_at,
                         CASE WHEN json_valid(metadata_json) THEN
                              NULLIF(TRIM(json_extract(metadata_json, '$.gameUrl')), '') END AS game_url,
                         CASE WHEN target = 'instagram_reels' AND delivery_provider = 'zernio'
