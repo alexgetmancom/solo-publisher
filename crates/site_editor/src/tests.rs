@@ -192,6 +192,52 @@ fn a_forecast_is_not_evidence_that_the_author_got_it_right() {
 }
 
 #[test]
+fn a_separate_setting_tip_does_not_make_an_observed_change_speculative() {
+    let report = "Тестовый черновик. В Solo Publisher поменял порядок превью. \
+                  Раньше я дважды видел один и тот же текст: сначала для Telegram, потом для Threads. \
+                  Теперь сначала вижу русский и английский посты для соцсетей, а ниже — обе версии для сайта.";
+    let post = format!("{report} Если отключить сайт до просмотра, текст в редактор не уходит.");
+    let accepts = |body: &str, title: &str| {
+        checks::accept(
+            body,
+            Suggestion {
+                title: title.into(),
+                lead: String::new(),
+                review: false,
+            },
+            true,
+        )
+        .is_some()
+    };
+    let title = "В Solo Publisher поменялся порядок превью";
+    assert!(accepts(report, title));
+    assert!(accepts(&post, title));
+    assert!(accepts(&post, "Как изменился порядок превью в Solo Publisher"));
+    assert!(!accepts(&post, "Текст для сайта не уходит в редактор"));
+    assert!(!accepts(&format!("{report} Если правильно понял."), title));
+    assert!(!accepts(&format!("Возможно, {post}"), title));
+    assert!(!accepts(
+        &format!("{report} Если отключить сайт, порядок превью поменяется."),
+        title
+    ));
+    assert!(!accepts(
+        &format!("{report} Если включить сайт, появятся 2 карточки."),
+        "В Solo Publisher поменялся порядок превью: 2"
+    ));
+    assert!(!accepts("В Solo Publisher вижу порядок превью.", title));
+    assert!(!accepts("В Solo Publisher хочу поменять порядок превью.", title));
+    assert!(!accepts("В Solo Publisher не поменял порядок превью.", title));
+    assert!(!accepts(
+        "В Solo Publisher хочу поменять превью.",
+        "В Solo Publisher изменилось превью"
+    ));
+    assert!(accepts(
+        "В Solo Publisher поменял превью.",
+        "В Solo Publisher изменилось превью"
+    ));
+}
+
+#[test]
 fn retain_limits_negation_and_uncertainty_in_both_languages() {
     for (ru, body, safe, distortion) in [
         (

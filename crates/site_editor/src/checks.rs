@@ -49,15 +49,25 @@ static GLUE: LazyLock<Regex> = LazyLock::new(|| {
             versions?|compares?|comparison|changes?|changed|works?|worked|together|alongside|kind|
             как|где|когда|почему|зачем|кто|что|како\w*|каки\w*|чем|чего|чтобы|будет|стало|для|вместе|без|это|
             его|если|про|или|вас|ждать|можно|известно|сколько|следующ\w*|этот|при|пока|так|найти|работает|
-            верси[ияюей]|сравнение|сравнении|изменил(?:а|ось|ись)|изменения)$",
+            верси[ияюей]|сравнение|сравнении|изменения)$",
     )
     .unwrap()
 });
 
 fn terms(s: &str) -> HashSet<String> {
+    // The same completed change can be described with either verb. An
+    // infinitive ("want to change") must not support a past-tense claim.
+    static CHANGED: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(?i)^(?:измени|поменя)л(?:ся|[аои](?:сь)?)?$").unwrap());
     s.split(|c: char| !c.is_alphabetic())
         .filter(|t| t.chars().count() >= 3 && !GLUE.is_match(t))
-        .map(|w| w.chars().take(5).collect::<String>().to_lowercase())
+        .map(|w| {
+            if CHANGED.is_match(w) {
+                "поменял".to_owned()
+            } else {
+                w.chars().take(5).collect::<String>().to_lowercase()
+            }
+        })
         .collect()
 }
 
@@ -107,6 +117,23 @@ fn qualified(s: &str, body: &str, candidate: &HashSet<String>) -> bool {
         && output_negatives.is_subset(&source_negatives)
 }
 
+// A final, unrelated setting tip does not qualify an earlier observation.
+// Remove it from *all* evidence, so it cannot lend names or numbers to the
+// claim. Keep doubts, predictions and conditions about the same subject.
+fn claim_evidence<'a>(body: &'a str, candidate: &HashSet<String>) -> &'a str {
+    static TIP: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(
+            r"(?ix)[.!]\s+если\s+(?:включить|выключить|отключить|нажать|выбрать|снять|переключить)\s+
+            [^.!?\n,]+,\s+[^.!?\n]+[.!]?\s*\z",
+        )
+        .unwrap()
+    });
+    match TIP.find(body) {
+        Some(tip) if candidate.is_disjoint(&terms(tip.as_str())) => &body[..tip.start()],
+        _ => body,
+    }
+}
+
 fn grounded(s: &str, body: &str) -> bool {
     static FACT: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(
@@ -123,6 +150,7 @@ fn grounded(s: &str, body: &str) -> bool {
     static NAME: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\b(?:[A-Za-z][A-Za-z0-9._+-]*[A-Za-z0-9+]|[А-ЯЁ]{2,})\b").unwrap());
     let candidate = terms(s);
+    let body = claim_evidence(body, &candidate);
     let evidence = terms(body);
     if candidate.len() < 2 || !candidate.is_subset(&evidence) || !qualified(s, body, &candidate) {
         return false;
