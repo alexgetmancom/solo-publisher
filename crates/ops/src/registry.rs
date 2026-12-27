@@ -260,7 +260,7 @@ fn definitions() -> Vec<OperationDef> {
             .agent(),
         op("site-editor-status", Studio, "Check the local site editor sign-in without sending a post or contacting ChatGPT.",
             object(vec![]), admin::site_editor_status),
-        op("site-editor", Studio, "Connect or remove this Studio's dedicated ChatGPT sign-in for automatic site introductions.",
+        op("site-editor", Studio, "Connect or remove this Studio's dedicated ChatGPT sign-in for automatic site editions.",
             object(vec![("action", enumeration(&["connect", "disconnect"]))]), admin::site_editor)
             .note("On the desktop use cargo run -p site_editor --bin site-editor-login -- --connect. Only that helper writes the private transfer to stdin. Disconnect with --action disconnect. Never paste credentials.")
             .mutates(),

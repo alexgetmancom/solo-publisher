@@ -51,15 +51,16 @@ fn fixture() -> BackendDb {
 fn lease(db: &BackendDb) -> Lease<'_> {
     Lease {
         db: unsafe_db(db),
+        clock: &domain::application::ports::SystemClock,
         key: "post:17",
         lock: "lease",
     }
 }
 
-fn intro() -> Intro {
-    Intro {
+fn rewrite() -> Edition {
+    Edition {
         title: "How I switched projects in Codex".into(),
-        lead: String::new(),
+        body: "In Codex, I tested switching between projects.".into(),
     }
 }
 
@@ -71,8 +72,8 @@ fn even_a_leftover_job_cannot_send_an_unchecked_language() {
         let targets = json!({"telegram":true,"site_ru":ru,"site_en":en}).to_string();
         sql.execute("UPDATE drafts SET targets_json = ?", [targets]).unwrap();
         let texts = originals(&lease(&db).sources(NOW).unwrap());
-        assert_eq!(texts.ru.as_deref(), ru.then_some(RU));
-        assert_eq!(texts.en.as_deref(), en.then_some(EN));
+        assert_eq!(texts.ru.as_ref().map(|b| b.text.as_str()), ru.then_some(RU));
+        assert_eq!(texts.en.as_ref().map(|b| b.text.as_str()), en.then_some(EN));
     }
 }
 
@@ -85,7 +86,7 @@ fn only_the_due_published_copy_is_sent_not_a_rebuild_or_superseded_translation()
         .execute("UPDATE post_locales SET published_at = ? WHERE locale='en'", [LATER])
         .unwrap();
     let now = originals(&lease.sources(NOW).unwrap());
-    assert_eq!(now.ru.as_deref(), Some(RU));
+    assert_eq!(now.ru.as_ref().map(|b| b.text.as_str()), Some(RU));
     assert_eq!(now.en, None);
     lease
         .db
@@ -93,7 +94,7 @@ fn only_the_due_published_copy_is_sent_not_a_rebuild_or_superseded_translation()
         .unwrap();
     assert!(lease.sources(NOW).unwrap().is_empty());
     let later = originals(&lease.sources(LATER).unwrap());
-    assert_eq!(later.en.as_deref(), Some(EN));
+    assert_eq!(later.en.as_ref().map(|b| b.text.as_str()), Some(EN));
     assert_eq!(later.ru, None);
 }
 
@@ -107,6 +108,9 @@ fn delayed_answers_cannot_win_over_the_author_schedule_cancellation_or_another_w
         "UPDATE drafts SET publish_mode = 'immediate'",
         "UPDATE post_locales SET approved_text = 'Changed in the very same millisecond'",
         "UPDATE post_locales SET html = 'The thread changed'",
+        r#"UPDATE post_locales SET entities_json = '[{"type":"italic","offset":0,"length":1}]'"#,
+        "INSERT INTO draft_thread_parts (draft_id,position,text_ru,text_en,created_at,updated_at)
+         SELECT id,2,'Новая часть','New part','2026-03-01T10:00:00.000Z','2026-03-01T10:00:00.000Z' FROM drafts",
         "UPDATE post_locales SET published_at = '2026-04-01T10:00:00.000Z'",
         "UPDATE post_locales SET seo_title = 'My hand-written title'",
         "UPDATE site_jobs SET status = 'cancelled'",
@@ -120,7 +124,7 @@ fn delayed_answers_cannot_win_over_the_author_schedule_cancellation_or_another_w
         assert_eq!(editions.len(), 2);
         lease.db.execute(change, []).unwrap();
         for edition in editions {
-            assert!(!lease.store(&edition, &intro(), NOW).unwrap(), "{change}");
+            assert!(!lease.store(&edition, &rewrite(), NOW).unwrap(), "{change}");
         }
     }
 }
@@ -135,8 +139,13 @@ fn retries_are_idempotent_and_edits_invalidate_only_the_affected_language() {
         .into_iter()
         .find(|row| row.locale == Locale::En)
         .unwrap();
-    assert!(lease.store(&source, &intro(), NOW).unwrap());
-    assert!(!lease.store(&source, &intro(), NOW).unwrap());
+    assert!(lease.store(&source, &rewrite(), NOW).unwrap());
+    let stored: String = lease
+        .db
+        .query_row("SELECT body_json FROM site_intros WHERE locale='en'", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(serde_json::from_str::<Body>(&stored).unwrap(), rewrite().body);
+    assert!(!lease.store(&source, &rewrite(), NOW).unwrap());
     assert_eq!(originals(&lease.sources(NOW).unwrap()).en, None);
     lease
         .db
@@ -154,8 +163,40 @@ fn retries_are_idempotent_and_edits_invalidate_only_the_affected_language() {
         )
         .unwrap();
     assert_eq!(
-        originals(&lease.sources(NOW).unwrap()).en.as_deref(),
+        originals(&lease.sources(NOW).unwrap())
+            .en
+            .as_ref()
+            .map(|b| b.text.as_str()),
         Some("New version of the post")
     );
-    assert!(!lease.store(&source, &intro(), NOW).unwrap());
+    assert!(!lease.store(&source, &rewrite(), NOW).unwrap());
+}
+
+#[test]
+fn scheduled_editor_joins_all_parts_and_rechecks_link_destinations() {
+    let db = fixture();
+    let lease = lease(&db);
+    lease.db.execute("INSERT INTO draft_thread_parts (draft_id,position,text_ru,entities_ru_json,text_en,text_en_approved,created_at,updated_at)
+      SELECT id,2,'Вот ссылка',?1,'Wrong','Second part',?2,?2 FROM drafts",
+      params![json!([{"type":"text_link","url":"https://example.test/one","offset":4,"length":6}]).to_string(), NOW]).unwrap();
+    let sources = lease.sources(NOW).unwrap();
+    let both = originals(&sources);
+    let ru = both.ru.unwrap();
+    assert_eq!(ru.text, format!("{RU}\n\nВот ссылка"));
+    assert_eq!(ru.verbatim(), vec!["ссылка"]);
+    assert_eq!(both.en.unwrap().text, format!("{EN}\n\nSecond part"));
+    let due = sources.iter().find(|row| row.locale == Locale::Ru).unwrap();
+    lease
+        .db
+        .execute(
+            "UPDATE draft_thread_parts SET entities_ru_json = replace(entities_ru_json, '/one', '/two')",
+            [],
+        )
+        .unwrap();
+    assert!(!lease.store(due, &rewrite(), NOW).unwrap());
+    lease
+        .db
+        .execute("UPDATE draft_thread_parts SET text_ru=?1", ["ы".repeat(16000)])
+        .unwrap();
+    assert!(originals(&lease.sources(NOW).unwrap()).ru.is_none());
 }

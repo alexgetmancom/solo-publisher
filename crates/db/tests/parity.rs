@@ -92,10 +92,40 @@ fn count(lines: &[String], prefix: &str) -> usize {
 /// removing precisely the additions must recover the prior dump in order.
 fn assert_site_upgrade(before: &[String], after: &[String]) {
     const TABLE: &str = "schema 'table' 'site_intros' ";
-    if count(before, TABLE) != 0 {
+    const BODY: &str = "column site_intros 4 body_json 'TEXT' 0 NULL 0";
+    if count(before, BODY) != 0 {
         return assert_same(before, after);
     }
     let mut previous = after.to_vec();
+    for prefix in [
+        BODY,
+        "schema 'trigger' 'post_locales_invalidate_site_body_links' 'post_locales' ",
+    ] {
+        let index = previous
+            .iter()
+            .position(|line| line.starts_with(prefix))
+            .expect("missing site body schema");
+        previous.remove(index);
+    }
+    let index = previous
+        .iter()
+        .position(|line| line.starts_with("migration ") && line.ends_with(" integer 1798398000000"))
+        .expect("missing site body migration");
+    previous.remove(index);
+    if count(before, TABLE) != 0 {
+        // ALTER TABLE changes the stored CREATE statement in place, not its
+        // position or the order of the pre-existing columns.
+        let table = previous.iter_mut().find(|line| line.starts_with(TABLE)).unwrap();
+        let definition = include_str!("../migrations/0038_site_body.sql")
+            .split_once("ADD COLUMN ")
+            .unwrap()
+            .1
+            .split_once(';')
+            .unwrap()
+            .0;
+        *table = table.replacen(&format!(", {}", definition.replace('\'', "''")), "", 1);
+        return assert_same(before, &previous);
+    }
     for prefix in [
         TABLE,
         "schema 'index' 'sqlite_autoindex_site_intros_1' 'site_intros' ",

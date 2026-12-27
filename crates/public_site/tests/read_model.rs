@@ -132,10 +132,13 @@ fn intros_use_the_existing_wire_fields_without_changing_the_source_links_or_slug
     let site = public_site::PublicSite::new();
     let before = site.body(&db, &config, &clock).unwrap();
     let lead = "An introduction about links & markup in a test post, preserving the original body and its links.";
-    sql.execute("INSERT INTO site_intros VALUES (1, 'en', 'Links & markup', ?)", [lead])
-        .unwrap();
     sql.execute(
-        "INSERT INTO site_intros VALUES (1, 'ru', 'Private localized headline', '')",
+        "INSERT INTO site_intros (draft_id,locale,title,lead) VALUES (1, 'en', 'Links & markup', ?)",
+        [lead],
+    )
+    .unwrap();
+    sql.execute(
+        "INSERT INTO site_intros (draft_id,locale,title,lead) VALUES (1, 'ru', 'Private localized headline', '')",
         [],
     )
     .unwrap();
@@ -180,4 +183,55 @@ fn intros_use_the_existing_wire_fields_without_changing_the_source_links_or_slug
             .unwrap(),
         0
     );
+}
+
+#[test]
+fn the_site_replaces_the_whole_body_without_ever_replacing_the_social_text() {
+    let dir = tempdir("edition");
+    let db = BackendDb::open(dir.join("pipeline.db")).unwrap();
+    let config = foundation::config::load_config([
+        ("DATA_DIR", dir.to_str().unwrap()),
+        ("PUBLIC_BASE_URL", "https://studio.example.com"),
+    ])
+    .unwrap();
+    let sql = unsafe_db(&db);
+    seed(sql, 1, "published");
+    sql.execute_batch(
+        "UPDATE post_locales SET slug='original', html='<b>Post 1</b>';
+      INSERT INTO post_locales (draft_id,locale,source_text,slug,site_enabled,published_at,updated_at)
+      VALUES (1,'ru','Текст автора','author',1,'2026-10-01T10:00:00.000Z','2026-10-01T00:00:00.000Z');",
+    )
+    .unwrap();
+    let clock = clock();
+    let site = public_site::PublicSite::new();
+    let before = site.body(&db, &config, &clock).unwrap();
+    let rewrite = serde_json::json!({"text":"😀 Here is the link.\n\nA & B","entities":[{"type":"text_link","url":"https://example.test/","offset":15,"length":4}]});
+    sql.execute(
+        "INSERT INTO site_intros (draft_id,locale,title,lead,body_json) VALUES (1,'en','Links & markup','',?)",
+        [rewrite.to_string()],
+    )
+    .unwrap();
+    let edited = site.body(&db, &config, &clock).unwrap();
+    assert_ne!(before.etag, edited.etag);
+    assert!(!edited.body.contains("Post 1"));
+    assert!(!edited.body.contains("body_json"));
+    let item = &serde_json::from_str::<serde_json::Value>(&edited.body).unwrap()["items"][0];
+    assert_eq!(item["text_en"], "Links & markup\n\n😀 Here is the link.\n\nA & B");
+    assert_eq!(
+        item["html_en"],
+        r#"Links &amp; markup<br><br>😀 Here is the <a href="https://example.test/" rel="noopener noreferrer">link</a>.<br><br>A &amp; B"#
+    );
+    assert_eq!(item["seo_title_en"], "Links & markup");
+    assert_eq!(item["slug_en"], "original");
+    assert_eq!(item["text_ru"], "Текст автора");
+    assert_eq!(item["text"], item["text_ru"]);
+    let feed = FeedReader::default().load(&db, &clock).unwrap();
+    assert_eq!(feed[0].text_en, "Post 1");
+    assert_eq!(feed[0].html_en, "<b>Post 1</b>");
+    assert_eq!(feed[0].seo_title_en, None);
+    sql.execute("UPDATE post_locales SET entities_json='[]' WHERE locale='en'", [])
+        .unwrap();
+    let back = site.body(&db, &config, &clock).unwrap();
+    assert!(!back.body.contains("Links & markup"));
+    assert!(back.body.contains("<b>Post 1</b>"));
 }

@@ -13,7 +13,7 @@ use std::path::Path;
 
 use content::Locale;
 use content::message::DraftMessage;
-use content::site::{Edits, Intro};
+use content::site::{Edition, Edits};
 use db::rusqlite::{Connection, params};
 use db::{BackendDb, unsafe_db};
 use domain::application::ports::{
@@ -263,13 +263,13 @@ fn site_editions_default_on_but_unchecking_only_affects_this_post() {
 
 fn website_copy() -> Edits {
     Edits {
-        ru: Some(Intro {
+        ru: Some(Edition {
             title: "Переключение проектов в Codex".into(),
-            lead: String::new(),
+            body: "Проверил в Codex, как переключаться между проектами.".into(),
         }),
-        en: Some(Intro {
+        en: Some(Edition {
             title: "Switching projects in Codex".into(),
-            lead: String::new(),
+            body: "In Codex, I tried switching between projects.".into(),
         }),
     }
 }
@@ -302,7 +302,7 @@ fn save_preview(fixture: &Fixture, draft: i64, site: Edits) -> i64 {
 }
 
 #[test]
-fn confirm_exactly_the_previewed_opening_once_or_send_only_the_social_original() {
+fn confirm_exactly_the_previewed_edition_once_or_send_only_the_social_original() {
     let f = site_studio();
     let posts = create_studio_services(f.studio(), &f.recorder).posts;
     for without_site in [true, false] {
@@ -339,7 +339,23 @@ fn confirm_exactly_the_previewed_opening_once_or_send_only_the_social_original()
                     |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
                 )
                 .unwrap();
-            let title = (!without_site).then(|| website_copy().get(locale).unwrap().title.clone());
+            let (original,body): (String,Option<String>)=f.sqlite().query_row(
+                "SELECT coalesce(approved_text,source_text),body_json FROM post_locales LEFT JOIN site_intros USING(draft_id,locale)
+                 WHERE draft_id=? AND locale=?",params![draft,locale.as_str()],|r|Ok((r.get(0)?,r.get(1)?))).unwrap();
+            assert_eq!(
+                original,
+                match locale {
+                    Locale::Ru => bilingual().text,
+                    Locale::En => bilingual().text_en_approved.unwrap(),
+                }
+            );
+            let expected = website_copy();
+            let edition = expected.get(locale).unwrap();
+            assert_eq!(
+                body,
+                (!without_site).then(|| serde_json::to_string(&edition.body).unwrap())
+            );
+            let title = (!without_site).then(|| edition.title.clone());
             assert_eq!(actual, (!without_site, !without_site, title, i64::from(!without_site)));
         }
     }

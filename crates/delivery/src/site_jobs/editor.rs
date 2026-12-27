@@ -2,7 +2,11 @@
 //! translation, a social delivery, or an operator rebuilding media.
 use super::{BTreeSet, Connection, Delivery, Result, SiteFailures, insert_site_event, json, params};
 use content::Locale;
-use site_editor::{Intro, Originals};
+use content::thread::localized_thread;
+use domain::application::ports::Clock;
+use domain::repositories::ThreadPartStore;
+use foundation::json::json_record_array;
+use site_editor::{Body, Edition, Originals};
 
 // Use the same gate at dispatch and at commit. A job that has lost its lease,
 // its selected target, its publication time or its source cannot add copy.
@@ -21,53 +25,70 @@ const ELIGIBLE: &str = "
       AND NOT EXISTS (SELECT 1 FROM publication_cancellations WHERE publication_key = j.publication_key)
       AND NOT EXISTS (SELECT 1 FROM site_intros WHERE draft_id = d.id AND locale = l.locale)";
 
-struct Edition {
+// A timestamp can survive a same-tick edit. Compare every input in the
+// write itself, including links on later parts, but not the other language.
+const SNAPSHOT: &str = "
+    json_array(l.updated_at,l.published_at,coalesce(l.approved_text,l.source_text),l.html,l.entities_json,
+      (SELECT json_group_array(json_array(p.position,
+         CASE l.locale WHEN 'ru' THEN p.text_ru ELSE coalesce(p.text_en_approved,p.text_en) END,
+         CASE l.locale WHEN 'ru' THEN p.entities_ru_json END) ORDER BY p.position)
+       FROM draft_thread_parts p WHERE p.draft_id = d.id))";
+
+struct Due {
     job_id: i64,
     draft_id: i64,
     locale: Locale,
-    text: String,
-    html: Option<String>,
-    updated_at: String,
-    published_at: String,
+    body: Body,
+    snapshot: String,
 }
 
 struct Lease<'a> {
     db: &'a Connection,
+    clock: &'a dyn Clock,
     key: &'a str,
     lock: &'a str,
 }
 
 impl Lease<'_> {
-    fn sources(&self, now: &str) -> Result<Vec<Edition>> {
+    fn sources(&self, now: &str) -> Result<Vec<Due>> {
         let sql = format!(
             "SELECT j.job_id, d.id, l.locale, coalesce(l.approved_text,l.source_text),
-                    l.html, l.updated_at, l.published_at {ELIGIBLE} ORDER BY j.job_id"
+                    l.entities_json, {SNAPSHOT} {ELIGIBLE} ORDER BY j.job_id"
         );
         let mut statement = self.db.prepare_cached(&sql)?;
-        let rows = statement.query_map(params![self.key, self.lock, now], |row| {
-            Ok(Edition {
+        let mut rows = statement.query(params![self.key, self.lock, now])?;
+        let mut due = Vec::new();
+        while let Some(row) = rows.next()? {
+            let draft_id = row.get(1)?;
+            let locale = if row.get::<_, String>(2)? == "ru" {
+                Locale::Ru
+            } else {
+                Locale::En
+            };
+            let thread = ThreadPartStore::new(self.db, self.clock).list(draft_id)?;
+            let Some(body) = Body::from_thread(
+                &row.get::<_, String>(3)?,
+                &json_record_array(row.get::<_, Option<String>>(4)?.as_deref()),
+                &localized_thread(&thread, locale),
+            ) else {
+                continue;
+            };
+            due.push(Due {
                 job_id: row.get(0)?,
-                draft_id: row.get(1)?,
-                locale: if row.get::<_, String>(2)? == "ru" {
-                    Locale::Ru
-                } else {
-                    Locale::En
-                },
-                text: row.get(3)?,
-                html: row.get(4)?,
-                updated_at: row.get(5)?,
-                published_at: row.get(6)?,
-            })
-        })?;
-        Ok(rows.collect::<db::rusqlite::Result<_>>()?)
+                draft_id,
+                locale,
+                body,
+                snapshot: row.get(5)?,
+            });
+        }
+        Ok(due)
     }
 
-    fn store(&self, source: &Edition, intro: &Intro, now: &str) -> Result<bool> {
+    fn store(&self, source: &Due, edition: &Edition, now: &str) -> Result<bool> {
         let sql = format!(
-            "INSERT INTO site_intros (draft_id,locale,title,lead)
-             SELECT l.draft_id,l.locale,?4,?5 {ELIGIBLE}
-               AND j.job_id = ?6 AND d.id = ?7 AND l.locale = ?8 AND l.updated_at = ?9
-               AND coalesce(l.approved_text,l.source_text) = ?10 AND l.html IS ?11 AND l.published_at = ?12
+            "INSERT INTO site_intros (draft_id,locale,title,lead,body_json)
+             SELECT l.draft_id,l.locale,?4,'',?5 {ELIGIBLE}
+               AND j.job_id = ?6 AND d.id = ?7 AND l.locale = ?8 AND {SNAPSHOT} = ?9
              ON CONFLICT DO NOTHING"
         );
         let changed = self.db.execute(
@@ -76,27 +97,24 @@ impl Lease<'_> {
                 self.key,
                 self.lock,
                 now,
-                intro.title,
-                intro.lead,
+                edition.title,
+                serde_json::to_string(&edition.body)?,
                 source.job_id,
                 source.draft_id,
                 source.locale.as_str(),
-                source.updated_at,
-                source.text,
-                source.html,
-                source.published_at,
+                source.snapshot
             ],
         )?;
         Ok(changed == 1)
     }
 }
 
-fn originals(editions: &[Edition]) -> Originals {
+fn originals(editions: &[Due]) -> Originals {
     let source = |locale| {
         editions
             .iter()
             .find(|row| row.locale == locale)
-            .map(|row| row.text.clone())
+            .map(|row| row.body.clone())
     };
     Originals {
         ru: source(Locale::Ru),
@@ -114,6 +132,7 @@ pub(super) async fn prepare(delivery: &Delivery<'_>, lock: &str, keys: &BTreeSet
     for key in keys.iter().filter(|key| !failures.has(key)) {
         let lease = Lease {
             db: delivery.sqlite(),
+            clock: delivery.clock(),
             key,
             lock,
         };
@@ -143,16 +162,16 @@ pub(super) async fn prepare(delivery: &Delivery<'_>, lock: &str, keys: &BTreeSet
         let mut applied = Vec::new();
         let mut message = "kept the original site copy";
         for source in sources {
-            if let Some(intro) = edits.get(source.locale) {
-                match lease.store(&source, intro, &delivery.now()) {
+            if let Some(edition) = edits.get(source.locale) {
+                match lease.store(&source, edition, &delivery.now()) {
                     Ok(true) => applied.push(source.locale.as_str()),
                     Ok(false) => message = "site edition changed or duplicate title",
-                    Err(_) => message = "site introduction not stored",
+                    Err(_) => message = "site edition not stored",
                 }
             }
         }
         if !applied.is_empty() {
-            message = "site introduction added";
+            message = "site edition added";
         }
         record(delivery, key, message, &applied);
     }

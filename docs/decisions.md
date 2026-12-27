@@ -230,7 +230,7 @@ The operations catalog now accepts a Google web client through credential-set on
 
 The operations catalog exposes the complete default post target list through studio-profile-set. Omitted lists stay unchanged. Empty lists, duplicates and unsupported post targets are rejected.
 
-## Site introductions
+## Site editions
 
 The immediate post confirmation in Telegram now shows one author message
 per social language, then one per selected site edition. Shared media is
@@ -240,8 +240,9 @@ previews in manual scheduling. A Story selection leads to the same final
 decision, not directly to the queue. Bot goldens cover the new message order,
 button revisions, downstream message IDs and the extra tap after Stories.
 
-The existing expiring conversation stores the displayed title and optional
-lead with a fingerprint of the draft and effective destinations. A tap
+The existing expiring conversation stores the displayed title, complete
+rewritten body and moved entities with a fingerprint of the draft and
+effective destinations. A tap
 consumes that revision and commits the exact copy, or excludes both site
 editions, in the same transaction as the plan. There is no second approval,
 regeneration on delivery, or archive backfill. Scheduled posts are edited
@@ -255,3 +256,10 @@ replay, just like initial seeds. Backup table lists include site_intros and
 the scenario goldens gain one migration row. The operations catalog, guide
 and usage fixtures include two CLI-only sign-in commands and
 the site editing meter. Neither credentials nor a model tool are exposed on MCP.
+
+Migration 0038 adds the body and its entities to the same row. An older
+row without a body still renders the original after its opening. New titles
+and bodies pass or fail together, per language. Hidden link destinations
+stay local; linking a different phrase or guessing between repeated labels
+is not allowed. The scenario goldens add the 0038 migration row, and the
+operations catalog and MCP scenario name complete site editions.

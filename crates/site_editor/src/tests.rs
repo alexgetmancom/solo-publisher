@@ -9,7 +9,9 @@ use std::time::Duration;
 const EN: &str = "I found a hidden menu in Codex. The menu shows keyboard shortcuts for switching between local projects without a mouse.";
 const RU: &str = "В Codex нашёл скрытое меню. Там показаны сочетания клавиш для переключения между проектами.";
 const TITLE: &str = "How to find the hidden Codex menu";
-const LEAD: &str = "The menu shows how to switch between local projects with keyboard shortcuts, without a mouse.";
+const EDITED: &str =
+    "In Codex I found a hidden menu.\n\nIt shows keyboard shortcuts to switch between local projects without a mouse.";
+const REWRITTEN_RU: &str = "Нашёл в Codex скрытое меню.\n\nВ нём — сочетания клавиш для переключения между проектами.";
 
 fn en() -> Originals {
     Originals {
@@ -18,12 +20,12 @@ fn en() -> Originals {
     }
 }
 
-fn suggestion(title: &str, lead: &str) -> serde_json::Value {
-    json!({"title":title,"lead":lead,"review":false})
+fn suggestion(title: &str, body: &str) -> serde_json::Value {
+    json!({"title":title,"body":body,"review":false})
 }
 
-fn reply(title: &str, lead: &str) -> String {
-    json!({"en":suggestion(title,lead)}).to_string()
+fn reply(title: &str, body: &str) -> String {
+    json!({"en":suggestion(title,body)}).to_string()
 }
 
 fn client(provider: &FakeProvider) -> Client {
@@ -50,15 +52,15 @@ fn one_dedicated_plan_request_for_selected_editions_only() {
     let wire = export(&desktop, &id).unwrap();
     account::import(&studio, &wire).unwrap();
     assert!(account::import(&studio, &wire).is_err());
-    let json = json!({"en":suggestion(TITLE,LEAD), "ru":suggestion("Где в Codex найти скрытое меню","")});
+    let json = json!({"en":suggestion(TITLE,EDITED), "ru":suggestion("Где в Codex найти скрытое меню","")});
     provider.push_response(FakeResponse::text(&[&json.to_string()]));
     let result = generate(&studio, &en(), &Canceller::new()).unwrap();
     assert!(result.ru.is_none());
     assert_eq!(
         result.en.unwrap(),
-        Intro {
+        Edition {
             title: TITLE.into(),
-            lead: LEAD.into()
+            body: EDITED.into()
         }
     );
     let requests = provider.plan_requests();
@@ -68,7 +70,7 @@ fn one_dedicated_plan_request_for_selected_editions_only() {
     assert_eq!(request["reasoning"]["effort"], "low");
     assert_eq!(request["store"], false);
     assert_eq!(request["stream"], true);
-    assert_eq!(request["input"][0]["content"], json!({"en":EN}).to_string());
+    assert_eq!(request["input"][0]["content"], json!({"en":{"text":EN}}).to_string());
 }
 
 #[tokio::test]
@@ -93,7 +95,7 @@ async fn dormant_until_sign_in_and_never_uses_an_empty_batch() {
 fn partial_or_refused_responses_do_not_leak_or_retry() {
     let provider = FakeProvider::new();
     let c = signed_in(&provider);
-    provider.push_response(FakeResponse::stream().delta(&reply(TITLE, LEAD)).interrupted());
+    provider.push_response(FakeResponse::stream().delta(&reply(TITLE, EDITED)).interrupted());
     let stop = Canceller::new();
     assert!(generate(&c, &en(), &stop).is_err());
     provider.push_response(FakeResponse::detail(500, "private response body"));
@@ -108,32 +110,50 @@ fn partial_or_refused_responses_do_not_leak_or_retry() {
 }
 
 #[test]
-fn checked_independently_per_language_and_per_field() {
+fn one_request_can_replace_both_bodies_without_translating_between_them() {
+    let provider = FakeProvider::new();
+    let studio = signed_in(&provider);
+    let originals = Originals {
+        ru: Some(RU.into()),
+        ..en()
+    };
+    let answer = json!({
+        "ru":suggestion("Где в Codex найти скрытое меню",REWRITTEN_RU),
+        "en":suggestion(TITLE,EDITED)
+    });
+    provider.push_response(FakeResponse::text(&[&answer.to_string()]));
+    let edits = generate(&studio, &originals, &Canceller::new()).unwrap();
+    assert_eq!(edits.ru.unwrap().body.text, REWRITTEN_RU);
+    assert_eq!(edits.en.unwrap().body.text, EDITED);
+    assert_eq!(provider.plan_requests().len(), 1);
+    assert_eq!(originals.ru.unwrap().text, RU);
+    assert_eq!(originals.en.unwrap().text, EN);
+}
+
+#[test]
+fn a_rejected_body_disables_only_its_own_edition() {
     let both = Originals {
         ru: Some(RU.into()),
         ..en()
     };
     let title = "Где в Codex найти скрытое меню";
-    let mut result = json!({"ru":suggestion(title,""),"en":suggestion(TITLE,LEAD)});
+    let mut result = json!({"ru":suggestion(title,REWRITTEN_RU),"en":suggestion(TITLE,EDITED)});
     result["en"]["review"] = true.into();
     let edits = validate(&both, &result.to_string()).unwrap();
     assert!(edits.en.is_none());
     assert_eq!(edits.ru.unwrap().title, title);
-    let dodgy = LEAD.replace("keyboard", "47 keyboard");
-    assert_eq!(validate(&en(), &reply(TITLE, &dodgy)).unwrap().en.unwrap().lead, "");
-    assert!(
-        validate(&en(), &reply(TITLE, "short"))
-            .unwrap()
-            .en
-            .unwrap()
-            .lead
-            .is_empty()
-    );
-    assert!(validate(&en(), &reply(TITLE, LEAD).replace("false", "\"false\"")).is_err());
+    for bad in [
+        EDITED.replace("keyboard", "47 keyboard"),
+        "short".to_string(),
+        EN.to_string(),
+    ] {
+        assert!(validate(&en(), &reply(TITLE, &bad)).unwrap().en.is_none());
+    }
+    assert!(validate(&en(), &reply(TITLE, EDITED).replace("false", "\"false\"")).is_err());
     assert!(
         validate(
             &en(),
-            &reply(TITLE, LEAD).replace("false", "false,\"html\":\"ignored\"")
+            &reply(TITLE, EDITED).replace("false", "false,\"html\":\"ignored\"")
         )
         .is_err()
     );
@@ -159,7 +179,11 @@ fn reject_unsupported_claims_echoes_and_unsafe_markup() {
         "Hidden Codex menu #tips",
         "I FOUND A HIDDEN MENU IN CODEX!",
     ] {
-        assert_eq!(validate(&en(), &reply(title, "")).unwrap(), Edits::default(), "{title}");
+        assert_eq!(
+            validate(&en(), &reply(title, EDITED)).unwrap(),
+            Edits::default(),
+            "{title}"
+        );
     }
     let rumor = Originals {
         ru: None,
@@ -170,9 +194,8 @@ fn reject_unsupported_claims_echoes_and_unsafe_markup() {
         "Hidden Codex menu details",
         "Rumor: 47 hidden Codex menus",
     ] {
-        assert_eq!(
-            validate(&rumor, &reply(title, "")).unwrap(),
-            Edits::default(),
+        assert!(
+            !checks::headline(&rumor.en.as_ref().unwrap().text, title, false),
             "{title}"
         );
     }
@@ -184,11 +207,16 @@ fn a_forecast_is_not_evidence_that_the_author_got_it_right() {
         ru: Some("Я уверен, что OpenAI сбросит лимиты на Рождество".into()),
         en: Some("I think OpenAI will reset usage limits at Christmas".into()),
     };
-    let answer = json!({
-        "ru":suggestion("Со сбросом лимитов OpenAI на Рождество я угадал",""),
-        "en":suggestion("I called the OpenAI Christmas usage limit reset","")
-    });
-    assert_eq!(validate(&post, &answer.to_string()).unwrap(), Edits::default());
+    assert!(!checks::headline(
+        &post.ru.unwrap().text,
+        "Со сбросом лимитов OpenAI на Рождество я угадал",
+        true
+    ));
+    assert!(!checks::headline(
+        &post.en.unwrap().text,
+        "I called the OpenAI Christmas usage limit reset",
+        false
+    ));
 }
 
 #[test]
@@ -197,19 +225,27 @@ fn a_separate_setting_tip_does_not_make_an_observed_change_speculative() {
                   Раньше я дважды видел один и тот же текст: сначала для Telegram, потом для Threads. \
                   Теперь сначала вижу русский и английский посты для соцсетей, а ниже — обе версии для сайта.";
     let post = format!("{report} Если отключить сайт до просмотра, текст в редактор не уходит.");
-    let accepts = |body: &str, title: &str| {
-        checks::accept(
-            body,
-            Suggestion {
-                title: title.into(),
-                lead: String::new(),
-                review: false,
-            },
-            true,
-        )
-        .is_some()
-    };
+    let accepts = |body: &str, title: &str| checks::headline(body, title, true);
     let title = "В Solo Publisher поменялся порядок превью";
+    let edited = "Поменял порядок превью в Solo Publisher.\n\nРаньше я дважды видел один и тот же текст — сначала для Telegram, потом для Threads. Теперь вижу сначала посты для соцсетей на русском и английском, а под ними — обе версии для сайта.\n\nЕсли отключить сайт до просмотра, текст не уходит в редактор.";
+    let source = Originals {
+        ru: Some(post.as_str().into()),
+        en: None,
+    };
+    let response = json!({"ru":suggestion(title,edited)});
+    let edition = validate(&source, &response.to_string()).unwrap().ru.unwrap();
+    assert_eq!(edition.body.text, edited);
+    assert_eq!(source.ru.unwrap().text, post);
+    for changed in [
+        edited.replace("не уходит", "уходит"),
+        edited.replace("Threads", "другой соцсети"),
+        edited.replace("Telegram", "Telegram и Bluesky"),
+        edited.replace("до просмотра", "после 20:00"),
+        edited.replace("до просмотра", "после просмотра"),
+        edited.replace("отключить сайт", "включить сайт"),
+    ] {
+        assert!(!body::faithful(&post, &changed, title, true), "{changed}");
+    }
     assert!(accepts(report, title));
     assert!(accepts(&post, title));
     assert!(accepts(&post, "Как изменился порядок превью в Solo Publisher"));
@@ -235,6 +271,168 @@ fn a_separate_setting_tip_does_not_make_an_observed_change_speculative() {
         "В Solo Publisher поменял превью.",
         "В Solo Publisher изменилось превью"
     ));
+}
+
+#[test]
+fn a_complete_english_rewrite_keeps_the_condition_and_the_authors_perspective() {
+    let post = "Release notes. In Boardroom I changed the preview order. Before, I saw the same text twice: first for Mastodon, then for LinkedIn. Now I see the French and Spanish posts for social media first, and below that both versions for the blog. If you disable the blog before viewing, the text doesn't go to the editor.";
+    let title = "The preview order changed in Boardroom";
+    let edited = "I changed the order of previews in Boardroom.\n\nI used to see the same text twice, first for Mastodon and then for LinkedIn. Now I see the French and Spanish social posts first, with both blog versions below them.\n\nIf you turn off the blog before previewing, the text never goes to the editor.";
+    assert!(checks::headline(post, title, false));
+    assert!(body::faithful(post, edited, title, false));
+    assert!(body::faithful(
+        post,
+        &edited.replace("turn off the blog", "turn the blog off"),
+        title,
+        false
+    ));
+    assert!(!body::faithful(
+        post,
+        &edited.replace("If you", "When you"),
+        title,
+        false
+    ));
+    assert!(!body::faithful(
+        post,
+        &edited.replace("turn off", "turn on"),
+        title,
+        false
+    ));
+    assert!(!body::faithful(
+        post,
+        &edited.replace("before previewing", "after previewing"),
+        title,
+        false
+    ));
+}
+
+#[test]
+fn changes_of_fact_bound_certainty_links_or_markup_keep_the_original() {
+    for (before, after) in [
+        ("Opus beats Astra in testing.", "In testing, Astra beats Opus."),
+        (
+            "I saw Opus 5.6 and Sonnet 5.5 in the list.",
+            "On the list I saw Sonnet 5.6 and Opus 5.5.",
+        ),
+        (
+            "The Codex discount is up to 25% on this plan.",
+            "On this plan the Codex discount is 25%.",
+        ),
+        (
+            "I paid $12 for the Codex subscription.",
+            "For the Codex subscription I paid €12.",
+        ),
+        ("I might get the new Codex menu.", "The new Codex menu is what I get."),
+        (
+            "I want to change the preview order in Codex.",
+            "In Codex I changed the preview order.",
+        ),
+        (
+            "I will change the preview order in Codex.",
+            "In Codex I changed the preview order.",
+        ),
+        (
+            "I tested the preview order in Codex.",
+            "The author tested the preview order in Codex.",
+        ),
+        ("I found the Codex menu on Monday.", "On Friday I found the Codex menu."),
+        (
+            "I read «Codex for the web» in the menu.",
+            "In the menu I read «Codex on the web».",
+        ),
+        (
+            "I saw the name of the new model in Codex.",
+            "In Codex the new model is now available.",
+        ),
+        (
+            "I found the Codex menu on https://example.test/one.",
+            "On https://example.test/two I found the Codex menu.",
+        ),
+        (
+            EN,
+            "In Codex I found a hidden menu. Visit example.org for switching projects without a mouse.",
+        ),
+        (
+            EN,
+            "In Codex I found a hidden menu. <b>Try switching projects without a mouse.</b>",
+        ),
+        (
+            EN,
+            "In Codex I found a hidden menu. **Keyboard shortcuts** switch between projects without a mouse.",
+        ),
+        (
+            EN,
+            "In Codex I found a hidden menu.\n\nMy neighborhood has lovely trees.\n\nSwitch projects without a mouse.",
+        ),
+        (EN, EN),
+    ] {
+        assert!(!body::faithful(before, after, TITLE, false), "{after}");
+    }
+    assert!(!body::faithful(
+        EN,
+        &format!("A hidden menu in Codex.\n\n{EN}"),
+        TITLE,
+        false
+    ));
+}
+
+#[test]
+fn hidden_destinations_stay_local_and_only_follow_unique_visible_phrases() {
+    let mut source = en();
+    let original = source.en.as_mut().unwrap();
+    let link =
+        json!({"type":"text_link","url":"https://example.test/private","offset":EN.find("Codex").unwrap(),"length":5});
+    original.entities.push(link.as_object().unwrap().clone());
+    let input = source.input().unwrap();
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&input).unwrap(),
+        json!({"en":{"text":EN,"verbatim":["Codex"]}})
+    );
+    let moved = format!("😀 {EDITED}");
+    let result = validate(&source, &reply(TITLE, &moved)).unwrap().en.unwrap();
+    assert_eq!(result.body.entities[0]["url"], link["url"]);
+    assert_eq!(result.body.entities[0]["offset"], "😀 In ".encode_utf16().count());
+    let ambiguous = EDITED.replace("a hidden menu", "a hidden Codex menu");
+    assert!(validate(&source, &reply(TITLE, &ambiguous)).unwrap().en.is_none());
+    assert!(
+        source
+            .en
+            .as_ref()
+            .unwrap()
+            .rewritten(EDITED.replace("Codex", "Other"))
+            .is_none()
+    );
+    assert!(
+        source
+            .en
+            .as_ref()
+            .unwrap()
+            .rewritten(EDITED.replace("Codex", "OpenCodex"))
+            .is_none()
+    );
+}
+
+#[test]
+fn long_editions_are_complete_or_rejected_not_truncated() {
+    let numbered = |text: &str| {
+        (1..=42)
+            .map(|n| format!("{n}. {text}"))
+            .collect::<Vec<_>>()
+            .join("\n\n")
+    };
+    let post = numbered(EN);
+    let result = numbered(EDITED);
+    let source = Originals {
+        ru: None,
+        en: Some(post.as_str().into()),
+    };
+    assert!(result.len() > 4096);
+    assert_eq!(
+        validate(&source, &reply(TITLE, &result)).unwrap().en.unwrap().body.text,
+        result
+    );
+    assert!(validate(&source, &reply(TITLE, EDITED)).unwrap().en.is_none());
+    assert!(validate(&source, &" ".repeat(256 * 1024 + 1)).is_err());
 }
 
 #[test]
@@ -289,18 +487,7 @@ fn retain_limits_negation_and_uncertainty_in_both_languages() {
             "Тибо сбросил лимиты в Codex",
         ),
     ] {
-        let accepts = |title: &str| {
-            checks::accept(
-                body,
-                Suggestion {
-                    title: title.into(),
-                    lead: String::new(),
-                    review: false,
-                },
-                ru,
-            )
-            .is_some()
-        };
+        let accepts = |title: &str| checks::headline(body, title, ru);
         assert!(accepts(safe), "{safe}");
         assert!(!accepts(distortion), "{distortion}");
     }
@@ -327,11 +514,7 @@ fn shared_words_do_not_license_a_new_fact_or_a_change_of_actor() {
         ),
         (EN, "Hidden Codex menu. How to find it"),
     ] {
-        let post = Originals {
-            ru: None,
-            en: Some(body.into()),
-        };
-        assert_eq!(validate(&post, &reply(title, "")).unwrap(), Edits::default(), "{title}");
+        assert!(!checks::headline(body, title, false), "{title}");
     }
 }
 

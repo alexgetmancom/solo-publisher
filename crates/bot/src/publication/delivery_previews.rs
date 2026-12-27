@@ -3,7 +3,7 @@
 //! projections. It owns no planning decisions.
 
 use content::message::{Entity, MediaItem};
-use content::site::{Edits, Intro};
+use content::site::{Edition, Edits};
 use content::thread::joined_thread;
 use domain::studio::projections::DeliveryProjection;
 use domain::targets::{TargetMap, is_site_target};
@@ -293,13 +293,13 @@ pub(crate) async fn site(
     edits: &Edits,
 ) -> crate::Result<()> {
     for projection in projections.iter().filter(|p| website(p, targets)) {
-        let intro = projection.locale.and_then(|locale| edits.get(locale));
+        let edition = projection.locale.and_then(|locale| edits.get(locale));
         // Attachments shown just above are shared. Do not upload them twice.
         send_post(
             ctx,
             projection,
             Key::PostPreviewSite,
-            intro,
+            edition,
             !social(projection, targets),
         )
         .await?;
@@ -322,7 +322,7 @@ pub(crate) fn scheduled(projections: Vec<DeliveryProjection>, targets: TargetMap
     }))
 }
 
-fn labeled_post(projection: &DeliveryProjection, label: Key, intro: Option<&Intro>) -> (String, Vec<Entity>) {
+fn labeled_post(projection: &DeliveryProjection, label: Key, edition: Option<&Edition>) -> (String, Vec<Entity>) {
     let language = projection.locale.map_or(String::new(), |l| l.as_str().to_uppercase());
     let header = t(label, &[("language", &language)]);
     let bold = |offset: usize, text: &str| {
@@ -334,17 +334,20 @@ fn labeled_post(projection: &DeliveryProjection, label: Key, intro: Option<&Intr
     };
     let mut entities = vec![bold(0, &header)];
     let mut text = format!("{header}\n\n");
-    if let Some(intro) = intro {
-        entities.push(bold(text.encode_utf16().count(), &intro.title));
-        text.push_str(&intro.prefix());
-    }
-    let (body, original) = joined_thread(
-        &projection.text,
-        &projection.entities,
-        projection.thread.as_deref().unwrap_or_default(),
-    );
+    let (body, spans) = if let Some(edition) = edition {
+        entities.push(bold(text.encode_utf16().count(), &edition.title));
+        text.push_str(&edition.title);
+        text.push_str("\n\n");
+        (edition.body.text.clone(), edition.body.entities.clone())
+    } else {
+        joined_thread(
+            &projection.text,
+            &projection.entities,
+            projection.thread.as_deref().unwrap_or_default(),
+        )
+    };
     let shift = text.encode_utf16().count() as u64;
-    for mut entity in original {
+    for mut entity in spans {
         if let Some((offset, _)) = content::message::entity_span(&entity) {
             entity.insert("offset".into(), json!(offset.saturating_add(shift)));
             entities.push(entity);
@@ -397,10 +400,10 @@ async fn send_post(
     ctx: &Ctx,
     projection: &DeliveryProjection,
     label: Key,
-    intro: Option<&Intro>,
+    edition: Option<&Edition>,
     include_media: bool,
 ) -> crate::Result<()> {
-    let (text, entities) = labeled_post(projection, label, intro);
+    let (text, entities) = labeled_post(projection, label, edition);
     let mut media = if include_media {
         projection.media.clone()
     } else {
@@ -426,11 +429,8 @@ mod tests {
     #[test]
     fn site_preview_preserves_the_link_after_a_title_and_bisected_emoji_boundary() {
         let header = "🌐 Сайт · RU\n\n";
-        let intro = Intro {
-            title: "Мои заметки о Codex".into(),
-            lead: "A short introduction.".into(),
-        };
-        let prefix = format!("{header}{}", intro.prefix());
+        let title = "Мои заметки о Codex";
+        let prefix = format!("{header}{title}\n\n");
         // The last available unit is too short for the emoji. One link
         // crosses that boundary and must remain clickable in both parts.
         let pad = 4095 - prefix.encode_utf16().count() - 2;
@@ -439,13 +439,20 @@ mod tests {
         link.insert("url".into(), json!("https://example.test/"));
         link.insert("offset".into(), json!(pad));
         link.insert("length".into(), json!(6));
+        let edition = Edition {
+            title: title.into(),
+            body: content::site::Body {
+                text: format!("{}до😀ок", "а".repeat(pad)),
+                entities: vec![link],
+            },
+        };
         let projection = DeliveryProjection {
             id: "1".into(),
             label: String::new(),
             locale: Some(Locale::Ru),
             targets: vec!["site_ru".into()],
-            text: format!("{}до😀ок", "а".repeat(pad)),
-            entities: vec![link],
+            text: "Оригинал для соцсетей.".into(),
+            entities: vec![],
             media: vec![],
             thread: None,
             chains: None,
@@ -453,14 +460,18 @@ mod tests {
             notes: vec![],
             metadata: None,
         };
-        let (body, spans) = labeled_post(&projection, Key::PostPreviewSite, Some(&intro));
+        let (social, _) = labeled_post(&projection, Key::PostPreviewLanguage, None);
+        assert!(social.ends_with(&projection.text));
+        assert!(!social.contains(title));
+        let (body, spans) = labeled_post(&projection, Key::PostPreviewSite, Some(&edition));
+        assert!(!body.contains(&projection.text));
         let parts = message_parts(&body, &spans);
         assert_eq!(parts.len(), 2);
         assert_eq!(parts[0].0.encode_utf16().count(), 4095);
         assert_eq!(parts[1].0, "😀ок");
         assert_eq!(
             format!("{}{}", parts[0].0, parts[1].0),
-            format!("{prefix}{}", projection.text)
+            format!("{prefix}{}", edition.body.text)
         );
         assert_eq!(content::message::entity_span(&parts[0].1[2]), Some((4093, 2)));
         assert_eq!(content::message::entity_span(&parts[1].1[0]), Some((0, 4)));

@@ -4,14 +4,13 @@ use std::path::Path;
 use std::time::Instant;
 
 use content::Locale;
-use content::thread::joined_thread;
 use domain::application::conversation_flow::PublicationKind;
 use domain::application::ports::ConversationSessionKind;
 use domain::publishing::confirmation::{ConfirmationSource, PREVIEW_STEP, PostPreviewReceipt};
 use domain::studio::projections::DeliveryProjection;
 use foundation::i18n::{Key, t};
 use serde_json::Value;
-use site_editor::{Edits, Originals};
+use site_editor::{Body, Edits, Originals};
 
 use crate::api::payload::Payload;
 use crate::cards::is_superseded_card;
@@ -37,8 +36,7 @@ pub(super) fn receipt(state: &ConversationState, id: i64, stamp: &str) -> Option
 fn originals(source: &ConfirmationSource, projections: &[DeliveryProjection]) -> Originals {
     let text = |locale: Locale| {
         let p = projections.iter().find(|p| p.locale == Some(locale))?;
-        let (body, _) = joined_thread(&p.text, &p.entities, p.thread.as_deref().unwrap_or_default());
-        (10..=16000).contains(&body.trim().chars().count()).then_some(body)
+        Body::from_thread(&p.text, &p.entities, p.thread.as_deref().unwrap_or_default())
     };
     Originals {
         ru: if source.edit_ru { text(Locale::Ru) } else { None },

@@ -13,10 +13,10 @@ use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
+use crate::feed::SiteIntro;
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use content::Locale;
-use content::site::Intro as SiteIntro;
 use db::BackendDb;
 use domain::application::ports::{ApplicationPorts, Clock};
 use domain::studio::config::studio_config;
@@ -112,14 +112,23 @@ fn site_copy<'a>(text: &'a str, html: &'a str, seo: Option<&'a str>, intro: Opti
             seo,
         };
     };
-    let mut prefix = intro.prefix();
-    let mut rendered = content::text::entities_to_html(&prefix, &[]);
-    if html.is_empty() {
-        rendered.push_str(&content::text::entities_to_html(text, &[]));
-    } else {
-        rendered.push_str(html);
+    let mut prefix = format!("{}\n\n", intro.title);
+    if !intro.lead.is_empty() {
+        prefix.push_str(&intro.lead);
+        prefix.push_str("\n\n");
     }
-    prefix.push_str(text);
+    let mut rendered = content::text::entities_to_html(&prefix, &[]);
+    if let Some(body) = &intro.body {
+        prefix.push_str(&body.text);
+        rendered.push_str(&content::text::entities_to_html(&body.text, &body.entities));
+    } else {
+        prefix.push_str(text);
+        if html.is_empty() {
+            rendered.push_str(&content::text::entities_to_html(text, &[]));
+        } else {
+            rendered.push_str(html);
+        }
+    }
     SiteCopy {
         text: prefix.into(),
         html: rendered.into(),

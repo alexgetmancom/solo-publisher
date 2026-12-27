@@ -100,8 +100,8 @@ impl Publishing<'_> {
     /// Check uniqueness before showing a title. The unique constraint is
     /// still authoritative if two posts were previewed concurrently.
     pub fn available_site_edits(&self, draft_id: i64, mut edits: Edits) -> Result<Edits> {
-        for (locale, intro) in [("ru", &mut edits.ru), ("en", &mut edits.en)] {
-            let Some(value) = intro else { continue };
+        for (locale, edition) in [("ru", &mut edits.ru), ("en", &mut edits.en)] {
+            let Some(value) = edition else { continue };
             let duplicate: bool = self.sqlite.query_row(
                 "SELECT EXISTS(SELECT 1 FROM site_intros
                  WHERE draft_id <> ? AND locale = ? AND title = ? COLLATE NOCASE)",
@@ -109,7 +109,7 @@ impl Publishing<'_> {
                 |row| row.get(0),
             )?;
             if duplicate {
-                *intro = None;
+                *edition = None;
             }
         }
         Ok(edits)
@@ -176,14 +176,14 @@ impl Publishing<'_> {
     }
 
     pub(super) fn publish_site_edits(&self, draft_id: i64, edits: &Edits) -> Result<()> {
-        for (locale, intro) in [("ru", &edits.ru), ("en", &edits.en)] {
-            let Some(intro) = intro else { continue };
+        for (locale, edition) in [("ru", &edits.ru), ("en", &edits.en)] {
+            let Some(edition) = edition else { continue };
             let changed = self.sqlite.execute(
-                "INSERT INTO site_intros (draft_id,locale,title,lead)
-                 SELECT draft_id,locale,?3,?4 FROM post_locales
+                "INSERT INTO site_intros (draft_id,locale,title,lead,body_json)
+                 SELECT draft_id,locale,?3,'',?4 FROM post_locales
                  WHERE draft_id=?1 AND locale=?2 AND site_enabled=1 AND published_at IS NOT NULL AND seo_title IS NULL
                  ON CONFLICT DO NOTHING",
-                params![draft_id, locale, intro.title, intro.lead],
+                params![draft_id, locale, edition.title, serde_json::to_string(&edition.body)?],
             )?;
             if changed != 1 {
                 return Err(stale().into());

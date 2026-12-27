@@ -45,7 +45,7 @@ are connected by naming their platform and language.
 | Instagram feed and Reels | Channels or `connect-link --platform instagram` | native Instagram credentials or a stored Zernio key |
 | TikTok | `--platform tiktok --provider zernio` | a stored Zernio key — analytics only, never published to |
 
-## Post preview and website introductions
+## Post preview and website editions
 
 The alex Studio starts a new post with Site RU and Site EN selected. Uncheck
 either **before preview** to omit that edition from both the website and
@@ -58,10 +58,11 @@ for this post only, not the editor request already made. This choice appears
 only when there is also a non-site destination. Back sends nothing.
 After a change or an expired confirmation, open the preview again.
 
-The editor receives only the selected plain texts, never attachments, other
-drafts or the archive. For a schedule it runs at delivery, only for editions
+The editor receives only the selected visible texts, including thread parts.
+It gets no hidden link destinations, attachments, other drafts or archive
+posts. For a schedule it runs at delivery, only for editions
 then due; a scheduling preview shows the originals. In that case the original
-may go live at the existing address before the introduction is ready.
+may go live at the existing address before the rewrite is ready.
 
 After deploying the Studio, run this once on the desktop with the usual
 `OPS_SSH_TARGET`. Approve plan use for **Solo Publisher** in the browser.
@@ -73,14 +74,16 @@ cargo xtask ops-prod site-editor-status --json
 ```
 
 The Studio uses GPT-6.3 Astra at low effort on that subscription, not a
-paid API fallback. A checked title and optional lead change the site page,
-never social delivery.
-Manual SEO wins. No sign-in, a limit, a timeout or unsafe copy leaves
-the original available. Ordinary media rebuilds never run the editor.
+paid API fallback. The website preview shows a new title and a complete
+rewrite in the author's voice, not a preface to the original. Social posts
+keep the original. Manual SEO wins. No sign-in, a limit, a timeout, unsafe
+copy or an ambiguous link leaves the affected language unchanged, including
+its title. The checks reject common distortions, not every possible error.
+Ordinary media rebuilds never run the editor.
 To disconnect for future posts, run
 `cargo xtask ops-prod site-editor --action disconnect`. If status reports
 `needs-sign-in`, disconnect the old registration before connecting again.
-A restored database keeps existing introductions; use a new sign-in on a new host.
+A restored database keeps existing editions; use a new sign-in on a new host.
 
 ## What each destination carries
 

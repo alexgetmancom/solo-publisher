@@ -1,11 +1,10 @@
-//! The small, conservative subset of Signal Editor's blog checks suitable
-//! for unattended publication. This is not a fact checker.
-use super::{Intro, Suggestion};
+//! Headlines have a much smaller vocabulary than the author's prose.
+//! High-risk claims and changes of actor are checked in both.
 use regex::Regex;
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
-fn key(s: &str) -> String {
+pub(super) fn key(s: &str) -> String {
     s.chars()
         .filter(|c| c.is_alphanumeric())
         .flat_map(char::to_lowercase)
@@ -54,7 +53,7 @@ static GLUE: LazyLock<Regex> = LazyLock::new(|| {
     .unwrap()
 });
 
-fn terms(s: &str) -> HashSet<String> {
+pub(super) fn terms(s: &str) -> HashSet<String> {
     // The same completed change can be described with either verb. An
     // infinitive ("want to change") must not support a past-tense claim.
     static CHANGED: LazyLock<Regex> =
@@ -134,7 +133,7 @@ fn claim_evidence<'a>(body: &'a str, candidate: &HashSet<String>) -> &'a str {
     }
 }
 
-fn grounded(s: &str, body: &str) -> bool {
+pub(super) fn claims_supported(s: &str, body: &str) -> bool {
     static FACT: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(
             r"(?ix)\b\w+[\s-]\d+(?:\.\d+)+\b|
@@ -147,14 +146,6 @@ fn grounded(s: &str, body: &str) -> bool {
             больше\ всего|most|biggest|predicted|called|guessed|was\ right|was\ wrong)\b",
         ).unwrap()
     });
-    static NAME: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"\b(?:[A-Za-z][A-Za-z0-9._+-]*[A-Za-z0-9+]|[А-ЯЁ]{2,})\b").unwrap());
-    let candidate = terms(s);
-    let body = claim_evidence(body, &candidate);
-    let evidence = terms(body);
-    if candidate.len() < 2 || !candidate.is_subset(&evidence) || !qualified(s, body, &candidate) {
-        return false;
-    }
     let known: HashSet<_> = FACT.find_iter(body).map(|m| m.as_str().to_lowercase()).collect();
     if FACT.find_iter(s).any(|m| !known.contains(&m.as_str().to_lowercase())) {
         return false;
@@ -169,9 +160,21 @@ fn grounded(s: &str, body: &str) -> bool {
         .unwrap()
     });
     let attribution: HashSet<_> = ATTRIBUTION.find_iter(body).map(|m| m.as_str().to_lowercase()).collect();
-    if ATTRIBUTION
+    ATTRIBUTION
         .find_iter(s)
-        .any(|m| !attribution.contains(&m.as_str().to_lowercase()))
+        .all(|m| attribution.contains(&m.as_str().to_lowercase()))
+}
+
+fn grounded(s: &str, body: &str) -> bool {
+    static NAME: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\b(?:[A-Za-z][A-Za-z0-9._+-]*[A-Za-z0-9+]|[А-ЯЁ]{2,})\b").unwrap());
+    let candidate = terms(s);
+    let body = claim_evidence(body, &candidate);
+    let evidence = terms(body);
+    if candidate.len() < 2
+        || !candidate.is_subset(&evidence)
+        || !qualified(s, body, &candidate)
+        || !claims_supported(s, body)
     {
         return false;
     }
@@ -187,34 +190,11 @@ fn grounded(s: &str, body: &str) -> bool {
     true
 }
 
-pub(super) fn accept(source: &str, candidate: Suggestion, ru: bool) -> Option<Intro> {
+pub(super) fn headline(source: &str, title: &str, ru: bool) -> bool {
     static LINKS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(?:https?://|www\.)\S+").unwrap());
     // The site stops its visible heading at the first sentence boundary.
     static SENTENCE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[.!?]\s+").unwrap());
     let plain = LINKS.replace_all(source, " ");
     let source = plain.as_ref();
-    let Suggestion {
-        title,
-        mut lead,
-        review,
-    } = candidate;
-    if review
-        || !clean(&title, ru, 10..=70)
-        || SENTENCE.is_match(&title)
-        || echoes(&title, source)
-        || !grounded(&title, source)
-    {
-        return None;
-    }
-    // A useful title stands on its own. A weak lead must not disqualify it,
-    // but neither should it be used as a fallback search description.
-    if !lead.is_empty()
-        && (!clean(&lead, ru, 80..=160)
-            || key(&lead).contains(&key(&title))
-            || SENTENCE.split(&lead).any(|line| echoes(line, source))
-            || !grounded(&lead, source))
-    {
-        lead.clear();
-    }
-    Some(Intro { title, lead })
+    clean(title, ru, 10..=70) && !SENTENCE.is_match(title) && !echoes(title, source) && grounded(title, source)
 }

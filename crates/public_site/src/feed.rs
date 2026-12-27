@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use content::site::Intro as SiteIntro;
+use content::site::Body;
 use db::rusqlite::types::ValueRef;
 use db::rusqlite::{Connection, Row, params_from_iter};
 use db::{BackendDb, unsafe_db};
@@ -23,6 +23,15 @@ pub type SiteMedia = Map<String, Value>;
 /// The feed in archive order. The same `Rc` comes back while nothing in it
 /// changed, which is what lets the HTTP layer reuse its serialised answer.
 pub type Feed = Rc<Vec<Rc<FeedItem>>>;
+
+/// Older publications have an opening only. A complete edition replaces
+/// the body solely in the public response, not in the shared read model.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct SiteIntro {
+    pub title: String,
+    pub lead: String,
+    pub body: Option<Body>,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct FeedEntity {
@@ -167,6 +176,7 @@ struct LocaleRow {
     seo_title: Cell,
     intro_title: Cell,
     intro_lead: Cell,
+    intro_body: Cell,
     text: Cell,
     html: Cell,
     media: Option<Value>,
@@ -344,9 +354,9 @@ impl FeedReader {
 
 const FEED_SQL: &str = r#"
     SELECT d.id, d.post_id, d.scheduled_at, d.scheduled_en_at, d.created_at,
-           ru.slug, ru.seo_title, ir.title, ir.lead, coalesce(ru.approved_text, ru.source_text, ''),
+           ru.slug, ru.seo_title, ir.title, ir.lead, ir.body_json, coalesce(ru.approved_text, ru.source_text, ''),
            ru.html, ru.site_media_json, ru.site_enabled, ru.published_at, ru.site_updated_at,
-           en.slug, en.seo_title, ie.title, ie.lead, coalesce(en.approved_text, en.source_text, ''),
+           en.slug, en.seo_title, ie.title, ie.lead, ie.body_json, coalesce(en.approved_text, en.source_text, ''),
            en.html, en.site_media_json, en.site_enabled, en.published_at, en.site_updated_at,
            m.value
     FROM drafts d
@@ -381,6 +391,7 @@ fn read_rows(sqlite: &Connection) -> domain::Result<Vec<FeedRow>> {
                     seo_title: next(),
                     intro_title: next(),
                     intro_lead: next(),
+                    intro_body: next(),
                     text: next(),
                     html: next(),
                     media: json_column(next())?,
@@ -463,6 +474,7 @@ fn fingerprint(row: &FeedRow, entities: &[EntityRow]) -> [u8; 32] {
             locale.seo_title.json(),
             locale.intro_title.json(),
             locale.intro_lead.json(),
+            locale.intro_body.json(),
             locale.text.json(),
             locale.html.json(),
             media(&locale.media),
@@ -832,6 +844,7 @@ fn validate_item(
         Some(SiteIntro {
             title: check.string(json!([key, "title"]), locale.intro_title.clone()),
             lead: check.string(json!([key, "lead"]), locale.intro_lead.clone()),
+            body: locale.intro_body.text().map(serde_json::from_str).transpose().ok()?,
         })
     };
     let site_intro_ru = intro(&row.ru, ru.enabled, "site_intro_ru");

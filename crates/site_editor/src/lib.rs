@@ -1,6 +1,7 @@
-//! Site-only copy. Originals never come back from the model. An unavailable
-//! account or a rejected suggestion leaves the published post alone.
+//! Complete site editions, independent of the social copy. A refusal, an
+//! unsafe rewrite or an ambiguous link leaves that language's original intact.
 mod account;
+mod body;
 mod checks;
 
 use serde::{Deserialize, Serialize};
@@ -10,19 +11,41 @@ use std::path::Path;
 use std::time::Duration;
 
 pub use account::{SignIn, connect, disconnect, export, status};
-pub use content::site::{Edits, Intro};
+pub use content::site::{Body, Edition, Edits};
 
 pub const APP: &str = "Solo Publisher";
 pub const MODEL: &str = "gpt-6.3-astra";
 pub const EFFORT: &str = "low";
 
 /// Only the languages of the site jobs due in this batch, not the entire draft.
-#[derive(Default, Serialize)]
+#[derive(Default)]
 pub struct Originals {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub ru: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub en: Option<String>,
+    pub ru: Option<Body>,
+    pub en: Option<Body>,
+}
+
+impl Originals {
+    fn input(&self) -> Result<String> {
+        #[derive(Serialize)]
+        struct Source<'a> {
+            text: &'a str,
+            #[serde(skip_serializing_if = "Vec::is_empty")]
+            verbatim: Vec<&'a str>,
+        }
+        let mut input = std::collections::BTreeMap::new();
+        for (locale, body) in [("ru", &self.ru), ("en", &self.en)] {
+            if let Some(body) = body {
+                input.insert(
+                    locale,
+                    Source {
+                        text: &body.text,
+                        verbatim: body.verbatim(),
+                    },
+                );
+            }
+        }
+        serde_json::to_string(&input).map_err(|_| "invalid site editor source")
+    }
 }
 
 #[derive(Deserialize)]
@@ -36,7 +59,7 @@ struct Response {
 #[serde(deny_unknown_fields)]
 struct Suggestion {
     title: String,
-    lead: String,
+    body: String,
     review: bool,
 }
 
@@ -78,7 +101,7 @@ fn generate(client: &Client, originals: &Originals, stop: &Canceller) -> Result<
     if account.state() != AccountState::SignedIn || !account.plan_use() {
         return Err("site editor sign-in required");
     }
-    let input = serde_json::to_string(originals).map_err(|_| "invalid site editor source")?;
+    let input = originals.input()?;
     let request = ResponseRequest::from_json(
         &json!({
             "model": MODEL, "instructions":PROMPT, "reasoning":{"effort": EFFORT},
@@ -98,12 +121,23 @@ fn generate(client: &Client, originals: &Originals, stop: &Canceller) -> Result<
 }
 
 fn validate(originals: &Originals, output: &str) -> Result<Edits> {
-    if output.len() > 4096 {
+    // Two full multilingual editions, including Unicode and JSON escaping.
+    if output.len() > 256 * 1024 {
         return Err("site editor answer too large");
     }
     let answer: Response = serde_json::from_str(output).map_err(|_| "invalid site editor answer")?;
-    let accepted =
-        |text: &Option<String>, candidate: Option<Suggestion>, ru| checks::accept(text.as_deref()?, candidate?, ru);
+    let accepted = |original: &Option<Body>, candidate: Option<Suggestion>, ru| {
+        let original = original.as_ref()?;
+        let Suggestion { title, body, review } = candidate?;
+        if review || !checks::headline(&original.text, &title, ru) || !body::faithful(&original.text, &body, &title, ru)
+        {
+            return None;
+        }
+        Some(Edition {
+            title,
+            body: original.rewritten(body)?,
+        })
+    };
     Ok(Edits {
         ru: accepted(&originals.ru, answer.ru, true),
         en: accepted(&originals.en, answer.en, false),
