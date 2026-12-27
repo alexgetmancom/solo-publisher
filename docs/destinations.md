@@ -79,6 +79,10 @@ rewrite in the author's voice, not a preface to the original. Social posts
 keep the original. Manual SEO wins. No sign-in, a limit, a timeout, unsafe
 copy or an ambiguous link leaves the affected language unchanged, including
 its title. The checks reject common distortions, not every possible error.
+A second headline from the same request can be used only if it passes
+the same checks. If a preview keeps an original, check
+`cargo xtask ops-prod events --type site.editor.preview --limit 5 --json`
+for local refusal codes. They contain no draft, proposed copy or provider output.
 Ordinary media rebuilds never run the editor.
 To disconnect for future posts, run
 `cargo xtask ops-prod site-editor --action disconnect`. If status reports

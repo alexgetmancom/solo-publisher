@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use content::Locale;
 use domain::application::conversation_flow::PublicationKind;
-use domain::application::ports::ConversationSessionKind;
+use domain::application::ports::{ConversationSessionKind, DomainEventInput, Severity};
 use domain::publishing::confirmation::{ConfirmationSource, PREVIEW_STEP, PostPreviewReceipt};
 use domain::studio::projections::DeliveryProjection;
 use foundation::i18n::{Key, t};
@@ -69,7 +69,24 @@ async fn prepare(
         result.is_ok(),
         start.elapsed().as_millis() as u64,
     );
-    result.unwrap_or_default()
+    // A successful stream can still yield no usable copy. Record only
+    // local reason codes, never any text or provider response.
+    let (edits, reasons) = match result {
+        Ok(outcome) => (outcome.edits, outcome.declined),
+        Err(reason) => (Edits::default(), std::collections::BTreeMap::from([("request", reason)])),
+    };
+    if !reasons.is_empty() {
+        let _ = ctx.ports().events().record(&DomainEventInput {
+            publication_ref: None,
+            event_type: "site.editor.preview".into(),
+            severity: Severity::Info,
+            target: None,
+            message: "kept original site copy in preview".into(),
+            details: Some(reasons.into_iter().map(|(key, value)| (key.into(), Value::from(value))).collect()),
+            cooldown_seconds: None,
+        });
+    }
+    edits
 }
 
 async fn send(ctx: &Ctx, actor: i64, id: i64) -> crate::Result<()> {

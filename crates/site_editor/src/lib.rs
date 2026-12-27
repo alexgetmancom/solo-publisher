@@ -7,6 +7,7 @@ mod checks;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use siwc::{AccountState, Canceller, Client, plan::ResponseRequest};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
@@ -32,7 +33,7 @@ impl Originals {
             #[serde(skip_serializing_if = "Vec::is_empty")]
             verbatim: Vec<&'a str>,
         }
-        let mut input = std::collections::BTreeMap::new();
+        let mut input = BTreeMap::new();
         for (locale, body) in [("ru", &self.ru), ("en", &self.en)] {
             if let Some(body) = body {
                 input.insert(
@@ -59,8 +60,19 @@ struct Response {
 #[serde(deny_unknown_fields)]
 struct Suggestion {
     title: String,
+    #[serde(default)]
+    alternate: String,
     body: String,
     review: bool,
+}
+
+// Only the checked edition enters the receipt. Fixed refusal codes let the
+// operator distinguish a rejected answer from a transport or login failure
+// without keeping the model response or the author's draft in the journal.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Outcome {
+    pub edits: Edits,
+    pub declined: BTreeMap<&'static str, &'static str>,
 }
 
 const PROMPT: &str = include_str!("instructions.txt");
@@ -73,9 +85,9 @@ pub fn configured(data: &Path) -> bool {
     account::directory(data).is_dir()
 }
 
-pub async fn edit(data: &Path, originals: Originals) -> Result<Edits> {
+pub async fn edit(data: &Path, originals: Originals) -> Result<Outcome> {
     if !configured(data) {
-        return Ok(Edits::default());
+        return Ok(Outcome::default());
     }
     let data = data.to_owned();
     let stop = Canceller::new();
@@ -91,12 +103,12 @@ pub async fn edit(data: &Path, originals: Originals) -> Result<Edits> {
     }
 }
 
-fn generate(client: &Client, originals: &Originals, stop: &Canceller) -> Result<Edits> {
+fn generate(client: &Client, originals: &Originals, stop: &Canceller) -> Result<Outcome> {
     if originals.ru.is_none() && originals.en.is_none() {
-        return Ok(Edits::default());
+        return Ok(Outcome::default());
     }
     let Some(account) = client.selected_account().map_err(account::safe)? else {
-        return Ok(Edits::default());
+        return Ok(Outcome::default());
     };
     if account.state() != AccountState::SignedIn || !account.plan_use() {
         return Err("site editor sign-in required");
@@ -120,28 +132,51 @@ fn generate(client: &Client, originals: &Originals, stop: &Canceller) -> Result<
     validate(originals, &output)
 }
 
-fn validate(originals: &Originals, output: &str) -> Result<Edits> {
+fn checked(original: &Body, candidate: Option<Suggestion>, ru: bool) -> Result<Edition> {
+    let Suggestion {
+        title,
+        alternate,
+        body,
+        review,
+    } = candidate.ok_or("missing edition")?;
+    if review {
+        return Err("model declined");
+    }
+    body::check(&original.text, &body, ru)?;
+    // A conservative second heading in the same response can salvage a
+    // good rewrite. It must pass the very same checks as the first one.
+    let title = [title, alternate]
+        .into_iter()
+        .find(|t| {
+            checks::headline(&original.text, t, ru) && !body.lines().any(|line| checks::key(line) == checks::key(t))
+        })
+        .ok_or("headline")?;
+    Ok(Edition {
+        title,
+        body: original.rewritten(body).ok_or("link or entity")?,
+    })
+}
+
+fn validate(originals: &Originals, output: &str) -> Result<Outcome> {
     // Two full multilingual editions, including Unicode and JSON escaping.
     if output.len() > 256 * 1024 {
         return Err("site editor answer too large");
     }
     let answer: Response = serde_json::from_str(output).map_err(|_| "invalid site editor answer")?;
-    let accepted = |original: &Option<Body>, candidate: Option<Suggestion>, ru| {
-        let original = original.as_ref()?;
-        let Suggestion { title, body, review } = candidate?;
-        if review || !checks::headline(&original.text, &title, ru) || !body::faithful(&original.text, &body, &title, ru)
-        {
-            return None;
+    let mut result = Outcome::default();
+    for (locale, source, answer, accepted) in [
+        ("ru", &originals.ru, answer.ru, &mut result.edits.ru),
+        ("en", &originals.en, answer.en, &mut result.edits.en),
+    ] {
+        let Some(source) = source else { continue };
+        match checked(source, answer, locale == "ru") {
+            Ok(edition) => *accepted = Some(edition),
+            Err(reason) => {
+                result.declined.insert(locale, reason);
+            }
         }
-        Some(Edition {
-            title,
-            body: original.rewritten(body)?,
-        })
-    };
-    Ok(Edits {
-        ru: accepted(&originals.ru, answer.ru, true),
-        en: accepted(&originals.en, answer.en, false),
-    })
+    }
+    Ok(result)
 }
 
 #[cfg(test)]

@@ -140,7 +140,7 @@ pub(super) async fn prepare(delivery: &Delivery<'_>, lock: &str, keys: &BTreeSet
             Ok(sources) if sources.is_empty() => continue,
             Ok(sources) => sources,
             Err(_) => {
-                record(delivery, key, "site editor source unavailable", &[]);
+                record(delivery, key, "site editor source unavailable", &[], None);
                 continue;
             }
         };
@@ -152,17 +152,17 @@ pub(super) async fn prepare(delivery: &Delivery<'_>, lock: &str, keys: &BTreeSet
             result.is_ok(),
             (delivery.now_ms() - started).max(0) as u64,
         );
-        let edits = match result {
-            Ok(edits) => edits,
+        let outcome = match result {
+            Ok(outcome) => outcome,
             Err(reason) => {
-                record(delivery, key, reason, &[]);
+                record(delivery, key, reason, &[], None);
                 continue;
             }
         };
         let mut applied = Vec::new();
         let mut message = "kept the original site copy";
         for source in sources {
-            if let Some(edition) = edits.get(source.locale) {
+            if let Some(edition) = outcome.edits.get(source.locale) {
                 match lease.store(&source, edition, &delivery.now()) {
                     Ok(true) => applied.push(source.locale.as_str()),
                     Ok(false) => message = "site edition changed or duplicate title",
@@ -173,19 +173,23 @@ pub(super) async fn prepare(delivery: &Delivery<'_>, lock: &str, keys: &BTreeSet
         if !applied.is_empty() {
             message = "site edition added";
         }
-        record(delivery, key, message, &applied);
+        record(delivery, key, message, &applied, Some(&outcome));
     }
 }
 
 // This is diagnostic information, not an alert asking the author to review a
 // post. Neither an editing nor a logging failure should reschedule delivery.
-fn record(delivery: &Delivery<'_>, key: &str, message: &str, applied: &[&str]) {
+fn record(delivery: &Delivery<'_>, key: &str, message: &str, applied: &[&str], outcome: Option<&site_editor::Outcome>) {
+    let mut details = json!({"publicationKey":key,"applied":applied});
+    if let Some(result) = outcome.filter(|result| !result.declined.is_empty()) {
+        details["declined"] = json!(result.declined);
+    }
     let _ = insert_site_event(
         delivery.sqlite(),
         "site.editor",
         "info",
         message,
-        &json!({"publicationKey":key,"applied":applied}),
+        &details,
         &delivery.now(),
     );
 }

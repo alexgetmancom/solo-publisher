@@ -54,7 +54,7 @@ fn one_dedicated_plan_request_for_selected_editions_only() {
     assert!(account::import(&studio, &wire).is_err());
     let json = json!({"en":suggestion(TITLE,EDITED), "ru":suggestion("Где в Codex найти скрытое меню","")});
     provider.push_response(FakeResponse::text(&[&json.to_string()]));
-    let result = generate(&studio, &en(), &Canceller::new()).unwrap();
+    let result = generate(&studio, &en(), &Canceller::new()).unwrap().edits;
     assert!(result.ru.is_none());
     assert_eq!(
         result.en.unwrap(),
@@ -77,16 +77,16 @@ fn one_dedicated_plan_request_for_selected_editions_only() {
 async fn dormant_until_sign_in_and_never_uses_an_empty_batch() {
     let dir = tempfile::tempdir().unwrap();
     assert_eq!(status(dir.path()).unwrap(), SignIn::Disconnected);
-    assert_eq!(edit(dir.path(), en()).await.unwrap(), Edits::default());
+    assert_eq!(edit(dir.path(), en()).await.unwrap(), Outcome::default());
     assert!(!configured(dir.path()));
     let provider = FakeProvider::new();
     assert_eq!(
         generate(&client(&provider), &en(), &Canceller::new()).unwrap(),
-        Edits::default()
+        Outcome::default()
     );
     assert_eq!(
         generate(&signed_in(&provider), &Originals::default(), &Canceller::new()).unwrap(),
-        Edits::default()
+        Outcome::default()
     );
     assert!(provider.plan_requests().is_empty());
 }
@@ -122,12 +122,33 @@ fn one_request_can_replace_both_bodies_without_translating_between_them() {
         "en":suggestion(TITLE,EDITED)
     });
     provider.push_response(FakeResponse::text(&[&answer.to_string()]));
-    let edits = generate(&studio, &originals, &Canceller::new()).unwrap();
+    let edits = generate(&studio, &originals, &Canceller::new()).unwrap().edits;
     assert_eq!(edits.ru.unwrap().body.text, REWRITTEN_RU);
     assert_eq!(edits.en.unwrap().body.text, EDITED);
     assert_eq!(provider.plan_requests().len(), 1);
     assert_eq!(originals.ru.unwrap().text, RU);
     assert_eq!(originals.en.unwrap().text, EN);
+}
+
+#[test]
+fn alternate_heading_cannot_override_a_body_refusal_or_relax_a_title_check() {
+    let mut answer =
+        json!({"en":{"title":"The hidden Codex menu just launched","alternate":TITLE,"body":EDITED,"review":false}});
+    let accepted = validate(&en(), &answer.to_string()).unwrap();
+    assert_eq!(accepted.edits.en.unwrap().title, TITLE);
+    assert!(accepted.declined.is_empty());
+    answer["en"]["alternate"] = json!("Confirmed release of hidden menu");
+    let declined = validate(&en(), &answer.to_string()).unwrap();
+    assert_eq!(declined.edits, Edits::default());
+    assert_eq!(declined.declined, BTreeMap::from([("en", "headline")]));
+    answer["en"]["alternate"] = json!(TITLE);
+    answer["en"]["body"] = json!(EDITED.replace("keyboard", "37 keyboard"));
+    let declined = validate(&en(), &answer.to_string()).unwrap();
+    assert_eq!(declined.edits, Edits::default());
+    assert_eq!(declined.declined, BTreeMap::from([("en", "literal or quote")]));
+    answer["en"]["review"] = true.into();
+    let declined = validate(&en(), &answer.to_string()).unwrap();
+    assert_eq!(declined.declined, BTreeMap::from([("en", "model declined")]));
 }
 
 #[test]
@@ -139,7 +160,7 @@ fn a_rejected_body_disables_only_its_own_edition() {
     let title = "Где в Codex найти скрытое меню";
     let mut result = json!({"ru":suggestion(title,REWRITTEN_RU),"en":suggestion(TITLE,EDITED)});
     result["en"]["review"] = true.into();
-    let edits = validate(&both, &result.to_string()).unwrap();
+    let edits = validate(&both, &result.to_string()).unwrap().edits;
     assert!(edits.en.is_none());
     assert_eq!(edits.ru.unwrap().title, title);
     for bad in [
@@ -147,7 +168,7 @@ fn a_rejected_body_disables_only_its_own_edition() {
         "short".to_string(),
         EN.to_string(),
     ] {
-        assert!(validate(&en(), &reply(TITLE, &bad)).unwrap().en.is_none());
+        assert!(validate(&en(), &reply(TITLE, &bad)).unwrap().edits.en.is_none());
     }
     assert!(validate(&en(), &reply(TITLE, EDITED).replace("false", "\"false\"")).is_err());
     assert!(
@@ -180,7 +201,7 @@ fn reject_unsupported_claims_echoes_and_unsafe_markup() {
         "I FOUND A HIDDEN MENU IN CODEX!",
     ] {
         assert_eq!(
-            validate(&en(), &reply(title, EDITED)).unwrap(),
+            validate(&en(), &reply(title, EDITED)).unwrap().edits,
             Edits::default(),
             "{title}"
         );
@@ -233,7 +254,7 @@ fn a_separate_setting_tip_does_not_make_an_observed_change_speculative() {
         en: None,
     };
     let response = json!({"ru":suggestion(title,edited)});
-    let edition = validate(&source, &response.to_string()).unwrap().ru.unwrap();
+    let edition = validate(&source, &response.to_string()).unwrap().edits.ru.unwrap();
     assert_eq!(edition.body.text, edited);
     assert_eq!(source.ru.unwrap().text, post);
     for changed in [
@@ -244,7 +265,7 @@ fn a_separate_setting_tip_does_not_make_an_observed_change_speculative() {
         edited.replace("до просмотра", "после просмотра"),
         edited.replace("отключить сайт", "включить сайт"),
     ] {
-        assert!(!body::faithful(&post, &changed, title, true), "{changed}");
+        assert!(body::check(&post, &changed, true).is_err(), "{changed}");
     }
     assert!(accepts(report, title));
     assert!(accepts(&post, title));
@@ -279,31 +300,27 @@ fn a_complete_english_rewrite_keeps_the_condition_and_the_authors_perspective() 
     let title = "The preview order changed in Boardroom";
     let edited = "I changed the order of previews in Boardroom.\n\nI used to see the same text twice, first for Mastodon and then for LinkedIn. Now I see the French and Spanish social posts first, with both blog versions below them.\n\nIf you turn off the blog before previewing, the text never goes to the editor.";
     assert!(checks::headline(post, title, false));
-    assert!(body::faithful(post, edited, title, false));
-    assert!(body::faithful(
-        post,
-        &edited.replace("turn off the blog", "turn the blog off"),
-        title,
-        false
-    ));
-    assert!(!body::faithful(
-        post,
-        &edited.replace("If you", "When you"),
-        title,
-        false
-    ));
-    assert!(!body::faithful(
-        post,
-        &edited.replace("turn off", "turn on"),
-        title,
-        false
-    ));
-    assert!(!body::faithful(
-        post,
-        &edited.replace("before previewing", "after previewing"),
-        title,
-        false
-    ));
+    assert!(body::check(post, edited, false).is_ok());
+    assert!(
+        body::check(
+            post,
+            &edited.replace("you turn off the blog", "the blog is turned off"),
+            false
+        )
+        .is_ok()
+    );
+    assert_eq!(
+        body::check(
+            post,
+            &edited.replace("you turn off the blog", "the blog is switched on"),
+            false
+        ),
+        Err("condition")
+    );
+    assert!(body::check(post, &edited.replace("turn off the blog", "turn the blog off"), false).is_ok());
+    assert!(body::check(post, &edited.replace("If you", "When you"), false).is_err());
+    assert!(body::check(post, &edited.replace("turn off", "turn on"), false).is_err());
+    assert!(body::check(post, &edited.replace("before previewing", "after previewing"), false).is_err());
 }
 
 #[test]
@@ -366,14 +383,9 @@ fn changes_of_fact_bound_certainty_links_or_markup_keep_the_original() {
         ),
         (EN, EN),
     ] {
-        assert!(!body::faithful(before, after, TITLE, false), "{after}");
+        assert!(body::check(before, after, false).is_err(), "{after}");
     }
-    assert!(!body::faithful(
-        EN,
-        &format!("A hidden menu in Codex.\n\n{EN}"),
-        TITLE,
-        false
-    ));
+    assert!(body::check(EN, &format!("A hidden menu in Codex.\n\n{EN}"), false).is_err());
 }
 
 #[test]
@@ -389,11 +401,11 @@ fn hidden_destinations_stay_local_and_only_follow_unique_visible_phrases() {
         json!({"en":{"text":EN,"verbatim":["Codex"]}})
     );
     let moved = format!("😀 {EDITED}");
-    let result = validate(&source, &reply(TITLE, &moved)).unwrap().en.unwrap();
+    let result = validate(&source, &reply(TITLE, &moved)).unwrap().edits.en.unwrap();
     assert_eq!(result.body.entities[0]["url"], link["url"]);
     assert_eq!(result.body.entities[0]["offset"], "😀 In ".encode_utf16().count());
     let ambiguous = EDITED.replace("a hidden menu", "a hidden Codex menu");
-    assert!(validate(&source, &reply(TITLE, &ambiguous)).unwrap().en.is_none());
+    assert!(validate(&source, &reply(TITLE, &ambiguous)).unwrap().edits.en.is_none());
     assert!(
         source
             .en
@@ -428,10 +440,16 @@ fn long_editions_are_complete_or_rejected_not_truncated() {
     };
     assert!(result.len() > 4096);
     assert_eq!(
-        validate(&source, &reply(TITLE, &result)).unwrap().en.unwrap().body.text,
+        validate(&source, &reply(TITLE, &result))
+            .unwrap()
+            .edits
+            .en
+            .unwrap()
+            .body
+            .text,
         result
     );
-    assert!(validate(&source, &reply(TITLE, EDITED)).unwrap().en.is_none());
+    assert!(validate(&source, &reply(TITLE, EDITED)).unwrap().edits.en.is_none());
     assert!(validate(&source, &" ".repeat(256 * 1024 + 1)).is_err());
 }
 

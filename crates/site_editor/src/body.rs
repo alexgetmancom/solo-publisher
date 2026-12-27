@@ -90,10 +90,11 @@ fn conditions(text: &str) -> Vec<[bool; 4]> {
     static BEFORE: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"(?i)\b(?:до|перед|заранее|прежде|before|prior to|ahead of)\b").unwrap());
     static AFTER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(?:после|after)\b").unwrap());
-    static ENABLE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(?i)\b(?:включ\w*|enabl\w*|(?:turn|switch)(?: \w+){0,3} on)\b").unwrap());
+    static ENABLE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)\b(?:включ\w*|enabl\w*|(?:turn|switch)(?:s|ed|ing)?(?: \w+){0,3} on)\b").unwrap()
+    });
     static DISABLE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?i)\b(?:выключ\w*|отключ\w*|снять галочку|сним\w* галоч\w*|disabl\w*|(?:turn|switch)(?: \w+){0,3} off|uncheck\w*|deselect\w*)\b").unwrap()
+        Regex::new(r"(?i)\b(?:выключ\w*|отключ\w*|снять галочку|сним\w* галоч\w*|disabl\w*|(?:turn|switch)(?:s|ed|ing)?(?: \w+){0,3} off|uncheck\w*|deselect\w*)\b").unwrap()
     });
     IF.find_iter(text)
         .map(|m| {
@@ -120,7 +121,7 @@ fn negatives(text: &str) -> Vec<HashSet<String>> {
         .collect()
 }
 
-pub(super) fn faithful(source: &str, body: &str, title: &str, ru: bool) -> bool {
+pub(super) fn check(source: &str, body: &str, ru: bool) -> super::Result<()> {
     static UNSAFE: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(
         r"[\p{Cc}&&[^\n]]|[\p{Zl}\p{Zp}\u{200B}\u{202A}-\u{202E}\u{2066}-\u{2069}\u{FEFF}]|</?[a-zA-Z!]|[*]{2}|\x60{3}|\]\("
@@ -136,18 +137,25 @@ pub(super) fn faithful(source: &str, body: &str, title: &str, ru: bool) -> bool 
         || UNSAFE.is_match(body)
         || body.contains("\n\n\n")
         || CYRILLIC.is_match(body) != ru
-        || body.lines().any(|line| key(line) == key(title))
-        || literals(body) != literals(source)
-        || qualifiers(body) != qualifiers(source)
-        || conditions(source) != conditions(body)
-        || !claims_supported(body, source)
     {
-        return false;
+        return Err("body format or length");
+    }
+    if literals(body) != literals(source) {
+        return Err("literal or quote");
+    }
+    if qualifiers(body) != qualifiers(source) {
+        return Err("voice or qualification");
+    }
+    if conditions(source) != conditions(body) {
+        return Err("condition");
+    }
+    if !claims_supported(body, source) {
+        return Err("claim or actor");
     }
     let old = key(source);
     let new = key(body);
     if new.contains(&old) || old.contains(&new) {
-        return false;
+        return Err("echo");
     }
 
     // Proper names may move from sentence-initial to medial or vice versa.
@@ -157,7 +165,7 @@ pub(super) fn faithful(source: &str, body: &str, title: &str, ru: bool) -> bool 
         names(a, ru).is_subset(&words)
     };
     if !has_names(source, body) || !has_names(body, source) {
-        return false;
+        return Err("name");
     }
     let original_negatives = negatives(source);
     let rewritten_negatives = negatives(body);
@@ -167,15 +175,19 @@ pub(super) fn faithful(source: &str, body: &str, title: &str, ru: bool) -> bool 
             .zip(&rewritten_negatives)
             .any(|(a, b)| a != b && a.is_disjoint(b))
     {
-        return false;
+        return Err("negation");
     }
     let original = terms(source);
     let edited = terms(body);
     let common = original.intersection(&edited).count();
-    common >= 2
-        && common * 3 >= original.len().max(edited.len())
-        && body.split("\n\n").all(|p| {
-            let words = terms(p);
-            !words.is_disjoint(&original) || source.contains(p)
-        })
+    if common < 2 || common * 3 < original.len().max(edited.len()) {
+        return Err("body overlap");
+    }
+    if body
+        .split("\n\n")
+        .any(|p| terms(p).is_disjoint(&original) && !source.contains(p))
+    {
+        return Err("unsupported paragraph");
+    }
+    Ok(())
 }
