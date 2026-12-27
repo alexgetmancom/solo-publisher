@@ -1,9 +1,9 @@
-//! The post controls: the 25 actions of
-//! the post card beside the two every publication shares.
+//! The post controls beside the two actions every publication shares.
 
 use content::Locale;
 use domain::application::conversation_flow::PublicationKind;
 use domain::application::ports::{ConversationSessionKind, StoryPublishMode};
+use domain::publishing::confirmation::PREVIEW_STEP;
 use domain::publishing::preflight::{PreflightKind, PublicationPreflightIssue};
 use domain::studio::services::posts::PostScheduleInput;
 use domain::targets::target_definition;
@@ -18,9 +18,7 @@ use crate::callback::publication_callback;
 use crate::context::Ctx;
 use crate::dialog_ui::{prompt_effect, result_navigation_keyboard};
 use crate::effects::{CardRef, Effect};
-use crate::publication::{
-    ActionContext, ActionDef, ActionHandler, CardRequest, Entity, card_effect, delivery_previews, render_card,
-};
+use crate::publication::{ActionContext, ActionDef, ActionHandler, CardRequest, Entity, card_effect, render_card};
 use crate::registry::Registry;
 use crate::screens::entry::main_menu_text;
 use crate::session::ConversationStateInput;
@@ -83,7 +81,9 @@ pub(super) fn register(registry: &mut Registry) {
     define(r, "skip", handle_skip, Draft, &["target", "origin"], false, false);
     define(r, "resend", handle_resend, Draft, &["target"], true, false);
     define(r, "publish", handle_publish, Draft, &[], true, false);
-    define(r, "publish_confirm", handle_publish_confirm, Draft, &[], true, false);
+    define(r, "publish_confirm", handle_publish_confirm, Draft, &[], true, true);
+    define(r, "publish_no_site", handle_publish_confirm, Draft, &[], true, true);
+    define(r, "publish_back", handle_publish_back, Draft, &[], true, true);
 }
 
 fn unknown_action() -> crate::Error {
@@ -261,6 +261,21 @@ fn handle_publish_confirm<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects
     Box::pin(async move { queue_post_now(context) })
 }
 
+fn handle_publish_back<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
+    Box::pin(async move {
+        if !context.ctx.sessions().clear_if_current(
+            context.actor_id,
+            ConversationSessionKind::Post,
+            PREVIEW_STEP,
+            Some(context.draft_id()),
+            context.revision,
+        )? {
+            return Err(StudioError::new("action.session-stale").into());
+        }
+        preview_effects(context, "overview", None)
+    })
+}
+
 fn handle_story_choice<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
     Box::pin(async move {
         let action = context.action();
@@ -275,7 +290,7 @@ fn handle_story_choice<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects> {
             .posts
             .set_story_publish_mode(context.actor_id, context.draft_id(), mode)?;
         if action.starts_with("story_publish_") {
-            queue_post_now(context)
+            Ok(vec![super::confirmation::effect(context.actor_id, context.draft_id())])
         } else {
             preview_effects(context, "schedule", None)
         }
@@ -404,7 +419,7 @@ async fn show_publication_intent(context: &ActionContext<'_>, intent: Intent) ->
         return Ok(choice);
     }
     match intent {
-        Intent::Publish => send_publish_confirmation(context),
+        Intent::Publish => Ok(vec![super::confirmation::effect(context.actor_id, context.draft_id())]),
         Intent::Schedule => preview_effects(context, "schedule", None),
     }
 }
@@ -498,7 +513,8 @@ fn handle_manual_schedule<'a>(context: &'a ActionContext<'a>) -> Fut<'a, Effects
 fn queue_post_now(context: &ActionContext<'_>) -> Effects {
     let services = context.ctx.services();
     let (actor, id) = (context.actor_id, context.draft_id());
-    services.posts.publish(actor, id)?;
+    let revision = context.revision.ok_or_else(|| StudioError::new("action.session-stale"))?;
+    services.posts.publish_confirmed(actor, id, revision, context.action() == "publish_no_site")?;
     let (text, keyboard) = render_post_progress(&services.posts.progress(actor, id)?, false)?;
     Ok(vec![
         Effect::toast(t(Key::ActionQueued, &[])),
@@ -547,19 +563,6 @@ fn commit_locale_schedule(
     }
     let mut effects = vec![Effect::toast(t(Key::CommonScheduled, &[]))];
     effects.extend(card_effect(card(context, Some("overview"))?));
-    Ok(effects)
-}
-
-fn send_publish_confirmation(context: &ActionContext<'_>) -> Effects {
-    let projections = context
-        .ctx
-        .services()
-        .posts
-        .preview(context.actor_id, context.draft_id())?
-        .delivery
-        .projections;
-    let mut effects = vec![delivery_previews::effect(projections)];
-    effects.extend(card_effect(card(context, Some("confirm_publish"))?));
     Ok(effects)
 }
 

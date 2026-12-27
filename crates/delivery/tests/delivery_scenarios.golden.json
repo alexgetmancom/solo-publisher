@@ -69,7 +69,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -225,7 +226,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -370,7 +372,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -505,7 +508,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -636,7 +640,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -765,7 +770,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -887,7 +893,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -1006,7 +1013,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -1172,7 +1180,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -1338,7 +1347,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -1476,7 +1486,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -1640,7 +1651,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -1786,7 +1798,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -1914,7 +1927,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -2041,7 +2055,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -2168,7 +2183,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -2289,7 +2305,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -2416,7 +2433,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -2543,7 +2561,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -2679,7 +2698,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -2817,7 +2837,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -2946,7 +2967,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -3076,7 +3098,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -3197,7 +3220,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -3337,7 +3361,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -3468,7 +3493,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -3595,7 +3621,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -3765,7 +3792,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -3893,7 +3921,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -4063,7 +4092,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -4190,7 +4220,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -4341,7 +4372,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -4509,7 +4541,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -4618,7 +4651,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",

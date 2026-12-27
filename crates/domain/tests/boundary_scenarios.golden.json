@@ -176,7 +176,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "knowledge_entities": [
           "3 integer:3 text:'company' null:NULL text:'anthropic' text:'Anthropic' text:'Anthropic' text:'1970-01-01T00:00:00.000Z' text:'1970-01-01T00:00:00.000Z'",
@@ -271,7 +272,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "drafts": [
           "1 integer:1 integer:42 text:'needs_review' text:'{\"telegram\":true,\"threads_ru\":true,\"telegram_stories\":false}' null:NULL null:NULL null:NULL null:NULL null:NULL text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:05:00.000Z'"
@@ -373,7 +375,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "drafts": [
           "1 integer:1 integer:42 text:'needs_review' text:'{\"telegram\":true,\"telegram_stories\":true,\"site_ru\":false}' null:NULL null:NULL null:NULL null:NULL null:NULL text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:05:00.000Z'"
@@ -471,7 +474,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "drafts": [
           "1 integer:1 integer:42 text:'needs_review' text:'{\"telegram\":true,\"site_ru\":true}' null:NULL null:NULL null:NULL null:NULL null:NULL text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'"
@@ -615,7 +619,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "draft_story_cards": [
           "1 integer:1 text:'ru' text:'ec24b736cbb004cf19e61a7b17d50d73767ebbd342029cc8ec7cd1680c34b155' text:'Сегодня вышел большой патч!' text:'🔥' text:'ready' text:'<root>/_trash-rust/tmp/boundary-scenarios/1-ru.png' integer:0 text:'2026-03-01T10:00:00.000Z' null:NULL null:NULL null:NULL text:'strata-v3' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -746,7 +751,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "draft_story_cards": [
           "1 integer:1 text:'ru' text:'ec24b736cbb004cf19e61a7b17d50d73767ebbd342029cc8ec7cd1680c34b155' text:'Сегодня вышел большой патч!' text:'🔥' text:'ready' text:'<root>/_trash-rust/tmp/boundary-scenarios/r.png' integer:0 text:'2026-03-01T10:00:00.000Z' null:NULL null:NULL null:NULL text:'strata-v3' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -867,7 +873,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "draft_story_cards": [
           "1 integer:1 text:'ru' text:'53b9f2acbe27e7be08c50209644c0badd2746bb150cb11ab7d58e494b9c72738' text:'Новый текст.' null:NULL text:'queued' null:NULL integer:0 text:'2026-03-01T10:30:00.000Z' null:NULL null:NULL null:NULL text:'strata-v3' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:30:00.000Z'",
@@ -979,7 +986,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "draft_story_cards": [
           "1 integer:1 text:'ru' text:'ec24b736cbb004cf19e61a7b17d50d73767ebbd342029cc8ec7cd1680c34b155' text:'Сегодня вышел большой патч!' text:'🔥' text:'queued' null:NULL integer:0 text:'2026-03-01T10:00:00.000Z' null:NULL null:NULL null:NULL text:'strata-v3' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'"
@@ -1090,7 +1098,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "draft_story_cards": [
           "1 integer:1 text:'en' text:'d93ea825d3c8c64025823de930cf7e39f9a3a52c69c6592cec00103281285022' text:'A big patch came out today.' null:NULL text:'queued' null:NULL integer:0 text:'2026-03-01T10:00:00.000Z' null:NULL null:NULL null:NULL text:'strata-v3' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'"
@@ -1191,7 +1200,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "drafts": [
           "1 integer:1 integer:42 text:'needs_review' text:'{\"telegram\":true,\"site_ru\":true}' null:NULL null:NULL null:NULL null:NULL text:'all' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'"
@@ -1285,7 +1295,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "draft_story_cards": [
           "1 integer:1 text:'ru' text:'9eb806c8ca22dc754a3a97c962391c29a283e6eb848fc4122fe932c1f5acdbe4' text:'слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово слово…' null:NULL text:'queued' null:NULL integer:0 text:'2026-03-01T10:00:00.000Z' null:NULL null:NULL null:NULL text:'strata-v3' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",
@@ -1389,7 +1400,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "knowledge_entities": [
           "3 integer:3 text:'company' null:NULL text:'anthropic' text:'Anthropic' text:'Anthropic' text:'1970-01-01T00:00:00.000Z' text:'1970-01-01T00:00:00.000Z'",
@@ -1520,7 +1532,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "draft_story_cards": [
           "1 integer:1 text:'ru' text:'old-hash' text:'Old' null:NULL text:'ready' text:'<root>/_trash-rust/tmp/boundary-scenarios/r.png' integer:2 null:NULL null:NULL null:NULL text:'boom' text:'strata-v2' text:'2026-02-01T10:00:00.000Z' text:'2026-02-01T10:00:00.000Z'",
@@ -1652,7 +1665,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "draft_story_cards": [
           "3 integer:2 text:'ru' text:'old-hash' text:'Old' null:NULL text:'ready' text:'<root>/_trash-rust/tmp/boundary-scenarios/other.png' integer:2 null:NULL null:NULL null:NULL text:'boom' text:'strata-v2' text:'2026-02-01T10:00:00.000Z' text:'2026-02-01T10:00:00.000Z'"
@@ -1790,7 +1804,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "knowledge_entities": [
           "3 integer:3 text:'company' null:NULL text:'anthropic' text:'Anthropic' text:'Anthropic' text:'1970-01-01T00:00:00.000Z' text:'1970-01-01T00:00:00.000Z'",
@@ -1981,7 +1996,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "credential_checks": [
           "1 text:'x' text:'unknown' text:'[]' text:'[]' null:NULL text:'2026-03-01T10:00:00.000Z' null:NULL null:NULL text:'{\"authFailureStreak\":0,\"blockedUntil\":null,\"lastAnswerAt\":\"2026-03-01T10:40:00.000Z\"}'"
@@ -2221,7 +2237,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "credential_checks": [
           "1 text:'threads_ru' text:'ready' text:'[\"THREADS_RU_ACCESS_TOKEN\"]' text:'[]' text:'2026-04-01T00:00:00.000Z' text:'2026-02-01T00:00:00.000Z' null:NULL null:NULL text:'{\"lastPingAt\":\"2026-02-28T10:00:00.000Z\",\"note\":1.5,\"authFailureStreak\":0,\"blockedUntil\":null,\"lastAnswerAt\":\"2026-03-01T10:05:00.000Z\"}'",
@@ -2353,7 +2370,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "knowledge_entities": [
           "3 integer:3 text:'company' null:NULL text:'anthropic' text:'Anthropic' text:'Anthropic' text:'1970-01-01T00:00:00.000Z' text:'1970-01-01T00:00:00.000Z'",
@@ -2518,7 +2536,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "knowledge_entities": [
           "3 integer:3 text:'company' null:NULL text:'anthropic' text:'Anthropic' text:'Anthropic' text:'1970-01-01T00:00:00.000Z' text:'1970-01-01T00:00:00.000Z'",
@@ -2623,7 +2642,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "knowledge_entities": [
           "3 integer:3 text:'company' null:NULL text:'anthropic' text:'Anthropic' text:'Anthropic' text:'1970-01-01T00:00:00.000Z' text:'1970-01-01T00:00:00.000Z'",
@@ -2714,7 +2734,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "knowledge_entities": [
           "3 integer:3 text:'company' null:NULL text:'anthropic' text:'Anthropic' text:'Anthropic' text:'1970-01-01T00:00:00.000Z' text:'1970-01-01T00:00:00.000Z'",
@@ -2878,7 +2899,8 @@
           "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
           "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
           "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+          "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+          "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
         ],
         "channel_connections": [
           "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-03-01T10:00:00.000Z' text:'2026-03-01T10:00:00.000Z'",

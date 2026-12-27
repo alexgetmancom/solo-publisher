@@ -18,6 +18,7 @@ const TRACKED_FEATURES: &[&str] = &[
     "publishing.social.job",
     "publishing.video.job",
     "publishing.site.materialize",
+    "publishing.site.editor",
     "content.story_card.render",
     "content.draft.translate",
     "analytics.metrics.collect",

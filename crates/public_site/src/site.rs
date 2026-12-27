@@ -6,6 +6,7 @@
 //! Studio's database or disk, so the media it is told about are only those
 //! this Studio would actually serve.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::path::Path;
@@ -15,6 +16,7 @@ use std::time::Duration;
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use content::Locale;
+use content::site::Intro as SiteIntro;
 use db::BackendDb;
 use domain::application::ports::{ApplicationPorts, Clock};
 use domain::studio::config::studio_config;
@@ -91,6 +93,38 @@ fn requested_wait(prefer: Option<&str>) -> Duration {
         .filter(|digits| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()))
         .map_or(0.0, |digits| digits.parse().unwrap_or(f64::INFINITY));
     Duration::from_millis((seconds.min(MAX_WAIT_SECONDS) * 1000.0) as u64)
+}
+
+/// The site uses the first paragraph as its visible heading, and the first
+/// line for cards. Compose only the HTTP view: publishing, entity offsets and
+/// the operator's metadata inventory still refer to the unmodified copy.
+struct SiteCopy<'a> {
+    text: Cow<'a, str>,
+    html: Cow<'a, str>,
+    seo: Option<&'a str>,
+}
+
+fn site_copy<'a>(text: &'a str, html: &'a str, seo: Option<&'a str>, intro: Option<&'a SiteIntro>) -> SiteCopy<'a> {
+    let Some(intro) = intro else {
+        return SiteCopy {
+            text: text.into(),
+            html: html.into(),
+            seo,
+        };
+    };
+    let mut prefix = intro.prefix();
+    let mut rendered = content::text::entities_to_html(&prefix, &[]);
+    if html.is_empty() {
+        rendered.push_str(&content::text::entities_to_html(text, &[]));
+    } else {
+        rendered.push_str(html);
+    }
+    prefix.push_str(text);
+    SiteCopy {
+        text: prefix.into(),
+        html: rendered.into(),
+        seo: Some(&intro.title),
+    }
 }
 
 impl PublicSite {
@@ -228,21 +262,33 @@ impl PublicSite {
             })
             .collect();
         let number = |value: f64| Number::from_f64(value).map_or(Value::Null, Value::Number);
+        let ru = site_copy(
+            &item.text,
+            &item.html,
+            item.seo_title_ru.as_deref(),
+            item.site_intro_ru.as_ref(),
+        );
+        let en = site_copy(
+            &item.text_en,
+            &item.html_en,
+            item.seo_title_en.as_deref(),
+            item.site_intro_en.as_ref(),
+        );
         Ok(json!({
             "id": item.id,
             "post_id": number(item.post_id),
             "date": item.date,
             "updated_at_ru": text(&item.updated_at_ru),
             "updated_at_en": text(&item.updated_at_en),
-            "text": item.text,
-            "text_ru": item.text_ru,
-            "text_en": item.text_en,
-            "html": item.html,
-            "html_en": item.html_en,
+            "text": ru.text,
+            "text_ru": ru.text,
+            "text_en": en.text,
+            "html": ru.html,
+            "html_en": en.html,
             "slug_ru": text(&item.slug_ru),
             "slug_en": text(&item.slug_en),
-            "seo_title_ru": text(&item.seo_title_ru),
-            "seo_title_en": text(&item.seo_title_en),
+            "seo_title_ru": ru.seo,
+            "seo_title_en": en.seo,
             "has_ru": item.has_ru,
             "has_en": item.has_en,
             "media": media.into_iter().map(Value::Object).collect::<Vec<_>>(),

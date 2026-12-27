@@ -317,45 +317,19 @@
           "method": "sendMessage",
           "payload": {
             "chat_id": 1001,
-            "parse_mode": "Markdown",
-            "text": "👁 *Preview · RU*\ntelegram · site\\_ru · threads\\_ru"
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
             "entities": [
+              {
+                "length": 14,
+                "offset": 0,
+                "type": "bold"
+              },
               {
                 "length": 11,
-                "offset": 0,
+                "offset": 16,
                 "type": "bold"
               }
             ],
-            "text": "Первый пост\n\nНемного текста о запуске."
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "text": "🧵 Threads RU · 38/500\n\nПервый пост\n\nНемного текста о запуске."
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "parse_mode": "Markdown",
-            "text": "ℹ️ Telegram Stories: requires media and will be skipped\nℹ️ Instagram Stories RU: requires media and will be skipped"
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "parse_mode": "Markdown",
-            "text": "👁 *Preview · EN*\nsite\\_en · threads\\_en"
+            "text": "👁 Превью · RU\n\nПервый пост\n\nНемного текста о запуске."
           }
         },
         {
@@ -364,27 +338,55 @@
             "chat_id": 1001,
             "entities": [
               {
-                "length": 10,
+                "length": 14,
                 "offset": 0,
+                "type": "bold"
+              },
+              {
+                "length": 10,
+                "offset": 16,
                 "type": "bold"
               }
             ],
-            "text": "First post\n\nA few words about the launch."
+            "text": "👁 Превью · EN\n\nFirst post\n\nA few words about the launch."
           }
         },
         {
           "method": "sendMessage",
           "payload": {
             "chat_id": 1001,
-            "text": "🧵 Threads EN · 41/500\n\nFirst post\n\nA few words about the launch."
+            "entities": [
+              {
+                "length": 12,
+                "offset": 0,
+                "type": "bold"
+              },
+              {
+                "length": 11,
+                "offset": 14,
+                "type": "bold"
+              }
+            ],
+            "text": "🌐 Сайт · RU\n\nПервый пост\n\nНемного текста о запуске."
           }
         },
         {
           "method": "sendMessage",
           "payload": {
             "chat_id": 1001,
-            "parse_mode": "Markdown",
-            "text": "ℹ️ Instagram Stories EN: requires media and will be skipped"
+            "entities": [
+              {
+                "length": 12,
+                "offset": 0,
+                "type": "bold"
+              },
+              {
+                "length": 10,
+                "offset": 14,
+                "type": "bold"
+              }
+            ],
+            "text": "🌐 Сайт · EN\n\nFirst post\n\nA few words about the launch."
           }
         },
         {
@@ -396,13 +398,19 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "p:post:publish_confirm:1",
+                    "callback_data": "sv4|p:post:publish_confirm:1",
                     "text": "✅ Опубликовать"
                   }
                 ],
                 [
                   {
-                    "callback_data": "p:post:view:1:overview",
+                    "callback_data": "sv4|p:post:publish_no_site:1",
+                    "text": "Опубликовать без сайта"
+                  }
+                ],
+                [
+                  {
+                    "callback_data": "sv4|p:post:publish_back:1",
                     "text": "← Назад"
                   }
                 ]
@@ -506,7 +514,7 @@
           "method": "editMessageText",
           "payload": {
             "chat_id": 1001,
-            "message_id": 16,
+            "message_id": 12,
             "text": "✅ Пост #1 поставлен в очередь. Прогресс — ниже."
           }
         },
@@ -542,7 +550,7 @@
       "update": {
         "callback_query": {
           "chat_instance": "chat-instance-1001",
-          "data": "p:post:publish_confirm:1",
+          "data": "sv4|p:post:publish_confirm:1",
           "from": {
             "first_name": "Admin",
             "id": 1001,
@@ -563,18 +571,24 @@
               "is_bot": true,
               "username": "studio_test_bot"
             },
-            "message_id": 16,
+            "message_id": 12,
             "reply_markup": {
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "p:post:publish_confirm:1",
+                    "callback_data": "sv4|p:post:publish_confirm:1",
                     "text": "✅ Опубликовать"
                   }
                 ],
                 [
                   {
-                    "callback_data": "p:post:view:1:overview",
+                    "callback_data": "sv4|p:post:publish_no_site:1",
+                    "text": "Опубликовать без сайта"
+                  }
+                ],
+                [
+                  {
+                    "callback_data": "sv4|p:post:publish_back:1",
                     "text": "← Назад"
                   }
                 ]
@@ -598,7 +612,7 @@
           "method": "editMessageText",
           "payload": {
             "chat_id": 1001,
-            "message_id": 18,
+            "message_id": 14,
             "parse_mode": "Markdown",
             "reply_markup": {
               "inline_keyboard": [
@@ -678,7 +692,7 @@
               "is_bot": true,
               "username": "studio_test_bot"
             },
-            "message_id": 18,
+            "message_id": 14,
             "reply_markup": {
               "inline_keyboard": [
                 [
@@ -724,7 +738,7 @@
           "method": "editMessageText",
           "payload": {
             "chat_id": 1001,
-            "message_id": 18,
+            "message_id": 14,
             "parse_mode": "Markdown",
             "reply_markup": {
               "inline_keyboard": [
@@ -774,7 +788,7 @@
               "is_bot": true,
               "username": "studio_test_bot"
             },
-            "message_id": 18,
+            "message_id": 14,
             "reply_markup": {
               "inline_keyboard": [
                 [

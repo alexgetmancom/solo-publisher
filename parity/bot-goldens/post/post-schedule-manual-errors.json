@@ -584,60 +584,19 @@
           "method": "sendMessage",
           "payload": {
             "chat_id": 1001,
-            "parse_mode": "Markdown",
-            "text": "👁 *Preview · RU*\ntelegram · site\\_ru · threads\\_ru"
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
             "entities": [
               {
-                "length": 11,
+                "length": 14,
                 "offset": 0,
+                "type": "bold"
+              },
+              {
+                "length": 11,
+                "offset": 16,
                 "type": "bold"
               }
             ],
-            "text": "Первый пост\n\nНемного текста о запуске."
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "text": "🧵 Threads RU · 38/500\n\nПервый пост\n\nНемного текста о запуске."
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "parse_mode": "Markdown",
-            "text": "ℹ️ Telegram Stories: requires media and will be skipped\nℹ️ Instagram Stories RU: requires media and will be skipped"
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "parse_mode": "Markdown",
-            "text": "👁 *Preview · EN*\nsite\\_en · threads\\_en"
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "text": "🧵 Threads EN · 0/500\n\n"
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "parse_mode": "Markdown",
-            "text": "ℹ️ Instagram Stories EN: requires media and will be skipped"
+            "text": "👁 Превью · RU\n\nПервый пост\n\nНемного текста о запуске."
           }
         },
         {
@@ -695,7 +654,7 @@
           "method": "editMessageText",
           "payload": {
             "chat_id": 1001,
-            "message_id": 22,
+            "message_id": 16,
             "parse_mode": "Markdown",
             "reply_markup": {
               "inline_keyboard": [
@@ -773,7 +732,7 @@
               "is_bot": true,
               "username": "studio_test_bot"
             },
-            "message_id": 22,
+            "message_id": 16,
             "reply_markup": {
               "inline_keyboard": [
                 [

@@ -148,13 +148,13 @@
                 [
                   {
                     "callback_data": "p:post:story_publish_all:1",
-                    "text": "✅ Опубликовать со Stories"
+                    "text": "Со Stories →"
                   }
                 ],
                 [
                   {
                     "callback_data": "p:post:story_publish_site:1",
-                    "text": "✅ Опубликовать без Stories"
+                    "text": "Без Stories →"
                   }
                 ],
                 [
@@ -165,7 +165,7 @@
                 ]
               ]
             },
-            "text": "🖼 *Карточки текстового поста готовы.*\n\nНа сайты RU и EN они пойдут всегда. Опубликовать их также в Telegram Stories RU, Instagram Stories RU и Instagram Stories EN?"
+            "text": "🖼 *Карточки текстового поста готовы.*\n\nДобавить их в выбранные Stories? Для сайта карточки сохранятся, если он включён."
           }
         }
       ],
@@ -252,6 +252,111 @@
           "method": "sendMessage",
           "payload": {
             "chat_id": 1001,
+            "entities": [
+              {
+                "length": 14,
+                "offset": 0,
+                "type": "bold"
+              },
+              {
+                "length": 11,
+                "offset": 16,
+                "type": "bold"
+              }
+            ],
+            "text": "👁 Превью · RU\n\nПервый пост\n\nНемного текста о запуске."
+          }
+        },
+        {
+          "method": "sendMessage",
+          "payload": {
+            "chat_id": 1001,
+            "parse_mode": "Markdown",
+            "reply_markup": {
+              "inline_keyboard": [
+                [
+                  {
+                    "callback_data": "sv1|p:post:publish_confirm:1",
+                    "text": "✅ Опубликовать"
+                  }
+                ],
+                [
+                  {
+                    "callback_data": "sv1|p:post:publish_back:1",
+                    "text": "← Назад"
+                  }
+                ]
+              ]
+            },
+            "text": "📝 *Пост #1*\nРежим: *Ручной* · Площадки: *2*\n\n⚠️ *Опубликовать сейчас?*\nБудет отправлено в: Telegram, Threads RU.\n⚠️ Не будет отправлено (нет медиа): Telegram Stories."
+          }
+        }
+      ],
+      "update": {
+        "callback_query": {
+          "chat_instance": "chat-instance-1001",
+          "data": "p:post:story_publish_all:1",
+          "from": {
+            "first_name": "Admin",
+            "id": 1001,
+            "is_bot": false,
+            "language_code": "ru"
+          },
+          "id": "story-choice-publish#2",
+          "message": {
+            "chat": {
+              "first_name": "Admin",
+              "id": 1001,
+              "type": "private"
+            },
+            "date": 1787216400,
+            "from": {
+              "first_name": "Studio",
+              "id": 123456,
+              "is_bot": true,
+              "username": "studio_test_bot"
+            },
+            "message_id": 6,
+            "reply_markup": {
+              "inline_keyboard": [
+                [
+                  {
+                    "callback_data": "p:post:story_publish_all:1",
+                    "text": "Со Stories →"
+                  }
+                ],
+                [
+                  {
+                    "callback_data": "p:post:story_publish_site:1",
+                    "text": "Без Stories →"
+                  }
+                ],
+                [
+                  {
+                    "callback_data": "p:post:view:1:overview",
+                    "text": "← Назад"
+                  }
+                ]
+              ]
+            },
+            "text": "🖼 *Карточки текстового поста готовы.*\n\nДобавить их в выбранные Stories? Для сайта карточки сохранятся, если он включён."
+          }
+        },
+        "update_id": 4
+      }
+    },
+    {
+      "calls": [
+        {
+          "method": "answerCallbackQuery",
+          "payload": {
+            "callback_query_id": "story-choice-publish#3"
+          }
+        },
+        {
+          "method": "sendMessage",
+          "payload": {
+            "chat_id": 1001,
             "text": "В очереди"
           }
         },
@@ -259,7 +364,7 @@
           "method": "editMessageText",
           "payload": {
             "chat_id": 1001,
-            "message_id": 6,
+            "message_id": 8,
             "text": "✅ Пост #1 поставлен в очередь. Прогресс — ниже."
           }
         },
@@ -295,14 +400,14 @@
       "update": {
         "callback_query": {
           "chat_instance": "chat-instance-1001",
-          "data": "p:post:story_publish_all:1",
+          "data": "sv1|p:post:publish_confirm:1",
           "from": {
             "first_name": "Admin",
             "id": 1001,
             "is_bot": false,
             "language_code": "ru"
           },
-          "id": "story-choice-publish#2",
+          "id": "story-choice-publish#3",
           "message": {
             "chat": {
               "first_name": "Admin",
@@ -316,33 +421,27 @@
               "is_bot": true,
               "username": "studio_test_bot"
             },
-            "message_id": 6,
+            "message_id": 8,
             "reply_markup": {
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "p:post:story_publish_all:1",
-                    "text": "✅ Опубликовать со Stories"
+                    "callback_data": "sv1|p:post:publish_confirm:1",
+                    "text": "✅ Опубликовать"
                   }
                 ],
                 [
                   {
-                    "callback_data": "p:post:story_publish_site:1",
-                    "text": "✅ Опубликовать без Stories"
-                  }
-                ],
-                [
-                  {
-                    "callback_data": "p:post:view:1:overview",
+                    "callback_data": "sv1|p:post:publish_back:1",
                     "text": "← Назад"
                   }
                 ]
               ]
             },
-            "text": "🖼 *Карточки текстового поста готовы.*\n\nНа сайты RU и EN они пойдут всегда. Опубликовать их также в Telegram Stories RU, Instagram Stories RU и Instagram Stories EN?"
+            "text": "📝 *Пост #1*\nРежим: *Ручной* · Площадки: *2*\n\n⚠️ *Опубликовать сейчас?*\nБудет отправлено в: Telegram, Threads RU.\n⚠️ Не будет отправлено (нет медиа): Telegram Stories."
           }
         },
-        "update_id": 4
+        "update_id": 5
       }
     }
   ]

@@ -1,7 +1,8 @@
-//! The post area: the text post card and everything on it: its 25 controls, the card renderer, the
+//! The post area: the text post card and everything on it: its controls, the card renderer, the
 //! message handler of the post conversation, the Story-card choice and the publication-progress card.
 
 mod actions;
+mod confirmation;
 mod flow;
 mod input;
 mod preview;

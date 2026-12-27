@@ -212,7 +212,7 @@ fn render_post_schedule_confirmation(
     let back = publication_callback(PublicationKind::Post, "view", &[&draft_id, &back_view], None)?;
     let label = |key: &str| key.to_uppercase();
     let format_value = |value| format_zoned_date_time(Some(value), &zone, &time_config.timezone_label);
-    let projections = services.posts.preview(actor_id, draft_id)?.delivery.projections;
+    let preview = services.posts.preview(actor_id, draft_id)?;
     Ok(schedule_confirmation_effects(ScheduleConfirmation {
         kind: PublicationKind::Post,
         publication_id: draft_id,
@@ -233,6 +233,6 @@ fn render_post_schedule_confirmation(
             },
             Some(state.revision),
         ),
-        effects: vec![delivery_previews::effect(projections)],
+        effects: vec![delivery_previews::scheduled(preview.delivery.projections, preview.targets)],
     }))
 }

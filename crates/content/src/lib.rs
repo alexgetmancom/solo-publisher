@@ -13,6 +13,7 @@ pub mod entity_enrichment;
 pub mod markdown;
 pub mod media_size_advice;
 pub mod message;
+pub mod site;
 pub mod site_media_naming;
 pub mod text;
 pub mod text_locale;

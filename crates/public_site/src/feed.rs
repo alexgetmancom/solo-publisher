@@ -6,6 +6,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use content::site::Intro as SiteIntro;
 use db::rusqlite::types::ValueRef;
 use db::rusqlite::{Connection, Row, params_from_iter};
 use db::{BackendDb, unsafe_db};
@@ -51,6 +52,8 @@ pub struct FeedItem {
     pub slug_en: Option<String>,
     pub seo_title_ru: Option<String>,
     pub seo_title_en: Option<String>,
+    pub(crate) site_intro_ru: Option<SiteIntro>,
+    pub(crate) site_intro_en: Option<SiteIntro>,
     pub has_ru: bool,
     pub has_en: bool,
     pub media: Vec<SiteMedia>,
@@ -162,6 +165,8 @@ impl Cell {
 struct LocaleRow {
     slug: Cell,
     seo_title: Cell,
+    intro_title: Cell,
+    intro_lead: Cell,
     text: Cell,
     html: Cell,
     media: Option<Value>,
@@ -250,6 +255,7 @@ fn track_feed_changes(sqlite: &Connection) -> domain::Result<()> {
     for table in [
         "drafts",
         "post_locales",
+        "site_intros",
         "knowledge_entities",
         "draft_entity_links",
         "post_metrics",
@@ -275,7 +281,7 @@ fn track_feed_changes(sqlite: &Connection) -> domain::Result<()> {
                     .map(|row| format!("{row}.status IN ({statuses})"))
                     .collect::<Vec<_>>()
                     .join(" OR "),
-                "post_locales" | "draft_entity_links" => format!(
+                "post_locales" | "site_intros" | "draft_entity_links" => format!(
                     "EXISTS (SELECT 1 FROM main.drafts WHERE id IN ({}) AND status IN ({statuses}))",
                     ids("draft_id")
                 ),
@@ -336,14 +342,29 @@ impl FeedReader {
     }
 }
 
-const FEED_SQL: &str = r#"select "drafts"."id", "drafts"."post_id", "drafts"."scheduled_at", "drafts"."scheduled_en_at", "drafts"."created_at", "site_locale_ru"."slug", "site_locale_ru"."seo_title", coalesce("site_locale_ru"."approved_text", "site_locale_ru"."source_text", ''), "site_locale_ru"."html", "site_locale_ru"."site_media_json", "site_locale_ru"."site_enabled", "site_locale_ru"."published_at", "site_locale_ru"."site_updated_at", "site_locale_en"."slug", "site_locale_en"."seo_title", coalesce("site_locale_en"."approved_text", "site_locale_en"."source_text", ''), "site_locale_en"."html", "site_locale_en"."site_media_json", "site_locale_en"."site_enabled", "site_locale_en"."published_at", "site_locale_en"."site_updated_at", "post_metrics"."value" from "drafts" left join "post_locales" "site_locale_ru" on ("site_locale_ru"."draft_id" = "drafts"."id" and "site_locale_ru"."locale" = ?) left join "post_locales" "site_locale_en" on ("site_locale_en"."draft_id" = "drafts"."id" and "site_locale_en"."locale" = ?) left join "post_metrics" on ("post_metrics"."publication_key" = 'post:' || "drafts"."post_id" and "post_metrics"."target" = ? and "post_metrics"."metric_name" = ?) where "drafts"."status" in (?, ?, ?) order by "drafts"."updated_at" desc, "drafts"."post_id" desc"#;
+const FEED_SQL: &str = r#"
+    SELECT d.id, d.post_id, d.scheduled_at, d.scheduled_en_at, d.created_at,
+           ru.slug, ru.seo_title, ir.title, ir.lead, coalesce(ru.approved_text, ru.source_text, ''),
+           ru.html, ru.site_media_json, ru.site_enabled, ru.published_at, ru.site_updated_at,
+           en.slug, en.seo_title, ie.title, ie.lead, coalesce(en.approved_text, en.source_text, ''),
+           en.html, en.site_media_json, en.site_enabled, en.published_at, en.site_updated_at,
+           m.value
+    FROM drafts d
+    LEFT JOIN post_locales ru ON ru.draft_id = d.id AND ru.locale = ?
+    LEFT JOIN post_locales en ON en.draft_id = d.id AND en.locale = ?
+    LEFT JOIN site_intros ir ON ir.draft_id = ru.draft_id AND ir.locale = ru.locale
+    LEFT JOIN site_intros ie ON ie.draft_id = en.draft_id AND ie.locale = en.locale
+    LEFT JOIN post_metrics m ON m.publication_key = 'post:' || d.post_id AND m.target = ? AND m.metric_name = ?
+    WHERE d.status IN (?, ?, ?) ORDER BY d.updated_at DESC, d.post_id DESC
+"#;
 
 fn read_rows(sqlite: &Connection) -> domain::Result<Vec<FeedRow>> {
     let mut statement = sqlite.prepare_cached(FEED_SQL)?;
+    let columns = statement.column_count();
     let params = ["ru", "en", "telegram", "views"].into_iter().chain(SITE_STATUSES);
     let raw = statement
         .query_map(params_from_iter(params), |row| {
-            let cells = (0..22)
+            let cells = (0..columns)
                 .map(|index| Cell::read(row, index))
                 .collect::<Result<Vec<_>, _>>()?;
             Ok((row.get::<_, i64>(0)?, cells))
@@ -358,6 +379,8 @@ fn read_rows(sqlite: &Connection) -> domain::Result<Vec<FeedRow>> {
                 Ok(LocaleRow {
                     slug: next(),
                     seo_title: next(),
+                    intro_title: next(),
+                    intro_lead: next(),
                     text: next(),
                     html: next(),
                     media: json_column(next())?,
@@ -438,6 +461,8 @@ fn fingerprint(row: &FeedRow, entities: &[EntityRow]) -> [u8; 32] {
         parts.extend([
             locale.slug.json(),
             locale.seo_title.json(),
+            locale.intro_title.json(),
+            locale.intro_lead.json(),
             locale.text.json(),
             locale.html.json(),
             media(&locale.media),
@@ -800,6 +825,17 @@ fn validate_item(
             Cell::Null
         },
     );
+    let mut intro = |locale: &LocaleRow, enabled: bool, key: &str| {
+        if !enabled || locale.intro_title.is_null() || !locale.seo_title.is_null() {
+            return None;
+        }
+        Some(SiteIntro {
+            title: check.string(json!([key, "title"]), locale.intro_title.clone()),
+            lead: check.string(json!([key, "lead"]), locale.intro_lead.clone()),
+        })
+    };
+    let site_intro_ru = intro(&row.ru, ru.enabled, "site_intro_ru");
+    let site_intro_en = intro(&row.en, en.enabled, "site_intro_en");
     let entities = entities
         .into_iter()
         .enumerate()
@@ -827,6 +863,8 @@ fn validate_item(
         slug_en,
         seo_title_ru,
         seo_title_en,
+        site_intro_ru,
+        site_intro_en,
         has_ru: ru.enabled,
         has_en: en.enabled,
         image: first_image(&media),

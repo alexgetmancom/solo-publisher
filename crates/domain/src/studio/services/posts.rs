@@ -951,6 +951,29 @@ impl<'a> PostService<'a> {
         })
     }
 
+    pub fn confirmation_source(
+        &self,
+        actor_id: i64,
+        draft_id: i64,
+    ) -> Result<crate::publishing::confirmation::ConfirmationSource> {
+        let draft = self.mutable(actor_id, draft_id)?;
+        self.studio.publishing.confirmation_source(&draft)
+    }
+
+    pub fn publish_confirmed(&self, actor_id: i64, draft_id: i64, revision: i64, without_site: bool) -> Result<i64> {
+        self.studio.track("studio.post.publish", || {
+            self.mutable(actor_id, draft_id)?;
+            let tap = crate::publishing::confirmation::ConfirmPost {
+                actor_id,
+                revision,
+                without_site,
+            };
+            self.studio
+                .publishing
+                .queue_post(draft_id, PublishDraftOptions::default(), Some(tap))
+        })
+    }
+
     pub fn publish(&self, actor_id: i64, draft_id: i64) -> Result<i64> {
         self.studio.track("studio.post.publish", || {
             self.mutable(actor_id, draft_id)?;

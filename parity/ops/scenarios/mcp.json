@@ -196,7 +196,8 @@
         "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
         "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
         "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+        "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
       ],
       "channel_connections": [
         "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-11-01T09:00:00.000Z' text:'2026-11-01T09:00:00.000Z'",
@@ -337,7 +338,8 @@
         "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
         "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
         "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+        "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
       ],
       "channel_connections": [
         "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-11-01T09:00:00.000Z' text:'2026-11-01T09:00:00.000Z'",
@@ -576,7 +578,8 @@
         "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
         "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
         "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+        "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
       ],
       "channel_connections": [
         "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-11-01T09:00:00.000Z' text:'2026-11-01T09:00:00.000Z'",
@@ -953,7 +956,8 @@
         "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
         "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
         "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+        "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
       ],
       "channel_connections": [
         "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-11-01T09:00:00.000Z' text:'2026-11-01T09:00:00.000Z'",
@@ -1218,7 +1222,8 @@
         "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
         "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
         "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+        "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
       ],
       "channel_connections": [
         "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-11-01T09:00:00.000Z' text:'2026-11-01T09:00:00.000Z'",
@@ -1370,7 +1375,7 @@
             {
               "name": "studio",
               "summary": "What this Studio is, how it is configured, and what it is streaming.",
-              "commandCount": 3,
+              "commandCount": 5,
               "command": "ops guide --section studio --json"
             },
             {
@@ -1401,6 +1406,23 @@
               "summary": "What this Studio publishes as, where it publishes by default, its time zone, public site switch and video timing."
             },
             {
+              "name": "site-editor-status",
+              "usage": "site-editor-status",
+              "mutates": false,
+              "agent": false,
+              "section": "studio",
+              "summary": "Check the local site editor sign-in without sending a post or contacting ChatGPT."
+            },
+            {
+              "name": "site-editor",
+              "usage": "site-editor --action connect|disconnect",
+              "mutates": true,
+              "agent": false,
+              "section": "studio",
+              "summary": "Connect or remove this Studio's dedicated ChatGPT sign-in for automatic site introductions.",
+              "note": "On the desktop use cargo run -p site_editor --bin site-editor-login -- --connect. Only that helper writes the private transfer to stdin. Disconnect with --action disconnect. Never paste credentials."
+            },
+            {
               "name": "studio-profile-set",
               "usage": "studio-profile-set [--default-targets threads_ru] [--timezone Europe/Moscow] [--timezone-label MSK] [--site-enabled] [--prepare-lead-minutes VALUE] [--retention-hours VALUE] [--name {\"en\":\"Alex Getman\",\"ru\":\"Алекс Гетман\"}] [--tagline {\"en\":\"Alex Getman\",\"ru\":\"Алекс Гетман\"}] [--about {\"en\":\"Alex Getman\",\"ru\":\"Алекс Гетман\"}] [--bio {\"en\":\"Alex Getman\",\"ru\":\"Алекс Гетман\"}] [--site-timezone {\"en\":\"Alex Getman\",\"ru\":\"Алекс Гетман\"}] [--profiles {\"en\":[{\"label\":\"Telegram\",\"url\":\"https://t.me/example\"}],\"ru\":[]}]",
               "mutates": true,
@@ -1419,7 +1441,7 @@
         }
       },
       {
-        "stdout": "operations guide\n\nLocal database: AVAILABLE\nPath: $CASE/data/pipeline.db\nReason: database file and its directory are readable and writable\nRecommended route: LOCAL\n\nThe local database is available; run the requested read-only command locally first.\nNext command: ops <command>\nProduction launcher: not configured\n\nCatalog: this build.\n\n\nSections:\n  health (8) — Is this deployment working, and what is wrong with it.\n    ops guide --section health --json\n  delivery (31) — One publication: what it is, where it went, and how to move it.\n    ops guide --section delivery --json\n  media (14) — The media processor, one publication's assets, and the stored files behind them.\n    ops guide --section media --json\n  channels (12) — Which accounts this Studio publishes through and the state of their credentials.\n    ops guide --section channels --json\n  studio (3) — What this Studio is, how it is configured, and what it is streaming.\n    ops guide --section studio --json\n  host (3) — Operations on the deployment's own files. CLI only: they name paths on the host.\n    ops guide --section host --json\n\nExpand: ops guide --section <health|delivery|media|channels|studio|host>, or --all for every entry\n\nCommands:\n  [MUTATION] backup [--output DIRECTORY]\n             Copy the database to a timestamped file.\n  [read-only] backup-stream --what media\n             Write one backup stream to stdout for a backup host to pull. (Nothing is written to this host: the stream is meant for `ssh <studio> ops backup-stream --what media > …` from the machine that keeps the backups. `doctor` fails once no media stream has been pulled for a week.)\n  [MUTATION] restore --source PATH [--force]\n             Replace the database with a backup. (replaces the database)\n",
+        "stdout": "operations guide\n\nLocal database: AVAILABLE\nPath: $CASE/data/pipeline.db\nReason: database file and its directory are readable and writable\nRecommended route: LOCAL\n\nThe local database is available; run the requested read-only command locally first.\nNext command: ops <command>\nProduction launcher: not configured\n\nCatalog: this build.\n\n\nSections:\n  health (8) — Is this deployment working, and what is wrong with it.\n    ops guide --section health --json\n  delivery (31) — One publication: what it is, where it went, and how to move it.\n    ops guide --section delivery --json\n  media (14) — The media processor, one publication's assets, and the stored files behind them.\n    ops guide --section media --json\n  channels (12) — Which accounts this Studio publishes through and the state of their credentials.\n    ops guide --section channels --json\n  studio (5) — What this Studio is, how it is configured, and what it is streaming.\n    ops guide --section studio --json\n  host (3) — Operations on the deployment's own files. CLI only: they name paths on the host.\n    ops guide --section host --json\n\nExpand: ops guide --section <health|delivery|media|channels|studio|host>, or --all for every entry\n\nCommands:\n  [MUTATION] backup [--output DIRECTORY]\n             Copy the database to a timestamped file.\n  [read-only] backup-stream --what media\n             Write one backup stream to stdout for a backup host to pull. (Nothing is written to this host: the stream is meant for `ssh <studio> ops backup-stream --what media > …` from the machine that keeps the backups. `doctor` fails once no media stream has been pulled for a week.)\n  [MUTATION] restore --source PATH [--force]\n             Replace the database with a backup. (replaces the database)\n",
         "stderr": "",
         "code": 0
       },
@@ -1468,7 +1490,8 @@
         "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
         "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
         "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+        "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
       ],
       "channel_connections": [
         "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-11-01T09:00:00.000Z' text:'2026-11-01T09:00:00.000Z'",
@@ -1773,7 +1796,8 @@
         "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
         "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
         "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+        "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
       ],
       "channel_connections": [
         "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-11-01T09:00:00.000Z' text:'2026-11-01T09:00:00.000Z'",
@@ -1993,7 +2017,8 @@
         "34 null:NULL text:'854e6cdd88b02b569575768903bec0edea57f124b26dea1907c51003e4799292' integer:1793030038703",
         "35 null:NULL text:'8492b653be1cbccf7c04bb0a6c20153ba41713ee2c72cb7bb717975b317c84df' integer:1793476800000",
         "36 null:NULL text:'16c78209293b6a2d9c7a980a267c1bee12ecb059affc6f15285f551083163717' integer:1793484000000",
-        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000"
+        "37 null:NULL text:'311d9a3af65ee0086ec2df97d4d39d9dff38121b7cf70c8dcbc5dc7e56b684af' integer:1793538000000",
+        "38 null:NULL text:'5250a06ad446a2ae6ecf1a4911d7debd587023b5d7d4430fea8a5529b460f8e1' integer:1798372800000"
       ],
       "channel_connections": [
         "1 text:'telegram' text:'telegram' text:'ru' text:'native' null:NULL text:'telegram' text:'telegram' integer:1 text:'config' text:'2026-11-01T09:00:00.000Z' text:'2026-11-01T09:00:00.000Z'",

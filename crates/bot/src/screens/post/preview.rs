@@ -3,8 +3,9 @@
 use content::Locale;
 use content::draft_content::{DraftContentSource, draft_locale_content};
 use domain::application::conversation_flow::PublicationKind;
-use domain::application::ports::DraftRecord;
+use domain::application::ports::{ConversationSessionKind, DraftRecord};
 use domain::channels::{effective_post_targets, post_locales, registered_post_target_ids};
+use domain::publishing::confirmation::PREVIEW_STEP;
 use domain::publishing::media_policy::{MediaPolicyMode, media_policy_for_target};
 use domain::publishing::state::{is_content_refusal, is_post_draft_mutable, is_post_target_retryable};
 use domain::studio::services::post_access::require_post_edit_allowed;
@@ -35,7 +36,7 @@ pub(super) const DRAFT_VIEWS: [&str; 13] = [
     "schedule_ru_evening",
     "schedule_en",
     "schedule_en_us",
-    "confirm_publish",
+    PREVIEW_STEP,
     "confirm_delete",
     "confirm_cancel",
     "platforms",
@@ -184,7 +185,7 @@ pub fn draft_preview(ctx: &Ctx, draft_id: i64, view: &str) -> crate::Result<(Str
 
     // A frozen draft only ever shows the overview -- and "resend", the one
     // thing a settled publication can still be asked for.
-    if !mutable && view != "overview" && view != "resend" {
+    if (!mutable && view != "overview" && view != "resend") || (draft.status == "scheduled" && view == PREVIEW_STEP) {
         return draft_preview(ctx, draft_id, "overview");
     }
     if !serves_en && view.starts_with("schedule_en") {
@@ -413,22 +414,35 @@ pub fn draft_preview(ctx: &Ctx, draft_id: i64, view: &str) -> crate::Result<(Str
         ));
     }
 
-    if view == "confirm_publish" {
-        let media = media_counts(&draft);
-        let available = match enabled_target_labels(&targets, media.ru, media.en_effective) {
+    if view == PREVIEW_STEP {
+        let Some(state) = ctx.sessions().get(draft.actor_id, ConversationSessionKind::Post)? else {
+            return draft_preview(ctx, draft_id, "overview");
+        };
+        let source = services.posts.confirmation_source(draft.actor_id, draft_id)?;
+        if super::confirmation::receipt(&state, draft_id, &source.stamp).is_none() {
+            return draft_preview(ctx, draft_id, "overview");
+        }
+        let header = draft_header(draft_id, &source.targets);
+        let available = match target_labels(&source.targets, |_, _| true) {
             labels if labels.is_empty() => t(Key::PostNoPlatforms, &[]),
             labels => labels,
         };
-        let unavailable = unavailable_target_labels(&targets, media.ru, media.en_effective);
+        let unavailable = if draft.story_publish_mode.as_deref() == Some("site_only") {
+            String::new()
+        } else {
+            target_labels(&targets, |id, _| !source.targets.get(id))
+        };
         let skipped = if unavailable.is_empty() {
             String::new()
         } else {
             format!("\n⚠️ {}", t(Key::PostWillSkipNoMedia, &[("targets", &unavailable)]))
         };
-        let keyboard = InlineKeyboard::new()
-            .text(t(Key::PostPublishNowBtn, &[]), callback("publish_confirm", &[&draft_id])?)
-            .row()
-            .text(t(Key::CommonBack, &[]), view_callback(draft_id, "overview")?);
+        let tap = |action: &str| publication_callback(PublicationKind::Post, action, &[&draft_id], Some(state.revision));
+        let mut keyboard = InlineKeyboard::new().text(t(Key::PostPublishNowBtn, &[]), tap("publish_confirm")?);
+        if source.can_omit_site() {
+            keyboard = keyboard.row().text(t(Key::PostPublishNoSite, &[]), tap("publish_no_site")?);
+        }
+        let keyboard = keyboard.row().text(t(Key::CommonBack, &[]), tap("publish_back")?);
         return Ok((
             format!(
                 "{header}\n\n⚠️ *{}*\n{}: {available}.{skipped}",
@@ -711,12 +725,6 @@ fn draft_header(draft_id: i64, targets: &TargetMap) -> String {
 fn enabled_target_labels(targets: &TargetMap, media_ru: usize, media_en: usize) -> String {
     target_labels(targets, |target, locale| {
         !is_unavailable_for_media(target, locale, media_ru, media_en)
-    })
-}
-
-fn unavailable_target_labels(targets: &TargetMap, media_ru: usize, media_en: usize) -> String {
-    target_labels(targets, |target, locale| {
-        is_unavailable_for_media(target, locale, media_ru, media_en)
     })
 }
 

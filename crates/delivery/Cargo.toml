@@ -21,6 +21,7 @@ runtime = { path = "../runtime" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 sha2 = "0.10"
+site_editor = { path = "../site_editor" }
 tokio = { version = "1", features = ["rt", "time", "sync", "macros", "fs", "io-util"] }
 url = "2"
 vertical_media = { path = "../vertical_media" }

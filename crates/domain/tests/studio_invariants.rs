@@ -13,14 +13,19 @@ use std::path::Path;
 
 use content::Locale;
 use content::message::DraftMessage;
+use content::site::{Edits, Intro};
 use db::rusqlite::{Connection, params};
 use db::{BackendDb, unsafe_db};
-use domain::application::ports::{ApplicationPorts, FixedClock, NewThreadPart, StoryPublishMode};
+use domain::application::ports::{
+    ApplicationPorts, ConversationSessionKind, FixedClock, NewThreadPart, SaveConversationSession, StoryPublishMode,
+};
 use domain::publishing::Publishing;
 use domain::publishing::boundaries::{
     AuthCircuit, AuthCircuitState, Boundaries, MediaMetadata, MediaProbe, NoWorker, ProviderOutcome, VideoProvider,
 };
+use domain::publishing::confirmation::{PREVIEW_STEP, PostPreviewReceipt};
 use domain::publishing::video_types::VideoTarget;
+use domain::repositories::ConversationSessionStore;
 use domain::studio::Studio;
 use domain::studio::boundaries::{
     CapabilityReportEntry, Readiness, Reminder, Reminders, StoryDerivatives, StudioBoundaries, YoutubeUploads,
@@ -183,6 +188,219 @@ fn text(value: &str) -> DraftMessage {
     }
 }
 
+fn site_studio() -> Fixture {
+    let fixture = Fixture::new(&[
+        ("telegram", "telegram", "ru", Some("telegram")),
+        ("site_ru", "site_ru", "ru", Some("site_ru")),
+        ("site_en", "site_en", "en", Some("site_en")),
+    ]);
+    fixture
+        .sqlite()
+        .execute("UPDATE studio_profile SET site_enabled=1", [])
+        .unwrap();
+    fixture
+}
+
+fn bilingual() -> DraftMessage {
+    DraftMessage {
+        text_en_approved: Some("I tested switching projects in Codex.".into()),
+        ..text("Как я проверял переключение в Codex.")
+    }
+}
+
+#[test]
+fn site_editions_default_on_but_unchecking_only_affects_this_post() {
+    let fixture = site_studio();
+    let posts = create_studio_services(fixture.studio(), &fixture.recorder).posts;
+    let message = bilingual();
+    for (scheduled, ru, en) in [
+        (false, false, false),
+        (true, false, true),
+        (true, true, false),
+        (false, true, true),
+    ] {
+        let draft = posts.create(OWNER, &message, None).unwrap();
+        let original = posts.get(OWNER, draft).unwrap();
+        let defaults = domain::targets::TargetMap::parse(Some(&original.targets_json));
+        assert!(defaults.get("site_ru") && defaults.get("site_en"));
+        if !en {
+            posts.toggle_target(OWNER, draft, "site_en").unwrap();
+        }
+        if !scheduled && !ru {
+            posts.toggle_target(OWNER, draft, "site_ru").unwrap();
+        }
+        let post = if scheduled {
+            let at = foundation::time::parse_iso_instant("2026-03-01T11:00:00.000Z").unwrap();
+            let input = PostScheduleInput {
+                ru_at: Some(at),
+                en_at: en.then_some(at),
+                ..Default::default()
+            };
+            let post = posts.schedule(OWNER, draft, &input).unwrap();
+            // Removing a destination after scheduling must also withdraw its pending job.
+            if !ru {
+                posts.toggle_target(OWNER, draft, "site_ru").unwrap();
+            }
+            post
+        } else {
+            posts.publish(OWNER, draft).unwrap()
+        };
+        for (locale, chosen) in [("ru", ru), ("en", en)] {
+            let actual: (bool, bool, i64) = fixture
+                .sqlite()
+                .query_row(
+                    "SELECT site_enabled, published_at IS NOT NULL,
+                    (SELECT count(*) FROM site_jobs WHERE publication_key = ?3 AND reason = 'site_' || ?2)
+                 FROM post_locales WHERE draft_id = ?1 AND locale = ?2",
+                    params![draft, locale, format!("post:{post}")],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                )
+                .unwrap();
+            assert_eq!(actual, (chosen, chosen, i64::from(chosen)), "{post} {locale}");
+        }
+    }
+}
+
+fn website_copy() -> Edits {
+    Edits {
+        ru: Some(Intro {
+            title: "Переключение проектов в Codex".into(),
+            lead: String::new(),
+        }),
+        en: Some(Intro {
+            title: "Switching projects in Codex".into(),
+            lead: String::new(),
+        }),
+    }
+}
+
+fn save_preview(fixture: &Fixture, draft: i64, site: Edits) -> i64 {
+    let services = create_studio_services(fixture.studio(), &fixture.recorder);
+    let source = services.posts.confirmation_source(OWNER, draft).unwrap();
+    assert!(site.ru.is_none() || source.edit_ru);
+    assert!(site.en.is_none() || source.edit_en);
+    let data = serde_json::to_value(PostPreviewReceipt {
+        stamp: source.stamp,
+        site,
+    })
+    .unwrap();
+    ConversationSessionStore::new(fixture.sqlite())
+        .save(&SaveConversationSession {
+            actor_id: OWNER,
+            kind: ConversationSessionKind::Post,
+            draft_id: Some(draft),
+            step: Some(PREVIEW_STEP.into()),
+            data: data.as_object().unwrap().clone(),
+            control_message_id: None,
+            active: 1,
+            expected_revision: None,
+            preserve_revision: false,
+            updated_at: "2026-03-01T10:00:00.000Z".into(),
+            expires_at: Some("2026-03-01T10:30:00.000Z".into()),
+        })
+        .unwrap()
+}
+
+#[test]
+fn confirm_exactly_the_previewed_opening_once_or_send_only_the_social_original() {
+    let f = site_studio();
+    let posts = create_studio_services(f.studio(), &f.recorder).posts;
+    for without_site in [true, false] {
+        let draft = posts.create(OWNER, &bilingual(), None).unwrap();
+        let source = posts.confirmation_source(OWNER, draft).unwrap();
+        assert!(source.edit_ru && source.edit_en && source.can_omit_site());
+        let revision = save_preview(&f, draft, website_copy());
+        let pending = || {
+            f.sqlite()
+                .query_row("SELECT count(*) FROM site_intros WHERE draft_id=?", [draft], |r| {
+                    r.get::<_, i64>(0)
+                })
+                .unwrap()
+        };
+        assert_eq!(pending(), 0);
+        assert!(
+            posts
+                .publish_confirmed(OWNER, draft, revision + 1, without_site)
+                .is_err()
+        );
+        let id = posts.publish_confirmed(OWNER, draft, revision, without_site).unwrap();
+        assert!(posts.publish_confirmed(OWNER, draft, revision, !without_site).is_err());
+        assert_eq!(posts.get(OWNER, draft).unwrap().text_ru, bilingual().text);
+        assert_eq!(pending(), if without_site { 0 } else { 2 });
+        for locale in [Locale::Ru, Locale::En] {
+            let actual: (bool, bool, Option<String>, i64) = f
+                .sqlite()
+                .query_row(
+                    "SELECT l.site_enabled, l.published_at IS NOT NULL, i.title,
+                   (SELECT count(*) FROM site_jobs WHERE publication_key=?3 AND reason='site_'||?2)
+                 FROM post_locales l LEFT JOIN site_intros i USING(draft_id,locale)
+                 WHERE l.draft_id=?1 AND l.locale=?2",
+                    params![draft, locale.as_str(), format!("post:{id}")],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+                )
+                .unwrap();
+            let title = (!without_site).then(|| website_copy().get(locale).unwrap().title.clone());
+            assert_eq!(actual, (!without_site, !without_site, title, i64::from(!without_site)));
+        }
+    }
+}
+
+#[test]
+fn a_changed_text_expired_receipt_or_site_only_selection_cannot_enqueue_a_stale_choice() {
+    let f = site_studio();
+    let posts = create_studio_services(f.studio(), &f.recorder).posts;
+    let draft = posts.create(OWNER, &bilingual(), None).unwrap();
+    let revision = save_preview(&f, draft, website_copy());
+    // Same clock tick: the content itself must be covered, not just updated_at.
+    let edit = serde_json::from_value(json!({"locale":"en","text":"I changed my post in Codex."})).unwrap();
+    posts.edit(OWNER, draft, &edit).unwrap();
+    assert!(posts.publish_confirmed(OWNER, draft, revision, false).is_err());
+    let revision = save_preview(&f, draft, Edits::default());
+    posts.toggle_target(OWNER, draft, "telegram").unwrap();
+    assert!(!posts.confirmation_source(OWNER, draft).unwrap().can_omit_site());
+    assert!(posts.publish_confirmed(OWNER, draft, revision, false).is_err());
+    let revision = save_preview(&f, draft, Edits::default());
+    assert!(posts.publish_confirmed(OWNER, draft, revision, true).is_err());
+    f.clock
+        .0
+        .set(foundation::time::parse_iso_instant("2026-03-01T10:30:00.000Z").unwrap());
+    assert!(posts.publish_confirmed(OWNER, draft, revision, false).is_err());
+    assert!(posts.get(OWNER, draft).unwrap().post_id.is_none());
+}
+
+#[test]
+fn a_conflicting_title_rolls_back_both_locales_jobs_and_the_confirmation() {
+    let f = site_studio();
+    let posts = create_studio_services(f.studio(), &f.recorder).posts;
+    let first = posts.create(OWNER, &bilingual(), None).unwrap();
+    let revision = save_preview(&f, first, website_copy());
+    posts.publish_confirmed(OWNER, first, revision, false).unwrap();
+    let second = posts.create(OWNER, &bilingual(), None).unwrap();
+    let mut edits = website_copy();
+    edits.ru.as_mut().unwrap().title = "Проверка проектов в Codex".into();
+    let usable = f
+        .studio()
+        .publishing
+        .available_site_edits(second, edits.clone())
+        .unwrap();
+    assert_eq!(usable.ru, edits.ru);
+    assert_eq!(usable.en, None);
+    let revision = save_preview(&f, second, edits);
+    assert!(posts.publish_confirmed(OWNER, second, revision, false).is_err());
+    assert!(posts.get(OWNER, second).unwrap().post_id.is_none());
+    let counts: (i64, i64) = f
+        .sqlite()
+        .query_row(
+            "SELECT count(*),(SELECT count(*) FROM site_jobs) FROM site_intros",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(counts, (2, 2));
+    // The failed transaction did not consume the other button.
+    posts.publish_confirmed(OWNER, second, revision, true).unwrap();
+}
+
 /// Every answer a method gives to a stranger, by method name.
 fn answers(calls: Vec<(&'static str, domain::Result<()>)>) -> Vec<(&'static str, String)> {
     calls
@@ -276,6 +494,8 @@ fn every_post_capability_that_takes_a_draft_refuses_a_stranger() {
         ("get", drop_ok(posts.get(s, draft))),
         ("validate", drop_ok(posts.validate(s, draft))),
         ("preview", drop_ok(posts.preview(s, draft))),
+        ("confirmation_source", drop_ok(posts.confirmation_source(s, draft))),
+        ("publish_confirmed", drop_ok(posts.publish_confirmed(s, draft, 1, true))),
         ("progress", drop_ok(posts.progress(s, draft))),
         ("history", drop_ok(posts.history(s, draft, None))),
         (

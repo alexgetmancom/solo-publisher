@@ -644,7 +644,12 @@ async fn replay_case(area: &str, case: &str, count: usize) -> Result<(), String>
         harness.clock.0.set(at);
         harness.telegram.prepare(meta, at.as_second());
         if let Some(reseed_file) = meta["reseed"].as_str() {
-            reseed(db::unsafe_db(&harness.bot.deps().db), &seeds.join(reseed_file));
+            // As with the initial seed, migrate a private copy. A table added
+            // after recording is not a table the recorder intentionally dropped.
+            let path = harness._scratch.0.join(reseed_file);
+            std::fs::copy(seeds.join(reseed_file), &path).unwrap();
+            drop(BackendDb::open(&path).unwrap());
+            reseed(db::unsafe_db(&harness.bot.deps().db), &path);
         }
         let step = async {
             let actual = match (&expected["update"], expected["trigger"].as_str()) {

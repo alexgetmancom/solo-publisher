@@ -229,3 +229,29 @@ The operations catalog now accepts a Google web client through credential-set on
 ## Default post targets
 
 The operations catalog exposes the complete default post target list through studio-profile-set. Omitted lists stay unchanged. Empty lists, duplicates and unsupported post targets are rejected.
+
+## Site introductions
+
+The immediate post confirmation in Telegram now shows one author message
+per social language, then one per selected site edition. Shared media is
+not sent twice. Threads still publishes, but its extra cut and the technical
+target lists no longer appear in previews. This also applies to the author
+previews in manual scheduling. A Story selection leads to the same final
+decision, not directly to the queue. Bot goldens cover the new message order,
+button revisions, downstream message IDs and the extra tap after Stories.
+
+The existing expiring conversation stores the displayed title and optional
+lead with a fingerprint of the draft and effective destinations. A tap
+consumes that revision and commits the exact copy, or excludes both site
+editions, in the same transaction as the plan. There is no second approval,
+regeneration on delivery, or archive backfill. Scheduled posts are edited
+by their site jobs when due instead. Manual metadata takes precedence.
+The stored post, social payloads, permalinks and public schema are unchanged;
+only the website response composes this copy. The site already reads its
+heading from the first paragraph. Migration 0037 adds the separate copy,
+invalidation and modification date triggers. The original TypeScript and bot
+databases still exercise the upgrade. Step seeds are migrated privately before
+replay, just like initial seeds. Backup table lists include site_intros and
+the scenario goldens gain one migration row. The operations catalog, guide
+and usage fixtures include two CLI-only sign-in commands and
+the site editing meter. Neither credentials nor a model tool are exposed on MCP.

@@ -237,6 +237,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "site_editor",
  "tokio",
 ]
 
@@ -497,6 +498,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "site_editor",
  "tokio",
  "url",
  "vertical_media",
@@ -623,6 +625,12 @@ name = "fallible-streaming-iterator"
 version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
+
+[[package]]
+name = "fastrand"
+version = "2.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "fdeflate"
@@ -1808,6 +1816,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "site_editor",
  "tokio",
  "url",
 ]
@@ -2464,6 +2473,36 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
 
 [[package]]
+name = "site_editor"
+version = "0.0.0"
+dependencies = [
+ "base64 0.22.1",
+ "content",
+ "getrandom 0.4.3",
+ "regex",
+ "serde",
+ "serde_json",
+ "siwc",
+ "tempfile",
+ "tokio",
+ "zeroize",
+]
+
+[[package]]
+name = "siwc"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "83e123ab22d4e7fcd5a26eb96c92f9961f6eee3c20fd8770d9daeacdf2fd7801"
+dependencies = [
+ "ring",
+ "rustls",
+ "serde_core",
+ "serde_json",
+ "webpki-roots",
+ "zeroize",
+]
+
+[[package]]
 name = "skrifa"
 version = "0.49.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2606,6 +2645,19 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "tempfile"
+version = "3.27.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
+dependencies = [
+ "fastrand",
+ "getrandom 0.4.3",
+ "once_cell",
+ "rustix",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

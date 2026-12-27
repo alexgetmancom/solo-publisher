@@ -346,3 +346,133 @@ fn scheduling_keeps_the_reviewed_reel_mode_without_an_extra_prompt() {
         }
     });
 }
+
+async fn bilingual_post() -> Harness {
+    let scratch = Scratch::new("post-confirmation");
+    let db = scratch.seed_database("post", "post-confirm-publish.db");
+    let at = foundation::time::parse_iso_instant("2026-08-20T09:00:00.000Z").unwrap();
+    let harness = Harness::new(scratch, db, &json!({}), at).await.unwrap();
+    harness.telegram.prepare(&json!({"files":{}}), at.as_second());
+    let example: Value = serde_json::from_str(include_str!(
+        "../../../parity/bot-goldens/post/post-confirm-publish.json"
+    ))
+    .unwrap();
+    for step in &example["steps"].as_array().unwrap()[..4] {
+        harness.feed(std::slice::from_ref(&step["update"])).await.unwrap();
+    }
+    harness
+}
+
+#[test]
+fn unchecked_site_languages_disappear_but_their_social_languages_remain() {
+    ensure_seeds();
+    on_bot_thread(async {
+        for both in [false, true] {
+            let harness = bilingual_post().await;
+            harness
+                .feed(&[tap(5, "en-off", 7, "p:post:toggle:1:site_en")])
+                .await
+                .unwrap();
+            if both {
+                harness
+                    .feed(&[tap(6, "ru-off", 7, "p:post:toggle:1:site_ru")])
+                    .await
+                    .unwrap();
+            }
+            harness
+                .feed(&[tap(7, "overview", 7, "p:post:view:1:overview")])
+                .await
+                .unwrap();
+            let calls = harness.feed(&[tap(8, "preview", 7, "p:post:publish:1")]).await.unwrap();
+            let rendered = texts(&calls);
+            assert!(rendered[0].starts_with("👁 Превью · RU"));
+            assert!(rendered[1].starts_with("👁 Превью · EN"));
+            assert!(!rendered.iter().any(|t| t.starts_with("🌐 Сайт · EN")));
+            assert_eq!(rendered[2].starts_with("🌐 Сайт · RU"), !both);
+            assert_eq!(rendered.len(), if both { 3 } else { 4 });
+            let rows = calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"]
+                .as_array()
+                .unwrap();
+            assert_eq!(rows.len(), if both { 2 } else { 3 });
+            assert_eq!(rows[1][0]["text"] == "Опубликовать без сайта", !both);
+        }
+    });
+}
+
+/// Drive the actual Telegram buttons against a private copy of the bilingual
+/// fixture. Looking at the keyboard is not proof of what got queued.
+#[test]
+fn post_preview_back_revokes_both_buttons_and_without_site_keeps_threads() {
+    ensure_seeds();
+    on_bot_thread(async {
+        let harness = bilingual_post().await;
+        let sql = db::unsafe_db(&harness.bot.deps().db);
+        let counts = || {
+            sql.query_row(
+                "SELECT (SELECT count(*) FROM site_jobs), (SELECT count(*) FROM site_intros),
+                    (SELECT count(*) FROM post_locales WHERE site_enabled=1 AND published_at IS NOT NULL),
+                    (SELECT count(*) FROM publish_jobs)",
+                [],
+                |r| {
+                    Ok((
+                        r.get::<_, i64>(0)?,
+                        r.get::<_, i64>(1)?,
+                        r.get::<_, i64>(2)?,
+                        r.get::<_, i64>(3)?,
+                    ))
+                },
+            )
+            .unwrap()
+        };
+        let buttons = |calls: &[Value]| {
+            let headings: Vec<_> = texts(calls)
+                .into_iter()
+                .map(|s| s.lines().next().unwrap().to_owned())
+                .collect();
+            assert_eq!(
+                headings,
+                [
+                    "👁 Превью · RU",
+                    "👁 Превью · EN",
+                    "🌐 Сайт · RU",
+                    "🌐 Сайт · EN",
+                    "📝 *Пост #1*"
+                ]
+            );
+            let rows = calls.last().unwrap()["payload"]["reply_markup"]["inline_keyboard"]
+                .as_array()
+                .unwrap();
+            assert_eq!(rows.len(), 3);
+            rows.iter()
+                .map(|r| r[0]["callback_data"].as_str().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        };
+        let first = buttons(&harness.feed(&[tap(5, "preview", 7, "p:post:publish:1")]).await.unwrap());
+        assert_eq!(counts(), (0, 0, 0, 0));
+        let back = harness.feed(&[tap(6, "back", 12, &first[2])]).await.unwrap();
+        assert!(texts(&back).iter().any(|t| t.contains("RU:") && t.contains("EN:")));
+        let second = buttons(&harness.feed(&[tap(7, "again", 12, "p:post:publish:1")]).await.unwrap());
+        assert_ne!(first, second);
+        harness
+            .feed(&[tap(8, "old-yes", 17, &first[0]), tap(9, "old-skip", 17, &first[1])])
+            .await
+            .unwrap();
+        assert_eq!(counts(), (0, 0, 0, 0));
+        let response = harness.feed(&[tap(10, "omit", 17, &second[1])]).await.unwrap();
+        assert!(
+            texts(&response).iter().any(|t| t.contains("поставлен в очередь")),
+            "{response:?}"
+        );
+        assert_eq!(counts(), (0, 0, 0, 3));
+        let active: String = sql
+            .query_row(
+                "SELECT group_concat(target,',') FROM (SELECT target FROM publish_jobs ORDER BY target)",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(active, "telegram,threads_en,threads_ru");
+        harness.feed(&[tap(11, "other-choice", 17, &second[0])]).await.unwrap();
+        assert_eq!(counts(), (0, 0, 0, 3));
+    });
+}

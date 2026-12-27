@@ -17,6 +17,7 @@ Thumbs.db
 # Runtime dynamic files and secrets
 # Running from source reads it into the environment (docs/architecture.md).
 /secrets.env
+.site-editor-chatgpt/
 /*.db
 /*.db-wal
 /*.db-shm

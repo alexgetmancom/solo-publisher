@@ -87,6 +87,40 @@ fn count(lines: &[String], prefix: &str) -> usize {
     lines.iter().filter(|line| line.starts_with(prefix)).count()
 }
 
+/// Keep the real TypeScript baseline intact. A fresh install creates the
+/// site objects before date guards, an upgrade after them. In either case
+/// removing precisely the additions must recover the prior dump in order.
+fn assert_site_upgrade(before: &[String], after: &[String]) {
+    const TABLE: &str = "schema 'table' 'site_intros' ";
+    if count(before, TABLE) != 0 {
+        return assert_same(before, after);
+    }
+    let mut previous = after.to_vec();
+    for prefix in [
+        TABLE,
+        "schema 'index' 'sqlite_autoindex_site_intros_1' 'site_intros' ",
+        "schema 'index' 'sqlite_autoindex_site_intros_2' 'site_intros' ",
+        "schema 'trigger' 'post_locales_invalidate_site_intro' 'post_locales' ",
+        "schema 'trigger' 'site_intro_content_updated' 'site_intros' ",
+        "column site_intros 0 draft_id 'INTEGER' 1 NULL 1",
+        "column site_intros 1 locale 'TEXT' 1 NULL 2",
+        "column site_intros 2 title 'TEXT' 1 NULL 0",
+        "column site_intros 3 lead 'TEXT' 1 NULL 0",
+    ] {
+        let index = previous
+            .iter()
+            .position(|line| line.starts_with(prefix))
+            .unwrap_or_else(|| panic!("missing schema entry: {prefix}"));
+        previous.remove(index);
+    }
+    let index = previous
+        .iter()
+        .position(|line| line.starts_with("migration ") && line.ends_with(" integer 1798372800000"))
+        .expect("missing site introduction migration");
+    previous.remove(index);
+    assert_same(before, &previous);
+}
+
 #[test]
 fn fresh_schema_matches_typescript() {
     let dir = scratch("fresh_schema");
@@ -95,8 +129,9 @@ fn fresh_schema_matches_typescript() {
     typescript_database(&ts);
     BackendDb::open(&rust).unwrap().close().unwrap();
     let expected = dump(&ts);
-    assert_same(&expected, &dump(&rust));
-    assert_eq!(count(&expected, "migration ") as u64, journal_entries());
+    let actual = dump(&rust);
+    assert_site_upgrade(&expected, &actual);
+    assert_eq!(count(&actual, "migration ") as u64, journal_entries());
     assert!(count(&expected, "schema 'trigger' 'date_guard_") > 0);
 }
 
@@ -109,13 +144,14 @@ fn rust_adopts_a_typescript_database() {
     let db = BackendDb::open(&path).unwrap();
     assert_eq!(db::install_date_guards(unsafe_db(&db)).unwrap(), 0);
     db.close().unwrap();
-    assert_same(&before, &dump(&path));
+    let migrated = dump(&path);
+    assert_site_upgrade(&before, &migrated);
+    BackendDb::open(&path).unwrap().close().unwrap();
+    assert_same(&migrated, &dump(&path));
 }
 
-/// The production copy carries 119 bookkeeping rows from before the baseline
-/// was squashed to 37 files; adoption has to go by the newest `created_at`
-/// alone, as drizzle did, apply nothing, and leave schema and bookkeeping as
-/// they were, its date guards reinstalled identically when they are missing.
+/// Adoption goes by the newest `created_at` alone. Reopening must be a no-op
+/// and missing date guards must be reinstalled identically.
 /// The file is private and not in CI. Only schema and bookkeeping are
 /// compared, never row contents.
 #[test]
@@ -130,13 +166,15 @@ fn rust_adopts_the_production_database_as_it_is() {
     fs::copy(&original, &as_is).unwrap();
     fs::copy(&original, &unguarded).unwrap();
     let before = dump(&as_is);
-    let applied = count(&before, "migration ") as u64;
     let guards = count(&before, "schema 'trigger' 'date_guard_");
-    assert!(applied > journal_entries());
+    assert!(count(&before, "migration ") as u64 > journal_entries());
     assert!(guards > 0);
 
     BackendDb::open(&as_is).unwrap().close().unwrap();
-    assert_same(&before, &dump(&as_is));
+    let migrated = dump(&as_is);
+    assert_site_upgrade(&before, &migrated);
+    BackendDb::open(&as_is).unwrap().close().unwrap();
+    assert_same(&migrated, &dump(&as_is));
 
     // Without its guards, Rust installs the same ones from this schema.
     let sqlite = Connection::open(&unguarded).unwrap();
@@ -153,7 +191,7 @@ fn rust_adopts_the_production_database_as_it_is() {
     drop(sqlite);
     BackendDb::open(&unguarded).unwrap().close().unwrap();
     let reinstalled = dump(&unguarded);
-    assert_eq!(count(&reinstalled, "migration ") as u64, applied);
+    assert_eq!(count(&reinstalled, "migration "), count(&migrated, "migration "));
     assert_eq!(count(&reinstalled, "schema 'trigger' 'date_guard_"), guards);
     // Dropped and created again, the triggers sit later in sqlite_master, and
     // production's own were written with other indentation.
@@ -165,7 +203,7 @@ fn rust_adopts_the_production_database_as_it_is() {
         lines.sort();
         lines
     };
-    assert_same(&normalized(before), &normalized(reinstalled));
+    assert_same(&normalized(migrated), &normalized(reinstalled));
 }
 
 #[test]

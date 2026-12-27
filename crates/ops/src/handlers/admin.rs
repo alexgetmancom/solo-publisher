@@ -42,6 +42,40 @@ fn present(value: Option<&str>) -> bool {
     value.is_some_and(|value| !value.is_empty())
 }
 
+pub fn site_editor_status<'a>(context: &'a OperationContext<'a>, _input: &'a Input) -> Fut<'a, OpResult> {
+    Box::pin(async move {
+        let config = context.config()?;
+        let enabled = context.services(&config)?.settings.studio_profile()?.site_enabled;
+        let state = site_editor::status(config.data_dir.as_ref()).map_err(OpError::failed)?;
+        Ok(json!({"enabled":enabled, "state":state, "model":site_editor::MODEL, "effort":site_editor::EFFORT}))
+    })
+}
+
+pub fn site_editor<'a>(context: &'a OperationContext<'a>, input: &'a Input) -> Fut<'a, OpResult> {
+    Box::pin(async move {
+        if context.actor_type != "ops-cli" {
+            return Err(OpError::failed("The site editor sign-in requires the local CLI"));
+        }
+        let config = context.config()?;
+        let data = config.data_dir.as_ref();
+        match input.str("action") {
+            "connect" => {
+                if !context.services(&config)?.settings.studio_profile()?.site_enabled {
+                    return Err(OpError::failed("The public site is disabled"));
+                }
+                let wire = context
+                    .terminal()?
+                    .read_stdin()
+                    .map_err(|_| OpError::failed("Cannot read site editor transfer"))?;
+                site_editor::connect(data, wire).map_err(OpError::failed)?;
+            }
+            "disconnect" => site_editor::disconnect(data).map_err(OpError::failed)?,
+            _ => return Err(OpError::failed("Invalid site editor action")),
+        }
+        site_editor_status(context, input).await
+    })
+}
+
 fn channel_error(error: providers::channels::error::Error) -> OpError {
     OpError::Failed(error.to_string())
 }

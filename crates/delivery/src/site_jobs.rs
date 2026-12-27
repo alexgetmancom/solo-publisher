@@ -4,6 +4,8 @@
 //! the render, and settles each job under that lease; IndexNow hears about the
 //! pages that changed without the cycle waiting on it.
 
+mod editor;
+
 use std::collections::{BTreeSet, HashMap};
 use std::time::Duration;
 
@@ -119,6 +121,9 @@ pub async fn run_site_job_cycle(delivery: &Delivery<'_>) -> Result<usize> {
                 rendered.is_ok(),
                 (delivery.now_ms() - started).max(0) as u64,
             );
+            if let Ok(failures) = &rendered {
+                editor::prepare(delivery, &lock_id, &keys, failures).await;
+            }
             rendered
         })
         .await?;

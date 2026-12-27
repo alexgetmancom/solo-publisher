@@ -110,3 +110,74 @@ fn tempdir(name: &str) -> std::path::PathBuf {
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
+
+#[test]
+fn intros_use_the_existing_wire_fields_without_changing_the_source_links_or_slug() {
+    let dir = tempdir("intros");
+    let db = BackendDb::open(dir.join("pipeline.db")).unwrap();
+    let config = foundation::config::load_config([
+        ("DATA_DIR", dir.to_str().unwrap()),
+        ("PUBLIC_BASE_URL", "https://studio.example.com"),
+    ])
+    .unwrap();
+    let sql = unsafe_db(&db);
+    seed(sql, 1, "published");
+    sql.execute_batch(
+        "UPDATE post_locales SET slug = 'one', html = '<a href=\"https://example.com/\">Post 1</a>';
+         INSERT INTO post_locales (draft_id,locale,source_text,slug,site_enabled,published_at,updated_at)
+         VALUES (1,'ru','Unpublished','private',1,'2027-01-01T10:00:00.000Z','2026-10-01T00:00:00.000Z');",
+    )
+    .unwrap();
+    let clock = clock();
+    let site = public_site::PublicSite::new();
+    let before = site.body(&db, &config, &clock).unwrap();
+    let lead = "An introduction about links & markup in a test post, preserving the original body and its links.";
+    sql.execute("INSERT INTO site_intros VALUES (1, 'en', 'Links & markup', ?)", [lead])
+        .unwrap();
+    sql.execute(
+        "INSERT INTO site_intros VALUES (1, 'ru', 'Private localized headline', '')",
+        [],
+    )
+    .unwrap();
+    let edited = site.body(&db, &config, &clock).unwrap();
+    assert_ne!(before.etag, edited.etag);
+    assert!(!edited.body.contains("Private localized"));
+    let item = &serde_json::from_str::<serde_json::Value>(&edited.body).unwrap()["items"][0];
+    assert!(!edited.body.contains("site_intro_"));
+    assert_eq!(item["seo_title_en"], "Links & markup");
+    assert_eq!(item["text_en"], format!("Links & markup\n\n{lead}\n\nPost 1"));
+    assert_eq!(
+        item["html_en"],
+        format!(
+            "Links &amp; markup<br><br>{}<br><br><a href=\"https://example.com/\">Post 1</a>",
+            lead.replace('&', "&amp;")
+        )
+    );
+    assert_eq!(item["slug_en"], "one");
+    let feed = FeedReader::default().load(&db, &clock).unwrap();
+    assert_eq!(feed[0].text_en, "Post 1");
+    assert_eq!(feed[0].seo_title_en, None);
+
+    clock
+        .0
+        .set(foundation::time::parse_iso_instant("2027-01-01T10:00:00.000Z").unwrap());
+    let both = site.body(&db, &config, &clock).unwrap();
+    let item = &serde_json::from_str::<serde_json::Value>(&both.body).unwrap()["items"][0];
+    assert_eq!(item["text"], "Private localized headline\n\nUnpublished");
+    assert_eq!(item["text_ru"], item["text"]);
+    assert_eq!(item["html"], "Private localized headline<br><br>Unpublished");
+    sql.execute_batch(
+        "UPDATE post_locales SET site_enabled = 0 WHERE locale = 'ru';
+         UPDATE post_locales SET seo_title = 'By the author' WHERE locale = 'en';",
+    )
+    .unwrap();
+    let manual = site.body(&db, &config, &clock).unwrap();
+    assert!(manual.body.contains("By the author"));
+    assert!(!manual.body.contains("Links & markup"));
+    assert!(!manual.body.contains("Private localized"));
+    assert_eq!(
+        sql.query_row("SELECT count(*) FROM site_intros", [], |row| row.get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+}

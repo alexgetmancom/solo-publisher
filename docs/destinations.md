@@ -45,6 +45,43 @@ are connected by naming their platform and language.
 | Instagram feed and Reels | Channels or `connect-link --platform instagram` | native Instagram credentials or a stored Zernio key |
 | TikTok | `--platform tiktok --provider zernio` | a stored Zernio key — analytics only, never published to |
 
+## Post preview and website introductions
+
+The alex Studio starts a new post with Site RU and Site EN selected. Uncheck
+either **before preview** to omit that edition from both the website and
+the editor request. Publishing now shows the social originals (RU, then EN)
+and the full selected site editions (RU, then EN), with no separate Threads
+cut, technical channel lists or extra approval. Shared media is shown once.
+The final card lists destinations. Publish sends the displayed site copy
+without asking ChatGPT again. Publish without site drops both site languages
+for this post only, not the editor request already made. This choice appears
+only when there is also a non-site destination. Back sends nothing.
+After a change or an expired confirmation, open the preview again.
+
+The editor receives only the selected plain texts, never attachments, other
+drafts or the archive. For a schedule it runs at delivery, only for editions
+then due; a scheduling preview shows the originals. In that case the original
+may go live at the existing address before the introduction is ready.
+
+After deploying the Studio, run this once on the desktop with the usual
+`OPS_SSH_TARGET`. Approve plan use for **Solo Publisher** in the browser.
+It does not reuse the Family or Signal Editor login. Never paste tokens.
+
+```sh
+cargo run --locked -p site_editor --bin site-editor-login -- --connect
+cargo xtask ops-prod site-editor-status --json
+```
+
+The Studio uses GPT-6.3 Astra at low effort on that subscription, not a
+paid API fallback. A checked title and optional lead change the site page,
+never social delivery.
+Manual SEO wins. No sign-in, a limit, a timeout or unsafe copy leaves
+the original available. Ordinary media rebuilds never run the editor.
+To disconnect for future posts, run
+`cargo xtask ops-prod site-editor --action disconnect`. If status reports
+`needs-sign-in`, disconnect the old registration before connecting again.
+A restored database keeps existing introductions; use a new sign-in on a new host.
+
 ## What each destination carries
 
 | Destination | Text | Media | Short video | Analytics |

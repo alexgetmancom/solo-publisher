@@ -17,6 +17,7 @@ pub mod article_status;
 pub mod boundaries;
 pub mod cancellation;
 pub mod chain_plan;
+pub mod confirmation;
 pub mod delivery_payload;
 pub mod draft_lifecycle;
 pub mod errors;

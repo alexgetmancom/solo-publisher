@@ -334,17 +334,16 @@
           }
         },
         {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "parse_mode": "Markdown",
-            "text": "👁 *Preview · RU*\ntelegram · site\\_ru · threads\\_ru · telegram\\_stories · instagram\\_stories\\_ru"
-          }
-        },
-        {
           "method": "sendPhoto",
           "payload": {
-            "caption": "Пост с фотографией",
+            "caption": "👁 Превью · RU\n\nПост с фотографией",
+            "caption_entities": [
+              {
+                "length": 14,
+                "offset": 0,
+                "type": "bold"
+              }
+            ],
             "chat_id": "1001",
             "photo": {
               "file": {
@@ -358,28 +357,18 @@
           "transport": "multipart"
         },
         {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "text": "🧵 Threads RU · 18/500\n\nПост с фотографией"
-          }
-        },
-        {
-          "method": "sendMessage",
-          "payload": {
-            "chat_id": 1001,
-            "parse_mode": "Markdown",
-            "text": "👁 *Preview · EN*\nsite\\_en · threads\\_en · instagram\\_stories"
-          }
-        },
-        {
           "method": "sendPhoto",
           "payload": {
-            "caption": "First post\n\nA few words about the launch.",
+            "caption": "👁 Превью · EN\n\nFirst post\n\nA few words about the launch.",
             "caption_entities": [
               {
-                "length": 10,
+                "length": 14,
                 "offset": 0,
+                "type": "bold"
+              },
+              {
+                "length": 10,
+                "offset": 16,
                 "type": "bold"
               }
             ],
@@ -399,7 +388,33 @@
           "method": "sendMessage",
           "payload": {
             "chat_id": 1001,
-            "text": "🧵 Threads EN · 41/500\n\nFirst post\n\nA few words about the launch."
+            "entities": [
+              {
+                "length": 12,
+                "offset": 0,
+                "type": "bold"
+              }
+            ],
+            "text": "🌐 Сайт · RU\n\nПост с фотографией"
+          }
+        },
+        {
+          "method": "sendMessage",
+          "payload": {
+            "chat_id": 1001,
+            "entities": [
+              {
+                "length": 12,
+                "offset": 0,
+                "type": "bold"
+              },
+              {
+                "length": 10,
+                "offset": 14,
+                "type": "bold"
+              }
+            ],
+            "text": "🌐 Сайт · EN\n\nFirst post\n\nA few words about the launch."
           }
         },
         {
@@ -411,13 +426,19 @@
               "inline_keyboard": [
                 [
                   {
-                    "callback_data": "p:post:publish_confirm:1",
+                    "callback_data": "sv4|p:post:publish_confirm:1",
                     "text": "✅ Опубликовать"
                   }
                 ],
                 [
                   {
-                    "callback_data": "p:post:view:1:overview",
+                    "callback_data": "sv4|p:post:publish_no_site:1",
+                    "text": "Опубликовать без сайта"
+                  }
+                ],
+                [
+                  {
+                    "callback_data": "sv4|p:post:publish_back:1",
                     "text": "← Назад"
                   }
                 ]
