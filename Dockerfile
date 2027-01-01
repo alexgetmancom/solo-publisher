@@ -16,7 +16,7 @@
 
 # --- Studio binaries ---
 # cargo-chef's image is rust:1.100-bookworm with cargo-chef on it.
-FROM lukemathwalker/cargo-chef:0.1.78-rust-1.100-bookworm@sha256:9573268a2a874efc1c755a0094a50c25988b2c6a0b7a520ddb7fd08d868d1c43 AS chef
+FROM lukemathwalker/cargo-chef:0.1.79-rust-1.101-bookworm@sha256:8d4f5a21f85c12c3f8caaef3a973e4d6ed4797c84ed3574fc5c0074fb982bccf AS chef
 WORKDIR /src
 RUN rustup target add x86_64-unknown-linux-musl
 
@@ -48,7 +48,7 @@ RUN cargo build --release --locked ${CARGO_JOBS:+-j $CARGO_JOBS} -p app -p entry
        target/x86_64-unknown-linux-musl/release/deploy-agent -t /out/
 
 # --- Runtime ---
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS studio
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS studio
 # setpriv comes with util-linux in the base. uid and gid 1000 own the data
 # volumes production already has.
 RUN apt-get update \
