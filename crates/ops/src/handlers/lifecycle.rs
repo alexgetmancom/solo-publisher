@@ -29,7 +29,9 @@ use serde_json::{Map, Value, json};
 
 use crate::context::{Fut, Input, OpError, OpResult, OperationContext, to_value};
 
+mod post_submit;
 mod submit;
+pub use post_submit::post_submit;
 pub use submit::video_submit;
 
 fn locale(value: &str) -> Locale {

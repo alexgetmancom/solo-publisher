@@ -222,6 +222,12 @@ The CLI-only `video-submit` adds a reviewed local MP4 to the delivery catalog. T
 
 `reel-from-post` previews one language's stored video and caption. Applying it queues a Reel without feed sharing through the existing video worker. The operations catalog, delivery count and usage fixtures include the new command. Other video drafts retain their feed sharing default.
 
+## Posts reviewed outside the bot
+
+`post-submit` publishes one text post that was written and approved in another system, in the owner's case the news desk of Family. One JSON file carries, for Russian and English, the site's article and the text of the social channels. The preview names the targets and the issues and binds them to a digest; `--apply` stores the draft, its plan and the site editions in one transaction, so a refused package leaves no draft behind.
+
+It writes the same rows as a confirmation on the bot's card. Stories are left out of the default targets, because their card has not been seen by anyone. Articles are unique on the site, so the same file sent again answers with the publication it already made and a caller that lost the answer may ask again. The operation is CLI-only and is not offered to MCP agents. The operations catalog, the delivery count and the usage fixtures include it.
+
 ## YouTube client and Shorts
 
 The operations catalog now accepts a Google web client through credential-set on standard input. The encrypted client secret belongs to the Studio, while each language keeps its own channel grant. A retained Reel can be sent to youtube_shorts with an explicit title. The original caption becomes the description and existing deliveries stay settled.

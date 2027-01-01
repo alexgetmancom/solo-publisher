@@ -724,6 +724,147 @@ async fn reviewed_mp4_is_queued_once_per_account_only_after_approval() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// The whole path of a post reviewed outside the bot: nothing is stored before
+/// the approval, what was approved is published once, and the file sent again
+/// finds it.
+#[tokio::test]
+async fn a_reviewed_post_is_published_once_with_its_site_articles() {
+    use domain::studio::services::channels::register_target_channel;
+    use ops::context::Surface;
+
+    let spec: Value = serde_json::from_str(include_str!("scenarios/reads.json")).unwrap();
+    let dir = repo().join(format!("_trash-rust/tmp/ops-post-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("data")).unwrap();
+    let case = Case {
+        dir: dir.clone(),
+        vars: vec![
+            ("DATA_DIR".into(), dir.join("data").display().to_string()),
+            ("STUDIO_ACTOR_IDS".into(), "42".into()),
+        ],
+        clock: Rc::new(FixedClock(Cell::new(instant(spec["clock"].as_str().unwrap())))),
+        http: HttpClient::new(Rc::new(Canned {
+            responses: RefCell::default(),
+            requests: RefCell::default(),
+        })),
+        cwd: dir.clone(),
+        _spec: &spec,
+    };
+    let connect = |targets: &[&str]| {
+        let surface = Box::new(case.surface());
+        let config = surface.config().unwrap();
+        let studio = surface.studio(&config).unwrap();
+        for target in targets {
+            register_target_channel(&studio, target, "native", None, None, None).unwrap();
+        }
+        surface.finish();
+    };
+    let write = |package: &Value| std::fs::write(dir.join("post.json"), package.to_string()).unwrap();
+    let submit = async |review: Option<&Value>| {
+        let mut args = json!({"file": "post.json"});
+        if let Some(review) = review {
+            args["apply"] = json!(true);
+            args["review"] = review.clone();
+        }
+        let step = json!({"op": "post-submit", "actor": "ops-cli", "args": args});
+        case.step(&step).await.unwrap()
+    };
+    let refusal = |answer: Value| match answer["error"]["message"].as_str() {
+        Some(message) => message.to_owned(),
+        None => panic!("{answer}"),
+    };
+    let query = |sql: &str| case.sqlite(|db| rows(db, sql));
+    let went_to = |answer: &Value| -> Vec<String> {
+        let targets = answer["targets"].as_array().unwrap().iter();
+        targets.map(|row| row["target"].as_str().unwrap().to_owned()).collect()
+    };
+
+    let mut package = json!({
+        "social": true,
+        "ru": {
+            "article": "# Модель вышла раньше срока\n\nКомпания открыла **модель** всем разработчикам.",
+            "post": "Вышла новая модель\n\nОна доступна с сегодняшнего дня.",
+        },
+        "en": {
+            "article": "# The model shipped ahead of plan\n\nThe company opened the **model** to every developer.",
+            "post": "A new model is out\n\nIt is available from today.",
+        },
+    });
+    write(&package);
+    connect(&["site_ru", "telegram", "x", "telegram_stories"]);
+    case.sqlite(|db| {
+        db.execute(
+            r#"UPDATE studio_profile SET default_targets_json='["telegram","x","threads_en","telegram_stories"]'"#,
+            [],
+        )
+        .unwrap()
+    });
+    assert_eq!(refusal(submit(None).await), "no connected channel for site_en");
+    connect(&["site_en"]);
+
+    // The Story is a default too, but nobody has seen its card; Threads is not connected.
+    let preview = submit(None).await["result"].clone();
+    assert_eq!(went_to(&preview), ["site_ru", "site_en", "telegram", "x"], "{preview}");
+    assert_eq!([&preview["ok"], &preview["applied"]], [true, false]);
+    let review = preview["review"].clone();
+    assert!(refusal(submit(Some(&json!("0".repeat(64)))).await).contains("preview again"));
+    let approved = package.clone();
+    package["en"]["post"] = json!("A new model is out\n\nRead all of it on the site.");
+    write(&package);
+    assert!(refusal(submit(Some(&review)).await).contains("preview again"));
+    package["en"]["post"] = json!("");
+    write(&package);
+    let unfit = submit(None).await["result"].clone();
+    assert_eq!(unfit["ok"], false, "{unfit}");
+    assert!(refusal(submit(Some(&unfit["review"])).await).contains("the post has issues"));
+    assert_eq!(query("SELECT count(*) n FROM drafts")[0]["n"], 0);
+
+    write(&approved);
+    let published = submit(Some(&review)).await["result"].clone();
+    assert_eq!(published["applied"], true, "{published}");
+    assert_eq!(
+        query("SELECT target FROM publish_jobs ORDER BY target"),
+        json!([{"target": "telegram"}, {"target": "x"}])
+    );
+    assert_eq!(
+        query("SELECT reason FROM site_jobs ORDER BY reason"),
+        json!([{"reason": "site_en"}, {"reason": "site_ru"}])
+    );
+    assert_eq!(
+        query(
+            "SELECT i.title, l.source_text post FROM site_intros i JOIN post_locales l USING(draft_id, locale) ORDER BY locale"
+        ),
+        json!([
+            {"title": "The model shipped ahead of plan", "post": approved["en"]["post"]},
+            {"title": "Модель вышла раньше срока", "post": approved["ru"]["post"]},
+        ])
+    );
+    for again in [submit(None).await, submit(Some(&review)).await] {
+        let again = &again["result"];
+        assert_eq!([&again["already"], &again["applied"]], [true, false], "{again}");
+        assert_eq!(again["ref"], published["ref"]);
+    }
+
+    let mut next = approved.clone();
+    next["social"] = json!(false);
+    next["ru"]["article"] = json!("# Модель вышла раньше срока\n\nСовсем другая статья под тем же заголовком.");
+    write(&next);
+    assert!(refusal(submit(None).await).contains("already has this ru title"));
+    next["ru"]["article"] = json!("# Коротко\n\nЗаголовок короче десяти символов.");
+    write(&next);
+    assert!(refusal(submit(None).await).contains("10 to 70 characters, not 7"));
+    next["ru"]["article"] = json!("# Второй материал за день\n\nОн выходит только на сайте.");
+    next["en"]["article"] = json!("# The second story of the day\n\nIt goes to the site alone.");
+    write(&next);
+    let preview = submit(None).await["result"].clone();
+    assert_eq!(went_to(&preview), ["site_ru", "site_en"]);
+    let second = submit(Some(&preview["review"])).await["result"].clone();
+    assert_ne!(second["ref"], published["ref"], "{second}");
+    assert_eq!(query("SELECT count(*) n FROM publish_jobs")[0]["n"], 2);
+    assert_eq!(query("SELECT count(*) n FROM site_intros")[0]["n"], 4);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 #[tokio::test]
 async fn localized_reel_uses_the_shared_clip_only_with_local_content() {
     let posts: Value = serde_json::from_str(include_str!("scenarios/reads.json")).unwrap();

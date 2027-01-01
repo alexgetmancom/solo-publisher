@@ -4,6 +4,7 @@
 use content::Locale;
 use content::draft_content::draft_locale_content;
 use content::message::{DraftMessage, Entity, MediaItem};
+use content::site::Edits;
 use content::text::split_text;
 use content::title_emphasis::emphasize_title;
 use content::translation::translation_wanted;
@@ -34,6 +35,7 @@ use crate::publishing::article_publish::{PublishArticleInput, PublishedArticle};
 use crate::publishing::boundaries::StoryCardState;
 use crate::publishing::cancellation::{CancellationReport, PendingTarget};
 use crate::publishing::chain_plan::{draft_content, planned_target_deliveries};
+use crate::publishing::confirmation::{ConfirmPost, Confirmation, ConfirmationSource};
 use crate::publishing::extra_delivery::ExtraDeliveryScope;
 use crate::publishing::media_policy::{MediaPolicy, media_policy_for_target};
 use crate::publishing::platform_profiles::platform_profile;
@@ -88,6 +90,17 @@ pub struct DraftConfiguration {
     pub targets: Vec<String>,
     #[serde(default)]
     pub story_mode: Option<StoryPublishMode>,
+}
+
+/// A finished text post approved whole outside the bot: what the social
+/// channels publish in each language, where it goes, and the site's own
+/// article for each language.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ReviewedPost {
+    pub text_ru: String,
+    pub text_en: String,
+    pub targets: Vec<String>,
+    pub site: Edits,
 }
 
 fn serialize_optional_instant<S: serde::Serializer>(
@@ -951,11 +964,7 @@ impl<'a> PostService<'a> {
         })
     }
 
-    pub fn confirmation_source(
-        &self,
-        actor_id: i64,
-        draft_id: i64,
-    ) -> Result<crate::publishing::confirmation::ConfirmationSource> {
+    pub fn confirmation_source(&self, actor_id: i64, draft_id: i64) -> Result<ConfirmationSource> {
         let draft = self.mutable(actor_id, draft_id)?;
         self.studio.publishing.confirmation_source(&draft)
     }
@@ -963,14 +972,64 @@ impl<'a> PostService<'a> {
     pub fn publish_confirmed(&self, actor_id: i64, draft_id: i64, revision: i64, without_site: bool) -> Result<i64> {
         self.studio.track("studio.post.publish", || {
             self.mutable(actor_id, draft_id)?;
-            let tap = crate::publishing::confirmation::ConfirmPost {
+            let tap = Confirmation::Tap(ConfirmPost {
                 actor_id,
                 revision,
                 without_site,
-            };
+            });
             self.studio
                 .publishing
                 .queue_post(draft_id, PublishDraftOptions::default(), Some(tap))
+        })
+    }
+
+    /// What would stop a reviewed post, asked before any of it is stored.
+    pub fn review(&self, post: &ReviewedPost) -> Result<Vec<PublicationPreflightIssue>> {
+        let draft = DraftRecord {
+            id: 0,
+            actor_id: 0,
+            status: "draft".into(),
+            text_ru: post.text_ru.clone(),
+            text_en_machine: None,
+            text_en_approved: Some(post.text_en.clone()),
+            targets_json: self.exact_targets(&post.targets)?.to_json(),
+            media_ru_json: None,
+            media_en_json: None,
+            scheduled_at: None,
+            scheduled_en_at: None,
+            post_id: None,
+            text_ru_entities_json: None,
+            text_en_entities_json: None,
+            story_publish_mode: None,
+            updated_at: String::new(),
+            thread: Vec::new(),
+        };
+        Ok(publication_preflight(
+            &self.effective_draft(&draft)?,
+            &channel_upload_limits(self.studio.sqlite())?,
+        ))
+    }
+
+    /// The caller holds the transaction that checked the review: the draft, its
+    /// plan and the site's articles are stored together or not at all.
+    pub fn publish_reviewed(&self, actor_id: i64, post: &ReviewedPost) -> Result<i64> {
+        let message = DraftMessage {
+            text: post.text_ru.clone(),
+            text_en: Some(post.text_en.clone()),
+            text_en_approved: Some(post.text_en.clone()),
+            ..DraftMessage::default()
+        };
+        let configuration = DraftConfiguration {
+            targets: post.targets.clone(),
+            story_mode: None,
+        };
+        let draft_id = self.create(actor_id, &message, Some(&configuration))?;
+        self.studio.track("studio.post.publish", || {
+            self.studio.publishing.queue_post(
+                draft_id,
+                PublishDraftOptions::default(),
+                Some(Confirmation::Reviewed(&post.site)),
+            )
         })
     }
 

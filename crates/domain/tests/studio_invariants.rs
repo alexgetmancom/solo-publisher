@@ -460,7 +460,7 @@ fn publication_scoped(file: &str, impl_header: &str, actor_scoped: &[&str]) -> V
 
 /// `kind`, `capabilities` and `new` are labels and construction, not
 /// capabilities; the replans are the Story-card worker's, keyed by draft alone.
-const POST_ACTOR_SCOPED: [&str; 10] = [
+const POST_ACTOR_SCOPED: [&str; 12] = [
     "new",
     "kind",
     "capabilities",
@@ -469,6 +469,8 @@ const POST_ACTOR_SCOPED: [&str; 10] = [
     "media_assets",
     "slot_time",
     "publish_article",
+    "review",
+    "publish_reviewed",
     "replan_scheduled_post_after_story_cards",
     "replan_scheduled_post_after_story_card_failure",
 ];

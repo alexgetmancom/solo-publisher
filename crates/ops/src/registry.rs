@@ -492,6 +492,14 @@ fn definitions() -> Vec<OperationDef> {
             .note("Apply queues one Instagram Reel for that language without sharing it to the feed.")
             .mutates()
             .agent(),
+        op("post-submit", Delivery, "Review one post with its site articles from a file, then publish exactly that.",
+            object(vec![
+                ("file", string().min(1.0).describe("JSON: `social`, and for `ru` and `en` the `article` in Markdown under a `# Title` and the `post` of the social channels")),
+                ("review", string().regex("^[a-f0-9]{64}$").optional().describe("review digest returned by the preview")),
+                ("apply", apply_option()),
+            ]), lifecycle::post_submit)
+            .note("It goes to both sites and, with `social`, to the default social channels except Stories. Without `social` the posts stay on the draft for `resend`. After owner approval, pass the same file, review and apply. A file already published answers with its publication.")
+            .mutates(),
         op("video-submit", Delivery, "Review one MP4 by SHA-256, then queue it for the reviewed video accounts.",
             object(vec![
                 ("locale", enumeration(LOCALES)),

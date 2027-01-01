@@ -45,6 +45,14 @@ pub(crate) struct ConfirmPost {
     pub without_site: bool,
 }
 
+/// Where the site editions a plan publishes were approved.
+pub(crate) enum Confirmation<'a> {
+    /// On the preview card, which keeps them in its conversation session.
+    Tap(ConfirmPost),
+    /// Outside the bot, together with the post itself.
+    Reviewed(&'a Edits),
+}
+
 fn stale() -> StudioError {
     StudioError::new("action.session-stale")
 }

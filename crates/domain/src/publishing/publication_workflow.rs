@@ -5,13 +5,14 @@ use std::time::Instant;
 
 use content::Locale;
 use content::entity_enrichment::enrich_published_post_entities;
+use content::site::Edits;
 use db::rusqlite::types::Value as SqlValue;
 use db::rusqlite::{OptionalExtension, params, params_from_iter};
 use jiff::Timestamp;
 use serde_json::json;
 
 use super::Publishing;
-use super::confirmation::ConfirmPost;
+use super::confirmation::Confirmation;
 use super::preflight::assert_publication_preflight;
 use super::publication_plan::{PublicationSchedule, PublishMode, create_publication_plan};
 use super::publication_status::object;
@@ -55,7 +56,7 @@ impl Publishing<'_> {
         &self,
         draft_id: i64,
         options: PublishDraftOptions,
-        confirmation: Option<ConfirmPost>,
+        confirmation: Option<Confirmation<'_>>,
     ) -> Result<i64> {
         let started = Instant::now();
         let result = self.publish_draft_to_queue_internal(draft_id, options, confirmation);
@@ -72,7 +73,7 @@ impl Publishing<'_> {
         &self,
         draft_id: i64,
         options: PublishDraftOptions,
-        confirmation: Option<ConfirmPost>,
+        confirmation: Option<Confirmation<'_>>,
     ) -> Result<i64> {
         let now = self.now();
         let mode = options.mode.unwrap_or(PublishMode::Immediate);
@@ -90,9 +91,11 @@ impl Publishing<'_> {
         let sqlite = self.sqlite;
         let (post_id, plan) = immediate_transaction(sqlite, || {
             let mut draft = self.require_draft(draft_id)?;
-            let edits = confirmation
-                .map(|tap| self.consume_confirmation(&mut draft, tap, &now))
-                .transpose()?;
+            let edits = match confirmation {
+                Some(Confirmation::Tap(tap)) => self.consume_confirmation(&mut draft, tap, &now)?,
+                Some(Confirmation::Reviewed(edits)) => edits.clone(),
+                None => Edits::default(),
+            };
             let effective = self.effective_draft(&draft)?;
             assert_publication_preflight(&effective, &channel_upload_limits(self.sqlite)?)?;
             let publication_id = self.ensure_publication(draft_id, &now)?;
@@ -124,9 +127,7 @@ impl Publishing<'_> {
                 story_cards.as_ref(),
             )?;
             self.persist_publication_plan_tx(&plan)?;
-            if let Some(edits) = edits {
-                self.publish_site_edits(draft_id, &edits)?;
-            }
+            self.publish_site_edits(draft_id, &edits)?;
             enrich_published_post_entities(&mut EntityEnrichmentStore::new(sqlite), draft_id, &now)?;
             Ok((publication_id, plan))
         })?;
