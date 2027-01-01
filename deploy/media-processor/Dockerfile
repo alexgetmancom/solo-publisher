@@ -6,7 +6,7 @@
 ARG RUNTIME_BASE_IMAGE=ghcr.io/alexgetmancom/alexgetman-media-processor:runtime-base
 
 # cargo-chef's image is rust:1.100-bookworm with cargo-chef on it.
-FROM lukemathwalker/cargo-chef:0.1.78-rust-1.100-bookworm@sha256:9573268a2a874efc1c755a0094a50c25988b2c6a0b7a520ddb7fd08d868d1c43 AS chef
+FROM lukemathwalker/cargo-chef:0.1.79-rust-1.101-bookworm@sha256:8d4f5a21f85c12c3f8caaef3a973e4d6ed4797c84ed3574fc5c0074fb982bccf AS chef
 WORKDIR /src
 
 # Every workspace manifest has to be present for cargo to resolve the lock;
